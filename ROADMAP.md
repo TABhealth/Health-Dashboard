@@ -1,0 +1,57 @@
+# Health OS 2027 – Roadmap
+
+## Planungsannahmen
+
+Die Roadmap beschreibt einen Dezember-2026-Plan mit rund **3 Stunden pro Tag** (ca. 93 Stunden). Sie ist ein Lern- und Priorisierungsplan, keine Zusage für Produktionsbetrieb. V1 bleibt erhalten, gearbeitet wird auf `health-os-v2`. Vor jeder kosten- oder kontorelevanten Entscheidung werden Supabase-Free-Limits und aktuelle Anbieterbedingungen geprüft.
+
+## Prioritäten
+
+| Priorität | Lieferumfang |
+|---|---|
+| P0 | Sicherheit, Auth, RLS, Migrationen, V1-Schutz, keine Secrets |
+| P1 | tägliche Erfassung, Dashboard, Wochenreview, PWA-Grundlage |
+| P2 | alle 16 Module als sinnvoller Kern, private Ziele, Import-Entwurf |
+| P3 | externe Integrationen, erweiterte Charts, Automatisierung |
+
+## Wochenplan
+
+| Zeitraum | Ziel | Ergebnis / Abnahme |
+|---|---|---|
+| 1.–3. Dez | Grundlagen und Schutz | Repo geprüft, Branch bestätigt, `.gitignore`/Beispiel-Env vorhanden, V1 nicht verändert |
+| 4.–7. Dez | Architektur und UI-Skelett | React/TS/Vite-Struktur, Routen, Design-Tokens, responsive leere Ansichten |
+| 8.–11. Dez | Supabase-Entwurf | reviewte Erst-Migration lokal/Preview, Auth-Fluss, RLS-Testmatrix; noch kein Produktionslauf |
+| 12.–15. Dez | Tageskern | Einstellungen, Tageslog, Schlaf/Befinden/Gewohnheiten, Validierung und Fehlerzustände |
+| 16.–19. Dez | Ernährung und Bewegung | Mahlzeiten/Nährwerte, Hydration, Training, Aktivität; Einheiten und Constraints getestet |
+| 20.–22. Dez | restliche Module | Fokus, Journal, Prävention, Supplement-Check, Experimente, Datenqualität |
+| 23.–25. Dez | Dashboard und Review | Trends, Wochenansicht, Vollständigkeit; keine medizinischen Aussagen |
+| 26.–27. Dez | PWA, Zeitzonen, Offline-Grenzen | installierbare App-Shell, DST-/Zeitzonentests, klarer Offline-Status |
+| 28.–29. Dez | Datenschutz und Stabilisierung | RLS/Storage-Negativtests, Import-Dedupe-Entwurf, Accessibility-/Mobilcheck |
+| 30.–31. Dez | Abnahme und Dokumentation | Testprotokoll, bekannte Grenzen, sichere Commit-/Release-Checkliste |
+
+## Tagesablauf (3h-Rahmen)
+
+1. 15 Min: Ziel und Akzeptanzkriterium lesen.
+2. 120 Min: eine kleine, vertikale Änderung umsetzen.
+3. 30 Min: Tests und Gegenprobe mit synthetischen Daten.
+4. 15 Min: Dokumentation, Git-Status und nächster Schritt.
+
+Ist eine Aufgabe größer, wird sie geteilt statt Sicherheit oder Tests zu überspringen.
+
+## MVP-Abnahme am 31. Dezember
+
+- V1 und Standardbranch sind unverändert; V2 ist nachvollziehbar getrennt.
+- Anmeldung funktioniert in einer Test-/Preview-Umgebung; unauthentifizierte Nutzer sehen keine privaten Daten.
+- Die 16 Module sind mindestens als begrenzter Kern oder klar als geplante Ansicht gekennzeichnet; kein vorgetäuschtes Feature.
+- Ein Nutzer kann private Einstellungen, Tagesdaten, Ernährung/Trinken, Bewegung, Schlaf und Wochenreview erfassen bzw. einsehen.
+- RLS-Tests beweisen, dass Nutzer A weder Daten noch Storage von Nutzer B lesen oder ändern kann.
+- Keine Secrets, Exporte, Gesundheitsdaten oder echten Testkonten im Git-Verlauf.
+- PWA-App-Shell lässt sich installieren; Offline- und Sync-Grenzen werden transparent gezeigt.
+- Migrationen, Tests und bekannte Einschränkungen sind dokumentiert.
+
+## Später prüfen (P3)
+
+Wearables, Health-APIs, CSV-Import, Benachrichtigungen, Foto-/Beleg-Uploads, Datenexport, KI-gestützte Zusammenfassungen und Multi-Device-Sync. Für jede Option sind Datenschutz, Kosten, Anbieterzugang, Rate Limits, RLS-Auswirkung und Rückfall auf manuelle Eingabe vor Umsetzung zu bewerten.
+
+## Stop-Kriterien
+
+Keine produktive DB-Migration, kein Deployment und keine echte Gesundheitsdaten-Eingabe, solange RLS-Tests, Secrets-Check oder Review fehlen. Bei Sicherheitszweifel: stoppen, dokumentieren, kleineren sicheren Schritt wählen.
