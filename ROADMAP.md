@@ -55,3 +55,16 @@ Wearables, Health-APIs, CSV-Import, Benachrichtigungen, Foto-/Beleg-Uploads, Dat
 ## Stop-Kriterien
 
 Keine produktive DB-Migration, kein Deployment und keine echte Gesundheitsdaten-Eingabe, solange RLS-Tests, Secrets-Check oder Review fehlen. Bei Sicherheitszweifel: stoppen, dokumentieren, kleineren sicheren Schritt wählen.
+
+## Entwicklungsstatus – 30. November 2026
+
+Der erste sichere V2-Grundschritt ist vorbereitet: Die neue React-/TypeScript-/Vite-Anwendung liegt
+getrennt in `v2-app`, damit die vorhandene V1-Anwendung im Projektstamm unverändert bleibt.
+Tailwind CSS, ESLint, Prettier, Vitest und React Testing Library sind lokal konfiguriert. Die
+Grundhülle enthält Start-, Status- und Fehlerseite, ein responsives Layout sowie einen initialen
+Komponententest.
+
+Noch nicht umgesetzt und bewusst nicht vorgetäuscht: Supabase-Verbindung, Authentifizierung,
+Migrationen, RLS-Policies, Gesundheitsmodule, lokale Datenspeicherung, PWA/Offline-Verhalten,
+Deployment und externe Integrationen. Die nächste Phase bleibt der reviewte Datenbankentwurf mit
+synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
