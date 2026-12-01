@@ -1,5 +1,13 @@
 # Health OS 2027 – Architektur
 
+**Teil 2D geprüft:** Der lokale Neuaufbau verwendet durchgängig das Projektnetz `health-os-v2-local`; dadurch entfällt die frühere manuelle Netzwerkreparatur nach Reset. Allgemeine Portabsicherung bleibt offen. Anleitung und Cloud-Checkliste: [LOCAL_QA.md](LOCAL_QA.md).
+
+**Teil 2C Fertigstellung:** Der Routine-Service liefert vollständige Pläne aus einem RLS-geschützten Snapshot und dem bestehenden Wiederholungsrechner. Verschobene Instanzen und Aufgaben werden anhand ihrer stabilen Identität und der letzten Ereignisrevision zugeordnet. Wochenzielerfüllungen werden atomar erfasst. Dies ersetzt den älteren Hinweis auf die fehlende Planzusammenführung. Details: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Teil 2C, Zwischenstand:** Ein typisierter Routine-Service bietet grundlegende Schreib- und begrenzte Lesevorgänge; die vollständige Zusammensetzung historischer Tages- und Wochenpläne fehlt noch. Fortschrittsfunktionen benötigen vollständig aufbereitete Aktivitäten. Details: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Teil 2B:** Ausnahmen besitzen unveränderliche Revisionen; der Kalenderkontext wird vorläufig durch Sperre von Zeitzonen- und Wochenbeginnänderungen nach Routinenanlage geschützt. DST-Probleme werden einzelnen Aktivitäten zugeordnet. Kontrolliert abgelehnte Sonderfälle und Details stehen in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
 ## Entscheidungsübersicht
 
 | Bereich | Entscheidung |
@@ -64,6 +72,12 @@ Der Browser übergibt IANA-Zeitzone (z. B. `Europe/Berlin`) und lokales Datum. E
 
 ## Datenfluss und Fehlerverhalten
 
+Das Routine-Datenbankfundament trennt stabile Definitionen, unveränderliche Versionen,
+materialisierte Instanzen, einmalige Aufgaben, Statusereignisse und Ausnahmen. Künftige Planer
+berechnen Ansichten aus Versionen und halten lokale Zeit- und Wochenkontexte bei der Materialisierung
+fest. Eine automatische Erfüllung oder Wiederholungsberechnung ist noch nicht implementiert; Details
+und offene Integritätsfragen stehen in `DATABASE.md`.
+
 1. Formular validiert Eingabe mit gemeinsamen TypeScript-Schema.
 2. Client schreibt über Supabase mit Nutzer-Session.
 3. Datenbank erzwingt Constraints, Herkunft und RLS.
@@ -77,3 +91,6 @@ Mögliche spätere Optionen: Apple Health, Health Connect, Garmin, Fitbit, Oura,
 ## Qualität, Betrieb und Limits
 
 Vor MVP: Browser-Tests, Komponenten-Tests, RLS-Tests und ein PWA-Installationscheck. Vor Nutzung: Backup-/Exportkonzept und Supabase-Free-Limits prüfen. GitHub Pages liefert nur die App aus; Datenbankmigrationen werden kontrolliert über Supabase CLI/SQL-Review ausgeführt, nie durch eine Client-Schaltfläche.
+# Routine Engine Teil 2 – vorläufiger Stand
+
+Ein unabhängig testbarer TypeScript-Prototyp berechnet begrenzte Zeiträume; die Datenbank prüft ergänzend Versions- und Instanzintegrität. Eine Service-Schicht, idempotente Materialisierung und konfliktfeste Statusverarbeitung fehlen noch. Der Prototyp ist nicht für die Benutzeroberfläche oder reale Daten freigegeben. Siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).

@@ -1,0 +1,59 @@
+# Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
+
+Am 1. Dezember 2026 wurde auf `health-os-v2` die lokale Datenbank vollständig zurückgesetzt. Ziel laut CLI war `127.0.0.1:54322`; ein Cloud-Projektverweis war nicht vorhanden. Alle 23 Migrationen wurden in Reihenfolge erfolgreich angewendet. Es waren weder manuelle SQL-Eingriffe noch eine Netzwerkreparatur erforderlich.
+
+## Wiederholung
+
+Voraussetzungen: Docker Desktop mit laufender Linux-Engine, installierte Projektabhängigkeiten (`npm.cmd ci` im Ordner `v2-app`), vorhandenes Projektnetz `health-os-v2-local`. Bei einem neuen Docker-System zuerst `docker network create health-os-v2-local` ausführen; ein bereits vorhandenes Netz nicht erneut erstellen. Alle folgenden Befehle im Ordner `v2-app` ausführen.
+
+```powershell
+npx.cmd --no-install supabase start --network-id health-os-v2-local
+npx.cmd --no-install supabase db reset --local --network-id health-os-v2-local
+npm.cmd run db:test
+npm.cmd run test:routines
+npm.cmd run test:service
+npm.cmd run test:integration
+npm.cmd run test:recovery
+npm.cmd run test
+npm.cmd run format:check
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
+```
+
+Der Reset löscht sämtliche lokalen V2-Daten und lokalen Konten. Nur in einer ausschließlich synthetischen Testumgebung ausführen. Keine Remote-Option, keine Datenbank-URL und keinen Projektlink ergänzen. Ein anderer Stack oder andere lokale Datenbanken dürfen nicht damit zurückgesetzt werden. Die getestete lokale Datenbank enthält keine V1-Tabellen. Die Integrationstests legen ihre synthetischen Konten selbst an; die Passwortprüfung startet ihren eigenen kurzlebigen Vite-Prozess. Ein separat laufender Vite-Server ist dafür nicht nötig.
+
+Das frühere Resetproblem entstand beim Reset ohne `--network-id`: der neue Datenbankcontainer lag zunächst in einem anderen Netz als die übrigen Dienste. Die explizite CLI-Option verbindet ihn beim Neuaufbau mit dem bestehenden Projektnetz. Der erfolgreiche Abschluss wurde diesmal ohne zusätzliche Docker-Eingriffe nachgewiesen. Das ist keine Lösung der getrennten Portfreigabeproblematik.
+
+Zum Stoppen: `npx.cmd --no-install supabase stop`. Die Oberfläche startet mit `npm.cmd run dev`, beendet wird sie mit Strg+C. Dienstadressen: API `http://127.0.0.1:54321`, PostgreSQL `127.0.0.1:54322`, Studio `http://127.0.0.1:54323`, Mailpit `http://127.0.0.1:54324`.
+
+## Tatsächliche Ergebnisse
+
+- 126 pgTAP-Datenbank-/RLS-Tests bestanden.
+- Echte Routine-Paralleltests, vollständiger Service-Test, Auth-/API- und Passwort-Wiederherstellungstest bestanden.
+- 37 Frontend-/Unit-Tests bestanden.
+- Formatierung, Typecheck, Lint und Build bestanden; die bekannte Bundle-Größenwarnung bleibt.
+- Generierte Datenbanktypen nach Formatierung mit dem frischen lokalen Schema identisch.
+- 23 Migrationseinträge vorhanden; alle Routine-Tabellen haben RLS aktiviert. Die RPC-Rolle besitzt weder LOGIN noch BYPASSRLS.
+- Auth, API und synthetische Kontoanlage funktionieren nach dem Reset. Container mit Healthcheck sind gesund.
+
+## Migrations- und Sicherheitsbefund
+
+Migration 8 verweigert bereits vorhandene Statusereignisse, bevor Revisionen ergänzt werden. Eine historische Reihenfolge wird nicht erfunden. Migration 5 verweigert vorhandene Instanzen ohne geprüfte Wochenbeginnübernahme. Diese bewussten Schranken verhindern eine ungeprüfte Übernahme; der frische synthetische Neuaufbau benötigt keinen Backfill. Bereits angewendete Migrationen wurden nicht umgeschrieben.
+
+Die Zugriffstests verwenden Benutzerrechte und lokale veröffentlichbare Schlüssel. Direkte geschützte Schreibzugriffe, fremde Daten und anonyme Aufrufe werden in den vorhandenen Tests geprüft. Der Frontend-Client erlaubt nur die feste lokale API-Adresse. `.env.example` enthält wieder ausschließlich einen Schlüsselplatzhalter; Umgebungsdateien und Kopien sind ignoriert. In der Anwendungslogik nutzt nur die Theme-Präferenz explizit LocalStorage; die Supabase-Bibliothek verwaltet zusätzlich ihre Sitzung. Routine- und Gesundheitswerte werden dort nicht gespeichert. Vorschauwerte bleiben im lokalen Vorschaumodus und werden nicht in die Routine-Dienste übernommen.
+
+Die Prüfung ist keine formelle Sicherheitszertifizierung. Die lokalen Ports 54321–54324 sind weiterhin an `0.0.0.0` und `[::]` veröffentlicht. Echte Gesundheitsdaten bleiben deshalb für diese Umgebung gesperrt. Analytics/Vector, Pooler und Imgproxy sind lokal deaktiviert. Die bisherigen Kalendergrenzen bleiben: keine rückwirkenden Ausnahmen, keine Ausnahmeänderungen über materialisierte Termine, gesperrte Zeitzonen-/Wochenbeginnwechsel nach Routinenanlage und höchstens eine Wochenzielerfüllung je Routine und Tag.
+
+## Spätere Cloud-Bereitstellung – nur Checkliste
+
+1. Separates, eindeutig benanntes V2-Testprojekt auswählen; V1-Projekt ausschließen. Projektkennung vor jedem späteren Schreibvorgang unabhängig prüfen.
+2. Migrationen zuerst in einem leeren Cloud-Testprojekt prüfen. Bei vorhandenen Daten an den beschriebenen Übernahmeschranken stoppen und eine geprüfte Übernahme planen.
+3. Öffentliche Registrierung serverseitig deaktivieren, gewünschte synthetische Testkonten administrativ vorbereiten. Verbergen der Registrierung in React genügt nicht.
+4. Nur veröffentlichbaren Schlüssel im Frontend konfigurieren; Geheimnisse ausschließlich serverseitig verwalten. Lokale und Cloud-Umgebungsdateien trennen. Die derzeitige lokale URL-Sperre erst in einem gesondert freigegebenen Auftrag anpassen.
+5. HTTPS-Hosting und konkrete Redirect-URLs für Anmeldung und Wiederherstellung festlegen; keine unnötigen Wildcards. Lokale URLs nicht ungeprüft übernehmen.
+6. RLS, RPC-Ausführungsrechte, Nutzertrennung und Direktzugriffsverbote im Cloud-Testprojekt mit Benutzerrechten erneut testen.
+7. Mit ausschließlich synthetischen Daten zwei Geräte prüfen: Sitzungen, Wiederherstellung, Revisionen, Parallelzugriffe und Nutzerwechsel.
+8. Lokale Entwicklung, Cloud-Testbetrieb und späteren Produktivbetrieb ausdrücklich trennen. Vor echten Daten gesonderte Sicherheits-, Backup-, Wiederherstellungs- und Datenschutzabnahme durchführen.
+
+Es wurde keine Cloud-Verbindung, kein Deployment, Commit oder Push ausgeführt.

@@ -1,5 +1,7 @@
 # Health OS 2027 – V2
 
+Aktueller Prüfstand aus Teil 2D: Alle 23 Migrationen wurden mit `npx.cmd --no-install supabase db reset --local --network-id health-os-v2-local` ohne manuelle Reparatur neu aufgebaut. Alle Testgruppen bestanden. Die verbindliche Anleitung, Ergebnisse und Cloud-Vorbereitung stehen in [LOCAL_QA.md](../LOCAL_QA.md); sie ersetzen ältere offene Prüfhinweise dieser Datei.
+
 ## Zweck
 
 `v2-app` ist die getrennte, noch datenfreie technische Grundlage für Health OS 2027. Die bestehende

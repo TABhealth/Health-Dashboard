@@ -17,10 +17,13 @@
     "test:watch": "vitest",
     "db:test": "npx --no-install supabase test db --local --network-id health-os-v2-local",
     "test:integration": "node supabase/tests/auth-api.mjs",
+    "test:routines": "node supabase/tests/routine-concurrency.mjs",
+    "test:service": "node supabase/tests/routine-service.mjs",
     "test:recovery": "node supabase/tests/password-recovery.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
+    "@js-temporal/polyfill": "^0.5.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",

@@ -1,0 +1,14 @@
+begin;
+select plan(10);
+select ok(not has_table_privilege('authenticated','public.routine_instances','INSERT'), 'direct instance insert denied');
+select ok(not has_table_privilege('authenticated','public.routine_status_events','INSERT'), 'direct event insert denied');
+select ok(not has_column_privilege('authenticated','public.routine_tasks','local_date','UPDATE'), 'task original date cannot be changed');
+select ok(not has_function_privilege('anon','public.health_os_v2_materialize_routine(uuid,uuid,date,text,smallint)','EXECUTE'), 'anonymous materialization denied');
+select ok(not has_function_privilege('anon','public.health_os_v2_change_routine_status(uuid,uuid,text,date,integer,uuid)','EXECUTE'), 'anonymous status changes denied');
+select ok(has_function_privilege('authenticated','public.health_os_v2_materialize_routine(uuid,uuid,date,text,smallint)','EXECUTE'), 'authenticated materialization available');
+select ok(has_function_privilege('authenticated','public.health_os_v2_change_routine_status(uuid,uuid,text,date,integer,uuid)','EXECUTE'), 'authenticated status changes available');
+select ok(not has_function_privilege('authenticated','public.health_os_v2_routine_caller_id()','EXECUTE'), 'identity helper not callable by API');
+select ok(not has_function_privilege('service_role','public.health_os_v2_materialize_routine(uuid,uuid,date,text,smallint)','EXECUTE'), 'service role cannot execute materialization');
+select ok(not (select rolbypassrls or rolcanlogin from pg_roles where rolname='health_os_routine_rpc'), 'RPC owner cannot log in or bypass RLS');
+select * from finish();
+rollback;

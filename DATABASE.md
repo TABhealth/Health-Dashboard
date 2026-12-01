@@ -1,5 +1,13 @@
 # Health OS 2027 – Datenbankdesign
 
+**Teil 2D geprüft:** Vollständiger lokaler Neuaufbau aller 23 Migrationen ohne manuelle Korrektur; 126 Datenbank-/RLS-Tests bestanden. Typen stimmen mit dem Schema überein. Die Übernahmeschranken für ältere Instanzen und Statusereignisse bleiben bewusst bestehen. Siehe [LOCAL_QA.md](LOCAL_QA.md).
+
+**Teil 2C Fertigstellung:** Migrationen 20–22 ergänzen den lesenden Plan-Snapshot, die atomare Wochenzielerfüllung und eine Snapshot-Grenzprüfung. RLS bleibt aktiv, anonyme Aufrufe sind gesperrt. Die Wochenzielerfassung läuft unter der bestehenden Rolle ohne RLS-Umgehung. Ausführliche Grenzen und Testergebnisse: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Teil 2C, Zwischenstand:** Die lokale Migration `20261201000019_create_routine_atomic.sql` legt eine Routinedefinition und ihre erste Version innerhalb einer Transaktion und unter den bestehenden RLS-Regeln an. Die weitere Datenbeschaffung für vollständige Tages- und Wochenpläne ist noch offen; siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Teil 2B:** Zukünftige Ausnahmen werden über unveränderliche Revisionen bearbeitet oder aufgehoben. Vergangene Änderungen und Konflikte mit materialisierten Instanzen werden abgelehnt. Zeitzone und Wochenbeginn sind nach Anlegen einer Routine serverseitig gesperrt; Routineversionen und Archivierung können historische Wochen nicht rückwirkend ändern. Die Einzelheiten und Einschränkungen stehen in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
 ## Prinzipien
 
 PostgreSQL in Supabase ist die Quelle der Wahrheit. Alle fachlichen Tabellen liegen im Schema `public`, sind per RLS geschützt und haben `id uuid primary key default gen_random_uuid()`, `user_id uuid not null references auth.users(id) on delete cascade`, `created_at timestamptz not null default now()` und `updated_at timestamptz not null default now()` – sofern nicht ausdrücklich als globale Referenzdaten markiert. UUIDs werden nie aus dem Client als Berechtigung verwendet.
@@ -42,6 +50,71 @@ PostgreSQL in Supabase ist die Quelle der Wahrheit. Alle fachlichen Tabellen lie
 ## Provenance und Deduplizierung
 
 Jeder importierte oder abgeleitete Datensatz verknüpft `provenance_id`. `data_provenance` speichert `source`, `provider`, `external_record_id`, `observed_at`, `imported_at`, `payload_hash` und optional Versionsinformationen – keine unnötigen Rohpayloads oder Tokens. Ein partieller Unique-Index verhindert Doppelimporte: (`user_id`, `provider`, `external_record_id`) für vorhandene externe IDs. Ohne externe ID wird ein stabiler `dedupe_key` aus Nutzer, Typ, Zeit, Einheit und normalisiertem Wert verwendet. Kollisionsfälle werden als Review markiert, nicht blind zusammengeführt.
+
+## Routine Engine – Datenbankfundament
+
+Die neuen Tabellen tragen den Präfix `routine_`, um V1-Tabellen nicht zu berühren:
+
+| Tabelle | Aufgabe |
+|---|---|
+| `routine_definitions` | Stabile, private Routine-ID; Aktivierung und Archivierungszeit. |
+| `routine_versions` | Unveränderliche Version mit Titel, Beschreibung, Kategorie, Dauer, Tagesabschnitt, Uhrzeit, Priorität, Gültigkeitsbeginn/-ende und Wiederholungsregel. |
+| `routine_instances` | Bei Bedarf materialisierte Instanz mit ursprünglichem lokalem Tag, IANA-Zeitzone, Wochenbeginn und Bezug auf die konkrete Version. |
+| `routine_tasks` | Einmalige Aufgabe mit lokalem Tag und Zeitzone. |
+| `routine_status_events` | Anhängbare Statusereignisse für genau eine Instanz oder Aufgabe, optionales Verschiebedatum und eindeutige Client-Anfrage-ID. |
+| `routine_exceptions` | Private Zeiträume für Ruhetag, Krankheit, Urlaub, Pause oder eigenen Grund. |
+
+Regeltypen sind täglich, Wochentage (0 = Sonntag), Tages- und Wochenintervalle, monatlich
+(Tag 1–31) sowie ein flexibles Wochenziel (1–7). Die Kombinationen der Regelparameter sind per
+Constraint eingeschränkt. Ein Wochenziel ist keine tägliche Pflicht: Einzelinstanzen bezeichnen nur
+tatsächlich geplante oder erfasste Aktivitäten. Der wöchentliche Fortschritt soll später aus den
+erledigten Instanzen und dem gespeicherten Wochenbeginn berechnet werden; eine solche Berechnung
+oder automatische Generierung ist noch nicht implementiert.
+
+Versionen und Ereignisse sind für authentifizierte Nutzer nur lesbar und einfügbar, nicht änderbar
+oder löschbar. Eine Änderung an Titel, Dauer oder Regel wird als neue Version mit eigenem
+`effective_from` eingetragen. Bereits materialisierte Instanzen verweisen dauerhaft auf ihre
+ursprüngliche Version; Archivieren löscht die Historie nicht. Es gibt höchstens eine Instanz pro
+Routine und lokalem Tag. Eine Verschiebung wird als Ereignis mit Zieldatum gespeichert, ohne die
+ursprüngliche Instanz umzuschreiben. Korrekturen sind neue Ereignisse; `planned`, `completed`,
+`skipped`, `moved` und `paused` unterscheiden die Situationen. Fehlende Ereignisse sind unbekannt,
+nicht automatisch ein Fehlschlag. `rest` ist eine Planungsausnahme, keine unerledigte Aktivität.
+
+Der spätere Planer berechnet zukünftige Ansichten dynamisch aus der jeweils gültigen Version und
+materialisiert Instanzen nur bei ausdrücklicher Planung oder Erfassung. Lokales Datum, Zeitzone und
+Wochenbeginn werden dabei aus den aktuellen Nutzereinstellungen als Momentaufnahme übergeben.
+Der Wochenbeginn wird je Instanz gespeichert; spätere Profiländerungen verschieben sie nicht.
+Ereigniszeitpunkte sind `timestamptz`. Der Client muss bei lokalen Uhrzeiten DST-Lücken und
+mehrdeutige Zeiten bewusst behandeln; eine solche Umrechnung ist noch nicht implementiert. Die
+Migration für den Wochenbeginn stoppt bei bereits vorhandenen Instanzen, statt Historie zu erfinden.
+
+Alle Tabellen haben RLS mit eigener `user_id`, explizite SELECT-/INSERT-Policies und für die
+veränderlichen Definitionen, Aufgaben und Ausnahmen zusätzlich UPDATE-Policies. Zusammengesetzte
+Fremdschlüssel binden Eigentümer und Elternobjekt zusammen; anonyme Zugriffe und fremde Verknüpfungen
+scheitern. Die Migration gewährt kein DELETE an authentifizierte Nutzer. Es wird keine neue
+SECURITY-DEFINER-Funktion eingeführt. Es gibt keinen Datenbackfill oder persönliche Seed-Werte.
+Fremdschlüssel von Instanzen und Ereignissen sind bis zum Transaktionsende aufschiebbar, damit die
+Löschung eines Auth-Kontos dessen zusammengehörige Historie vollständig kaskadierend entfernen
+kann. Fremde Verknüpfungen bleiben spätestens beim Transaktionsabschluss unzulässig; beide Fälle
+werden mit synthetischen Konten getestet.
+
+Offene fachliche Grenzen: Die Datenbank erzwingt derzeit weder die chronologische Reihenfolge der
+Versionseinträge noch die Übereinstimmung eines Instanzdatums mit dem Gültigkeitszeitraum einer
+Version; der spätere Planer muss dies validieren, bevor echte Daten verwendet werden. Auch die
+eindeutige Reihenfolge gleichzeitig oder rückdatiert eingetragener Statuskorrekturen, die
+Berechnung des Wochenfortschritts bei Wechsel des Wochenbeginns innerhalb einer Woche, sowie
+Monatsenden und DST-Mehrdeutigkeiten benötigen explizite Regeln und Tests. Ausnahmen sind derzeit
+änderbar; für revisionssichere historische Ausnahmeänderungen ist eine Versionierung nachzurüsten.
+Statusübergänge werden derzeit nicht als Zustandsautomat eingeschränkt: Ein neues Ereignis kann
+einen bisherigen Status korrigieren. Welche Übergänge fachlich erlaubt sind und wie konkurrierende
+Korrekturen aufgelöst werden, muss vor der Benutzeroberfläche festgelegt werden.
+Eine spätere automatische Erfüllung durch Gesundheitsdaten benötigt zusätzlich explizite
+Herkunft, Deduplizierung und überprüfbare Verknüpfungen.
+
+Die lokalen Tests umfassen Eigentümerzugriffe, fremde IDs und Beziehungen, anonyme Zugriffe,
+Regel- und Statusconstraints, doppelte Instanzen, Erhaltung alter Versionen, Archivierung,
+Pausen und synthetische Daten an DST- und Jahresgrenzen. Diese Datumstests prüfen die Speicherung,
+nicht eine noch nicht existierende Wiederholungs- oder Zeitzonenumrechnung.
 
 ## V2-Startmigration: Profile und Einstellungen
 
@@ -123,3 +196,10 @@ Die konkrete Migration wiederholt und testet dieses Muster pro Tabelle. Child-Ta
 Migrationen sind nur vorwärtsgerichtete, nummerierte Dateien in `supabase/migrations`. Jede enthält Tabellen, Indizes, Constraints, RLS, Policies und gegebenenfalls sichere Backfills. Kein manuelles produktives SQL außerhalb einer reviewten Migration. Lokale/Preview-Tests verwenden ausschließlich synthetische Konten und Gesundheitsdaten.
 
 Pflichttests: Migration auf leerer DB, Constraint-Fehler, Besitzer kann CRUD, Fremdnutzer erhält keine Zeilen/Objekte, anonymer Zugriff scheitert, Dedupe ist idempotent, lokales Datum am DST-Wechsel korrekt. Erst nach Review darf eine Migration separat in ein Zielprojekt angewandt werden.
+# Routine Engine Teil 2 – vorläufiger Stand
+
+Die lokale Migration `20261201000007_routine_version_integrity.sql` prüft chronologische Versionen und die Zuordnung von Instanzen zu gültigen Versionen. 74 lokale pgTAP-Tests bestanden nach einem Reset mit anschließend notwendiger Wiederherstellung des bestehenden Projektnetzes. Konfliktsichere Statusänderungen, unveränderliche Ausnahmehistorie und abgesicherte Wochenzielhistorie bleiben offen. Details und Einschränkungen stehen in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+## Routine Engine Teil 2A ? Stand nach den Transaktionsmigrationen
+
+Die Beschreibungen weiter oben zum direkten Einf?gen von Instanzen/Ereignissen und zu fehlender Statuskonfliktpr?fung sind durch diesen Abschnitt ersetzt: Die Migrationen `20261201000008` bis `20261201000013` entziehen direkte Schreibrechte und erg?nzen transaktionale Funktionen f?r Materialisierung und Status?nderungen. Die Statushistorie hat eindeutige Revisionen je Aktivit?t und speichert die erwartete Vorg?ngerversion. Fremde und anonyme Zugriffe werden durch Identit?tspr?fung und RLS abgewiesen. Sicherheitsmodell, Konfliktregeln, Migrationseinschr?nkungen und die tats?chlichen Paralleltests sind in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md) beschrieben. Historische Ausnahmen und abgeschlossene Wochen bleiben ausdr?cklich offen.

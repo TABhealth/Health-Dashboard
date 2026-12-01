@@ -1,0 +1,38 @@
+begin;
+select plan(23);
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
+('11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa','00000000-0000-0000-0000-000000000001','authenticated','authenticated','revision-a@example.test','synthetic',now(),'{}','{}',now(),now()),
+('22222222-bbbb-bbbb-bbbb-bbbbbbbbbbbb','00000000-0000-0000-0000-000000000001','authenticated','authenticated','revision-b@example.test','synthetic',now(),'{}','{}',now(),now());
+set local role authenticated;
+set local request.jwt.claim.role = 'authenticated';
+set local request.jwt.claim.sub = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+insert into public.routine_definitions(id,user_id) values ('aaaaaaaa-0000-0000-0000-000000000001',auth.uid());
+insert into public.routine_versions(id,user_id,routine_id,effective_from,title,category,recurrence_kind) values ('aaaaaaaa-0000-0000-0000-000000000002',auth.uid(),'aaaaaaaa-0000-0000-0000-000000000001','2000-01-01','Synthetic','test','daily');
+insert into public.routine_exceptions(user_id,routine_id,starts_on,ends_on,kind) values(auth.uid(),'aaaaaaaa-0000-0000-0000-000000000001','2099-01-10','2099-01-11','illness');
+select set_config('test.synthetic_exception_id',(select id::text from public.routine_exceptions limit 1),true);
+select lives_ok($$select public.health_os_v2_revise_routine_exception((select id from public.routine_exceptions limit 1),0,'2099-01-11','2099-01-12','holiday',true)$$,'edit future exception');
+select is((select starts_on::text from public.routine_current_exceptions),'2099-01-11','projection shows revised start');
+select is((select starts_on::text from public.routine_exceptions),'2099-01-10','original exception remains unchanged');
+select throws_ok($$select public.health_os_v2_revise_routine_exception((select id from public.routine_exceptions limit 1),0,'2099-01-11','2099-01-12','holiday',true)$$,'40001',null,'stale revision rejected');
+select throws_ok($$select public.health_os_v2_revise_routine_exception((select id from public.routine_exceptions limit 1),1,'2001-01-01','2001-01-02','holiday',true)$$,'23514',null,'historical correction rejected');
+select throws_ok($$select public.health_os_v2_materialize_routine('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','2099-01-11','UTC',1::smallint)$$,'23514',null,'revised exception blocks materialization');
+select lives_ok($$select public.health_os_v2_materialize_routine('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','2099-01-10','UTC',1::smallint)$$,'old exception period no longer blocks');
+select lives_ok($$select public.health_os_v2_change_routine_status((select id from public.routine_instances limit 1),null,'completed',null,0,'aaaaaaaa-0000-0000-0000-000000000003')$$,'complete materialized occurrence');
+select throws_ok($$select public.health_os_v2_revise_routine_exception((select id from public.routine_exceptions limit 1),1,'2099-01-10','2099-01-12','holiday',true)$$,'23514',null,'revision overlapping existing completed occurrence rejected');
+select is((select status from public.routine_status_events),'completed','completed event unchanged');
+select lives_ok($$select public.health_os_v2_revise_routine_exception((select id from public.routine_exceptions limit 1),1,'2099-01-11','2099-01-12','holiday',false)$$,'cancel future exception');
+select is((select count(*)::integer from public.routine_current_exceptions),0,'cancelled exception absent from current projection');
+select is((select count(*)::integer from public.routine_exception_revisions),2,'revision history remains');
+select lives_ok($$select public.health_os_v2_materialize_routine('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','2099-01-11','UTC',1::smallint)$$,'cancelled exception no longer blocks materialization');
+select throws_ok($$update public.user_settings set week_starts_on=0 where user_id=auth.uid()$$,'23514',null,'week start change blocked after routine creation');
+select throws_ok($$update public.profiles set timezone='Europe/Berlin' where id=auth.uid()$$,'23514',null,'timezone change blocked after routine creation');
+select throws_ok($$delete from public.routine_exception_revisions$$,'42501',null,'revision history cannot be deleted');
+select throws_ok($$insert into public.routine_exception_revisions(exception_id,user_id,revision,starts_on,ends_on,kind,active) values ((select id from public.routine_exceptions limit 1),auth.uid(),3,'2099-01-11','2099-01-12','pause',true)$$,'42501',null,'direct revision insertion denied');
+select throws_ok($$insert into public.routine_versions(user_id,routine_id,effective_from,title,category,recurrence_kind) values(auth.uid(),'aaaaaaaa-0000-0000-0000-000000000001','2001-01-01','Backdated','test','daily')$$,'23514',null,'historical routine revision denied');
+select throws_ok($$select public.health_os_v2_materialize_routine('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','2099-01-13','Europe/Berlin',1::smallint)$$,'23514',null,'new instance timezone must match profile');
+select throws_ok($$select public.health_os_v2_materialize_routine('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','2099-01-13','UTC',0::smallint)$$,'23514',null,'new instance week start must match settings');
+set local request.jwt.claim.sub = '22222222-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+select is((select count(*)::integer from public.routine_exception_revisions),0,'other user cannot read revision history');
+select throws_ok($$select public.health_os_v2_revise_routine_exception(current_setting('test.synthetic_exception_id')::uuid,2,'2099-01-11','2099-01-12','holiday',true)$$,'42501',null,'other user cannot revise exception');
+select * from finish();
+rollback;

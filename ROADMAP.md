@@ -1,5 +1,13 @@
 # Health OS 2027 – Roadmap
 
+**Teil 2D zur Abnahme:** Lokaler Neuaufbau, Migrationen und sämtliche vorhandenen Testgruppen erfolgreich geprüft. Die funktionale Benutzeroberfläche wartet auf Freigabe. Die Docker-Portfreigabe bleibt ein Blocker für echte Gesundheitsdaten. Details: [LOCAL_QA.md](LOCAL_QA.md).
+
+**Routine Engine Teil 2C zur Abnahme:** Vollständige Tages-/Wochenpläne, verschobene Aktivitäten, tatsächliche Wochenzielerfassungen und Fortschrittsdaten sind über den Service verfügbar und lokal integriert getestet. Die darunterstehenden älteren Zwischenstände sind damit überholt. Teil 2D wartet auf Freigabe; kein vollständiger Reset wurde ausgeführt.
+
+**Routine Engine Teil 2C: in Arbeit.** Atomare Routineanlage, grundlegende Servicevorgänge und unabhängige Fortschrittsberechnung sind lokal getestet. Vollständiges Laden und Zusammenführen von Tages-/Wochenplänen einschließlich Verschiebungen und Statushistorie sowie flexible Wochenziele über den Service stehen noch aus. Teil 2D ist noch nicht freigegeben. Siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Routine Engine Teil 2B:** Zukünftige Ausnahmen besitzen eine Revisionshistorie. Historische Kalenderdaten werden durch kontrollierte Sperren geschützt; rückwirkende Ausnahmen sowie Zeitzonen- und Wochenbeginnwechsel nach Routinenanlage sind vorläufig nicht möglich. Teil 2C wartet auf Freigabe. Siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
 ## Planungsannahmen
 
 Die Roadmap beschreibt einen Dezember-2026-Plan mit rund **3 Stunden pro Tag** (ca. 93 Stunden). Sie ist ein Lern- und Priorisierungsplan, keine Zusage für Produktionsbetrieb. V1 bleibt erhalten, gearbeitet wird auf `health-os-v2`. Vor jeder kosten- oder kontorelevanten Entscheidung werden Supabase-Free-Limits und aktuelle Anbieterbedingungen geprüft.
@@ -71,6 +79,10 @@ synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
 
 ## Entwicklungsstatus – 1. Dezember 2026
 
+Routine Engine Teil 1: Das lokale Datenbankfundament, RLS und synthetische Datenbanktests sind
+vorbereitet. Eine Routine-Oberfläche, Terminberechnung, Wochenfortschritt und automatische
+Erfüllung fehlen noch; die offenen Integritätsfragen stehen in `DATABASE.md`.
+
 Nachtrag Designsystem V1.1: Kompakte mobile Kennzahlen, synthetischer Vorschau-Schalter und
 Diagramm-/Zustandsbausteine sind ergänzt. Die gemeldete Störung der Einstellungsseite ließ sich mit
 einem neu angelegten lokalen synthetischen Konto nicht reproduzieren; weitere Diagnose für den
@@ -117,3 +129,10 @@ Datenbanktests bestanden vor und nach einem lokalen Reset. Die zusätzlichen DEL
 mit einer vorwärtsgerichteten Migration entfernt. Vector startet wegen einer nicht erreichbaren
 Docker-API über IPv6 neu. Die Docker-Ports sind noch auf allen Netzwerkschnittstellen veröffentlicht;
 Loopback-Bindung und eine dauerhafte Lösung für Analytics bleiben offen.
+# Routine Engine Teil 2 – in Arbeit
+
+Wiederholungsberechnung und erste serverseitige Integritätsregeln sind lokal erprobt. Teil 2 ist nicht abgeschlossen: Statuskonflikte, historische Ausnahmen, Wochenhistorie, Materialisierung, Services und parallele Integrationstests stehen aus. Einzelheiten und tatsächliche Testergebnisse: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md). Teil 3 bleibt bis zum Abschluss und zur Freigabe von Teil 2 zurückgestellt.
+
+## Routine Engine Teil 2A ? lokaler Entwicklungsstand
+
+Transaktionale Materialisierung und Status?nderungen mit wiederholbaren Anfragen, Konfliktmeldung und echten API-Paralleltests sind lokal implementiert. Die Gesamt-Routine-Engine bleibt nicht freigegeben: Historische Ausnahmen, Wochenhistorie und die sp?tere Service-Schicht geh?ren zu weiteren Arbeitspaketen. Der fr?here Hinweis auf fehlende Teil-2A-Statuskonflikte und Materialisierung ist durch diesen Abschnitt ersetzt. Die erneute vollst?ndige Reset-Reproduzierbarkeit ist nicht nachgewiesen; siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
