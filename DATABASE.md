@@ -43,6 +43,59 @@ PostgreSQL in Supabase ist die Quelle der Wahrheit. Alle fachlichen Tabellen lie
 
 Jeder importierte oder abgeleitete Datensatz verknüpft `provenance_id`. `data_provenance` speichert `source`, `provider`, `external_record_id`, `observed_at`, `imported_at`, `payload_hash` und optional Versionsinformationen – keine unnötigen Rohpayloads oder Tokens. Ein partieller Unique-Index verhindert Doppelimporte: (`user_id`, `provider`, `external_record_id`) für vorhandene externe IDs. Ohne externe ID wird ein stabiler `dedupe_key` aus Nutzer, Typ, Zeit, Einheit und normalisiertem Wert verwendet. Kollisionsfälle werden als Review markiert, nicht blind zusammengeführt.
 
+## V2-Startmigration: Profile und Einstellungen
+
+Die erste V2-Migration liegt in `v2-app/supabase/migrations/20261201000000_create_profiles_and_user_settings.sql`.
+Sie verändert weder `daily_logs`, `dashboard_states` noch `food_vault` aus V1.
+
+| Tabelle | Spalte | Typ | Zweck und Schutz |
+|---|---|---|---|
+| `profiles` | `id` | `uuid` | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau ein Profil je Konto |
+| `profiles` | `locale` | `text` | Sprach-/Gebietscode, Standard `de`, Format-Constraint |
+| `profiles` | `timezone` | `text` | IANA-Zeitzone, Standard `UTC`, gegen PostgreSQL-Zeitzonenliste validiert |
+| `profiles` | `created_at`, `updated_at` | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert |
+| `user_settings` | `user_id` | `uuid` | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau eine Einstellung je Konto |
+| `user_settings` | `weight_unit`, `distance_unit`, `volume_unit`, `energy_unit` | `text` | Private Anzeigeeinheiten mit engen erlaubten Werten und neutralen metrischen Defaults |
+| `user_settings` | `week_starts_on` | `smallint` | Wochenbeginn 0–6, Standard Montag (`1`) |
+| `user_settings` | `created_at`, `updated_at` | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert |
+
+Es gibt bewusst kein JSONB-Feld und keine Gesundheitsziele in dieser Phase. Neue Auth-Konten erhalten
+per Trigger beide Datensätze mit den genannten Defaults. Beim späteren Anwenden der Migration
+werden vorhandene Auth-Konten idempotent mit denselben nicht-sensitiven Defaults ergänzt; V1-Daten
+werden dabei nicht gelesen oder kopiert.
+
+### RLS- und Berechtigungsmodell der Startmigration
+
+RLS ist für beide Tabellen aktiv. Die Rolle `authenticated` hat nur `SELECT`, `INSERT` und `UPDATE`;
+es gibt bewusst kein `DELETE`-Recht. Jede Operation besitzt eine eigene Policy:
+
+- Lesen: `id = auth.uid()` beziehungsweise `user_id = auth.uid()`.
+- Einfügen: `WITH CHECK` erlaubt nur den eigenen Schlüssel.
+- Ändern: `USING` wählt nur die eigene Zeile und `WITH CHECK` verhindert eine Änderung der
+  Benutzerzuordnung.
+- `anon` besitzt keinerlei Tabellenrechte. Dadurch scheitert anonymer Zugriff explizit.
+
+Die Triggerfunktionen sind nicht direkt für `public` aufrufbar. Konto- und Einstellungenlöschung
+erfolgen nicht über die App; beim Löschen eines Auth-Kontos entfernt der Foreign Key die eigenen
+Datensätze kaskadierend.
+
+### Teststatus und lokale Voraussetzungen
+
+`v2-app/supabase/tests/database/20261201000000_profiles_and_user_settings.test.sql` prüft mit drei
+synthetischen Konten die Auth-Trigger, Defaults, erlaubte eigene Zugriffe, fremde Lese-/Schreib-
+versuche, Manipulation von `user_id`, Constraints, fehlende DELETE-Berechtigung und anonymen Zugriff.
+
+Die Tests wurden am 1. Dezember 2026 lokal vor und nach einem lokalen Reset ausgeführt: jeweils 20/20
+bestanden. Eine zweite Migration entzieht ausdrücklich DELETE-Rechte, die Supabase standardmäßig
+gewährt. Der Vector-Logdienst kann die Docker-API über IPv6 nicht erreichen; die Datenbanktests sind
+davon unabhängig. Docker veröffentlicht lokale Ports derzeit auf allen Schnittstellen; vor Nutzung
+mit sensiblen Daten muss die Loopback-Bindung eingerichtet und geprüft werden.
+
+Zur
+reproduzierbaren Ausführung werden beide Werkzeuge benötigt, danach `npx supabase init`,
+`npx supabase start`, `npx supabase db reset` und `npm.cmd run db:test` im Ordner `v2-app`. Diese
+Schritte laufen lokal und stellen keine Verbindung zur produktiven Supabase-Datenbank her.
+
 ## RLS-Muster
 
 Für jede private Tabelle gilt mindestens:

@@ -14,7 +14,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:test": "npx --no-install supabase test db --local --network-id health-os-v2-local",
+    "test:integration": "node supabase/tests/auth-api.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -38,6 +40,7 @@
     "globals": "^17.14.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",

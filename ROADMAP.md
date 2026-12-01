@@ -68,3 +68,30 @@ Noch nicht umgesetzt und bewusst nicht vorgetäuscht: Supabase-Verbindung, Authe
 Migrationen, RLS-Policies, Gesundheitsmodule, lokale Datenspeicherung, PWA/Offline-Verhalten,
 Deployment und externe Integrationen. Die nächste Phase bleibt der reviewte Datenbankentwurf mit
 synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
+
+## Entwicklungsstatus – 1. Dezember 2026
+
+Aktualisierung: Direkte lokale Auth-/API-Tests mit zwei synthetischen Konten sind ergänzt.
+Die E-Mail-Bestätigung ist lokal deaktiviert und nicht getestet. Netzwerk-Loopback bleibt offen:
+Docker Desktop veröffentlicht trotz projektspezifischer Netzwerkvorgabe Ports auf allen Interfaces.
+
+Nachtrag: Analytics ist lokal deaktiviert; nach Neustart bestehen 20/20 RLS-Tests und alle
+Frontend-Prüfungen. Docker Desktop veröffentlicht Ports weiterhin auf allen Schnittstellen;
+Loopback-Absicherung und Auth/API-End-to-End-Tests bleiben offen.
+
+Die erste vorwärtsgerichtete V2-Migration für `profiles` und `user_settings` ist als lokale,
+reviewbare Datei vorbereitet. Sie enthält Constraints, automatische Zeitstempel, sichere
+Konto-Initialisierung, RLS-Policies und einen pgTAP-Test mit synthetischen Nutzern. Die bestehenden
+V1-Tabellen werden nicht berührt.
+
+Die lokale Ausführung und der RLS-Nachweis sind offen: Supabase CLI und Docker Desktop fehlen noch
+auf dem Entwicklungsrechner. Es wurde keine Verbindung zu einem Supabase-Projekt hergestellt und
+keine Migration angewandt.
+
+### Aktualisierung am 1. Dezember 2026
+
+Docker und die projektlokale CLI sind verfügbar. Beide Migrationen wurden lokal angewendet; die 20
+Datenbanktests bestanden vor und nach einem lokalen Reset. Die zusätzlichen DELETE-Rechte wurden
+mit einer vorwärtsgerichteten Migration entfernt. Vector startet wegen einer nicht erreichbaren
+Docker-API über IPv6 neu. Die Docker-Ports sind noch auf allen Netzwerkschnittstellen veröffentlicht;
+Loopback-Bindung und eine dauerhafte Lösung für Analytics bleiben offen.
