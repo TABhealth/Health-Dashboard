@@ -71,6 +71,15 @@ synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
 
 ## Entwicklungsstatus – 1. Dezember 2026
 
+Nachtrag Designsystem V1.1: Kompakte mobile Kennzahlen, synthetischer Vorschau-Schalter und
+Diagramm-/Zustandsbausteine sind ergänzt. Die gemeldete Störung der Einstellungsseite ließ sich mit
+einem neu angelegten lokalen synthetischen Konto nicht reproduzieren; weitere Diagnose für den
+konkreten Benutzerzustand bleibt offen. Der Browsertest prüft vier Zugangswege und Speichern.
+
+Die App-Shell mit gruppierter Navigation, hellem und dunklem Theme und einer als Vorschau
+gekennzeichneten Dashboard-Oberfläche ist implementiert. Gesundheitsmodule und individualisierbare
+Widgets bleiben zukünftige Arbeit; die bekannten Sicherheitsgrenzen gelten weiterhin.
+
 Aktueller Nachtrag: Profil und Einstellungen werden über eine lokale, RLS-geschützte Funktion
 atomar gespeichert. Rollback und lokale Reproduzierbarkeit wurden mit Datenbanktests geprüft.
 Der frühere Hinweis auf getrennte Speicherung beschreibt den vorherigen Entwicklungsstand.

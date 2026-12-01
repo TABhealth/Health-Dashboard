@@ -7,6 +7,8 @@ import { AuthProvider } from './AuthProvider'
 import { ProtectedRoute } from './ProtectedRoute'
 import { AppHeader } from '../../components/AppHeader'
 
+vi.mock('./useProfileTimezone', () => ({ useProfileTimezone: () => 'UTC' }))
+
 const session = { user: { id: 'synthetic-user-a' } } as Session
 
 function setup(initial: Session | null) {

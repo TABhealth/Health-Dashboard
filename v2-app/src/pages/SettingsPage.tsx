@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
+import { useTheme, type ThemePreference } from '../features/theme/ThemeContext'
 
 type Values = {
   locale: string
@@ -25,6 +26,7 @@ const labels: Record<string, string> = {
 
 export function SettingsPage() {
   const { client, session } = useAuth()
+  const { preference, setPreference } = useTheme()
   const userId = session?.user.id
   const [values, setValues] = useState<Values | null>(null)
   const [owner, setOwner] = useState<string>()
@@ -107,27 +109,56 @@ export function SettingsPage() {
   return (
     <section className="max-w-xl">
       <h1 className="text-3xl font-bold">Einstellungen</h1>
+      <label className="mt-6 block">
+        Erscheinungsbild
+        <select
+          value={preference}
+          onChange={(e) => setPreference(e.target.value as ThemePreference)}
+          className="mt-1 block w-full rounded border p-3"
+        >
+          <option value="system">System</option>
+          <option value="light">Hell</option>
+          <option value="dark">Dunkel</option>
+        </select>
+      </label>
       <form onSubmit={save} className="mt-6 grid gap-4">
         <label>
           Sprache
-          <input
-            required
-            pattern="[a-z]{2}(-[A-Z]{2})?"
-            value={values.locale}
+          <select
+            value={values.locale === 'de' ? 'de' : ''}
             onChange={(e) => setValues({ ...values, locale: e.target.value })}
             className="mt-1 block w-full rounded border p-3"
-          />
+          >
+            <option value="" disabled>
+              Bitte Deutsch auswählen
+            </option>
+            <option value="de">Deutsch</option>
+          </select>
         </label>
         <label>
           Zeitzone
           <input
             required
             maxLength={64}
+            list="timezones"
             value={values.timezone}
             onChange={(e) => setValues({ ...values, timezone: e.target.value })}
             className="mt-1 block w-full rounded border p-3"
           />
-          <span className="text-sm text-slate-600">Zum Beispiel Europe/Berlin</span>
+          <datalist id="timezones">
+            {Array.from(
+              new Set([
+                'UTC',
+                'Europe/Berlin',
+                ...(typeof Intl.supportedValuesOf === 'function'
+                  ? Intl.supportedValuesOf('timeZone')
+                  : []),
+              ]),
+            ).map((zone) => (
+              <option key={zone} value={zone} />
+            ))}
+          </datalist>
+          <span className="text-sm text-muted">Zum Beispiel Europe/Berlin</span>
         </label>
         {Object.entries(options).map(([key, allowed]) => (
           <label key={key}>
@@ -161,7 +192,7 @@ export function SettingsPage() {
         </label>
         <button
           disabled={busy}
-          className="rounded bg-teal-700 p-3 font-semibold text-white disabled:opacity-50"
+          className="rounded bg-primary p-3 font-semibold text-on-primary disabled:opacity-50"
         >
           {busy ? 'Speichern …' : 'Speichern'}
         </button>

@@ -44,6 +44,10 @@ Features besitzen Anzeige, Eingabevalidierung, Datenzugriff und Tests. Keine rie
 
 ## UX und PWA
 
+Die V2-App-Shell verwendet semantische Theme-Tokens und gerätelokale Darstellungspräferenzen;
+Navigation und Platzhalter sind in `DESIGN_SYSTEM.md` beschrieben. Es werden ausschließlich
+Oberflächeneinstellungen lokal gespeichert, keine Gesundheitsdaten.
+
 - Mobile-first; große Touch-Ziele, Tastaturbedienung, Kontrast und klare Fehlermeldungen.
 - Startseite: heutiger Status, Schnellaktionen, unvollständige Einträge, kein moralisches Scoring.
 - Wochenansicht: aggregierte Trends, Datenabdeckung und Links zu Details.

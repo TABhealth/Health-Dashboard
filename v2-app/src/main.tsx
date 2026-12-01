@@ -6,6 +6,7 @@ import { router } from './app/router'
 import './styles/global.css'
 import { createLocalClient } from './lib/supabase'
 import { AuthProvider } from './features/auth/AuthProvider'
+import { ThemeProvider } from './features/theme/ThemeProvider'
 
 const rootElement = document.getElementById('root')
 
@@ -27,22 +28,24 @@ try {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      {client ? (
-        <AuthProvider client={client}>
-          <RouterProvider router={router} />
-        </AuthProvider>
-      ) : (
-        <main className="mx-auto max-w-xl p-8">
-          <h1 className="text-2xl font-bold">Konfiguration erforderlich</h1>
-          <p role="alert" className="mt-4">
-            {configError}
-          </p>
-          <p className="mt-4">
-            Bitte die lokale .env-Datei gemäß README einrichten und den Entwicklungsserver neu
-            starten.
-          </p>
-        </main>
-      )}
+      <ThemeProvider>
+        {client ? (
+          <AuthProvider client={client}>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        ) : (
+          <main className="mx-auto max-w-xl p-8">
+            <h1 className="text-2xl font-bold">Konfiguration erforderlich</h1>
+            <p role="alert" className="mt-4">
+              {configError}
+            </p>
+            <p className="mt-4">
+              Bitte die lokale .env-Datei gemäß README einrichten und den Entwicklungsserver neu
+              starten.
+            </p>
+          </main>
+        )}
+      </ThemeProvider>
     </AppErrorBoundary>
   </StrictMode>,
 )

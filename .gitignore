@@ -4,6 +4,7 @@
 # Build and test output
 **/dist/
 **/coverage/
+**/qa-screenshots/
 **/.vite/
 
 # Local environment files and secrets

@@ -1,26 +1,85 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 @import 'tailwindcss';
-
+@theme inline {
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+}
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  font-family: Inter, system-ui, sans-serif;
+  color-scheme: light;
+  --surface: #f5f7f9;
+  --card: #fff;
+  --primary: #0f766e;
+  --on-primary: #fff;
+  --ink: #17212b;
+  --muted: #526478;
+  --line: #d6dfe6;
+  --focus: #126eab;
+  --success: #146b4a;
+  --warning: #805200;
+  --error: #b42318;
+  --disabled: #778596;
 }
-
-html {
-  min-width: 320px;
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #0e141b;
+  --card: #18222d;
+  --primary: #5bc9b7;
+  --on-primary: #0e141b;
+  --ink: #f1f5f9;
+  --muted: #a9b8cb;
+  --line: #344655;
+  --focus: #8dc8ff;
+  --success: #79dab0;
+  --warning: #f2c879;
+  --error: #ffaba2;
+  --disabled: #8796a6;
 }
-
-body {
-  min-width: 320px;
+html,
+body,
+#root {
+  min-height: 100%;
   margin: 0;
 }
-
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
 button,
-a,
 input,
-textarea,
+select,
+textarea {
+  font-family: inherit;
+}
+button:not(:disabled),
+a {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+input,
 select {
-  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

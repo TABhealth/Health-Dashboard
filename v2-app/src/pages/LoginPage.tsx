@@ -46,12 +46,12 @@ export function LoginPage() {
     }
   }
   return (
-    <main className="mx-auto flex min-h-screen max-w-md items-center px-5">
-      <section className="w-full space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <main className="mx-auto flex min-h-screen max-w-md items-center px-5 text-ink">
+      <section className="w-full space-y-6 rounded-2xl border border-line bg-card p-8">
         <div>
-          <p className="text-sm font-semibold text-teal-700">HEALTH OS 2027</p>
+          <p className="text-sm font-semibold text-primary">HEALTH OS 2027</p>
           <h1 className="mt-2 text-3xl font-bold">Willkommen zurück</h1>
-          <p className="mt-2 text-slate-600">Melde dich bei deinem lokalen Testkonto an.</p>
+          <p className="mt-2 text-muted">Melde dich bei deinem lokalen Testkonto an.</p>
         </div>
         <form className="space-y-4" onSubmit={submit}>
           <label className="block font-medium">
@@ -78,7 +78,7 @@ export function LoginPage() {
           </label>
           <button
             disabled={busy}
-            className="w-full rounded-lg bg-teal-700 p-3 font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-lg bg-primary p-3 font-semibold text-on-primary disabled:opacity-50"
           >
             {busy ? 'Bitte warten …' : 'Anmelden'}
           </button>
@@ -87,12 +87,12 @@ export function LoginPage() {
           type="button"
           disabled={busy}
           onClick={() => void recover()}
-          className="text-sm font-medium text-teal-800 underline"
+          className="text-sm font-medium text-primary underline"
         >
           Passwort vergessen?
         </button>
         {message && (
-          <p role="status" className="text-sm text-slate-700">
+          <p role="status" className="text-sm text-muted">
             {message}
           </p>
         )}

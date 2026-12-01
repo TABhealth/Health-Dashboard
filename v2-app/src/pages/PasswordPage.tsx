@@ -28,7 +28,7 @@ export function PasswordPage() {
     }
   }
   return (
-    <main className="mx-auto max-w-md p-6">
+    <main className="mx-auto max-w-md p-6 text-ink">
       <h1 className="text-3xl font-bold">Neues Passwort</h1>
       {loading ? (
         <p role="status">Link wird geprüft …</p>
@@ -46,7 +46,7 @@ export function PasswordPage() {
               className="mt-2 w-full rounded border p-3"
             />
           </label>
-          <button disabled={busy} className="rounded bg-teal-700 px-4 py-3 text-white">
+          <button disabled={busy} className="rounded bg-primary px-4 py-3 text-on-primary">
             Passwort speichern
           </button>
         </form>
@@ -60,7 +60,7 @@ export function PasswordPage() {
           {message}
         </p>
       )}
-      <Link className="mt-6 inline-block text-teal-800 underline" to="/login">
+      <Link className="mt-6 inline-block text-primary underline" to="/login">
         Zur Anmeldung
       </Link>
     </main>
