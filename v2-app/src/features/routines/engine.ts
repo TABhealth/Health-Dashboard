@@ -28,6 +28,9 @@ export type RoutineException = {
 }
 export type OneOffTask = { id: string; title: string; category: string; localDate: LocalDate }
 export type Activity = {
+  instanceId?: string
+  taskId?: string
+  revision?: number
   id: string
   routineId: string | null
   versionId: string | null

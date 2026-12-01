@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Activity, CalendarDays, HeartPulse, Moon, Plus, Scale } from 'lucide-react'
-import { Badge, Card, EmptyState, ProgressBar } from '../components/ui'
+import { Activity, HeartPulse, Moon, Scale } from 'lucide-react'
+import { Badge, Card, EmptyState } from '../components/ui'
 import { TrendChart } from '../components/TrendChart'
 import { useProfileTimezone } from '../features/auth/useProfileTimezone'
+import { RoutineSummary } from '../features/routines/RoutineSummary'
 
 const widgets = [
   { id: 'weight', title: 'Gewicht', icon: Scale, demo: '72,4 kg' },
@@ -44,12 +45,7 @@ export function HomePage() {
           </button>
         </div>
       </div>
-      <Card className="sm:hidden">
-        <h2 className="font-semibold">Tagesplan</h2>
-        <p className="mt-2 text-sm text-muted">
-          {preview ? 'Beispiel: Spaziergang · geplant' : 'Dein Tagesplan ist in Vorbereitung.'}
-        </p>
-      </Card>
+      {!preview && <RoutineSummary />}
       <section aria-labelledby="today-heading" className="space-y-4">
         <div className="flex items-end justify-between">
           <div>
@@ -90,47 +86,12 @@ export function HomePage() {
             <TrendChart values={preview ? [72.7, 72.5, 72.8, 72.4, 72.3, 72.4] : []} />
           </div>
         </Card>
-        <Card className="hidden sm:block">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Tagesplan</h2>
-            <CalendarDays size={19} className="text-primary" />
-          </div>
-          <div className="mt-8">
-            <EmptyState>
-              Dein Tagesplan erscheint hier, sobald diese Funktion verfügbar ist.
-            </EmptyState>
-          </div>
-          <div className="mt-6 flex items-center gap-2 text-sm font-medium text-muted">
-            <Plus size={16} /> Planung folgt
-          </div>
-        </Card>
         <Card>
           <h2 className="font-semibold">Ernährungsübersicht</h2>
           <p className="mt-1 text-sm text-muted">Tageswerte und Mahlzeiten</p>
           <div className="mt-7 border-t border-line pt-5">
             <EmptyState>Noch keine Mahlzeiten erfasst.</EmptyState>
           </div>
-        </Card>
-        <Card>
-          <h2 className="font-semibold">Wochenfortschritt</h2>
-          <p className="mt-1 text-sm text-muted">Deine Woche im Überblick</p>
-          <div className="mt-7 flex gap-2" aria-hidden="true">
-            {['M', 'D', 'M', 'D', 'F', 'S', 'S'].map((day, i) => (
-              <span
-                key={i}
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface text-sm text-muted"
-              >
-                {day}
-              </span>
-            ))}
-          </div>
-          {preview ? (
-            <div className="mt-4">
-              <ProgressBar label="Beispiel: 3 von 5 Aufgaben" value={3} max={5} />
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-muted">Noch keine Einträge.</p>
-          )}
         </Card>
         <Card>
           <h2 className="font-semibold">Jahreszielübersicht</h2>
@@ -152,7 +113,7 @@ export function HomePage() {
       <p className="text-xs text-muted">
         {preview
           ? 'Vorschaumodus: Alle Werte sind synthetische Beispiele und werden nicht gespeichert.'
-          : 'Vorschau: Alle Bereiche zeigen Platzhalter und speichern keine Gesundheitsdaten.'}
+          : 'Gesundheitsbereiche ohne Einträge bleiben leer. Routinen werden aus deinem Konto geladen.'}
       </p>
     </div>
   )

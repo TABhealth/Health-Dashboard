@@ -1,5 +1,7 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+Aktualisierung nach UI-Feinschliff: Der lokale Neuaufbau wurde einschließlich Mehrfachpausen-Migration erneut durchgeführt. Jetzt sind es 24 Migrationen; 132 Datenbanktests und 41 Frontend-/Unit-Tests sowie alle Integrationsprüfungen bestanden danach. Aktuelle Browseraufnahmen liegen für leere und befüllte Konten vor. Die älteren Zahlen unten beschreiben den ursprünglichen Teil-2D-Lauf.
+
 Am 1. Dezember 2026 wurde auf `health-os-v2` die lokale Datenbank vollständig zurückgesetzt. Ziel laut CLI war `127.0.0.1:54322`; ein Cloud-Projektverweis war nicht vorhanden. Alle 23 Migrationen wurden in Reihenfolge erfolgreich angewendet. Es waren weder manuelle SQL-Eingriffe noch eine Netzwerkreparatur erforderlich.
 
 ## Wiederholung

@@ -6,10 +6,14 @@ import type {
   SelectHTMLAttributes,
   ReactNode,
 } from 'react'
-export function Button({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({
+  className = '',
+  variant = 'primary',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' }) {
   return (
     <button
-      className={`rounded-lg bg-primary px-4 py-2.5 font-semibold text-on-primary disabled:opacity-50 ${className}`}
+      className={`min-h-11 rounded-lg px-4 py-2.5 font-semibold disabled:opacity-50 ${variant === 'primary' ? 'bg-primary text-on-primary' : 'border border-line bg-surface text-ink'} ${className}`}
       {...props}
     />
   )

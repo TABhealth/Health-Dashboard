@@ -1,0 +1,15 @@
+begin;
+select plan(6);
+insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values('11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa','00000000-0000-0000-0000-000000000001','authenticated','authenticated','batch@example.test','synthetic',now(),'{}','{}',now(),now());
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+insert into public.routine_definitions(id,user_id) values('aaaaaaaa-0000-0000-0000-000000000001',auth.uid()),('aaaaaaaa-0000-0000-0000-000000000002',auth.uid());
+select is(public.health_os_v2_create_routine_pauses(array['aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002']::uuid[],'2099-01-01','2099-01-02','holiday'),2,'batch succeeds');
+select is((select count(*)::integer from public.routine_exceptions),2,'both stored');
+select throws_ok($$select public.health_os_v2_create_routine_pauses(array['aaaaaaaa-0000-0000-0000-000000000001','ffffffff-0000-0000-0000-000000000002']::uuid[],'2099-02-01','2099-02-02','illness')$$,'42501',null,'foreign or missing routine rejected');
+select is((select count(*)::integer from public.routine_exceptions),2,'first batch member rolled back');
+select throws_ok($$select public.health_os_v2_create_routine_pauses(array['aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002']::uuid[],'2099-01-01','2099-01-02','illness')$$,'23514',null,'overlap rejected');
+select ok(not has_function_privilege('anon','public.health_os_v2_create_routine_pauses(uuid[],date,date,text)','execute'),'anonymous batch denied');
+select * from finish();
+rollback;

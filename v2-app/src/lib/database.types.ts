@@ -466,6 +466,10 @@ export type Database = {
         }
         Returns: string
       }
+      health_os_v2_create_routine_pauses: {
+        Args: { p_end: string; p_kind: string; p_routine_ids: string[]; p_start: string }
+        Returns: number
+      }
       health_os_v2_is_valid_timezone: { Args: { candidate: string }; Returns: boolean }
       health_os_v2_materialize_routine: {
         Args: {

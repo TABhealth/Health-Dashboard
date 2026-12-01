@@ -1,5 +1,7 @@
 # Health OS 2027 – Datenbankdesign
 
+Mehrfachpausen: Migration `20261201000023_batch_routine_pause.sql` ergänzt eine transaktionale SECURITY-INVOKER-Funktion für bis zu 100 eigene aktive Routinen. Alle Einfügungen erfolgen unter bestehenden RLS- und Ausnahmeregeln; ein Fehler rollt die gesamte Auswahl zurück. Keine Tabellenänderung oder Datenübernahme. Ein vollständiger Reset wurde nach dieser zusätzlichen Migration noch nicht wiederholt; vor Cloud-Anwendung erneut prüfen.
+
 **Teil 2D geprüft:** Vollständiger lokaler Neuaufbau aller 23 Migrationen ohne manuelle Korrektur; 126 Datenbank-/RLS-Tests bestanden. Typen stimmen mit dem Schema überein. Die Übernahmeschranken für ältere Instanzen und Statusereignisse bleiben bewusst bestehen. Siehe [LOCAL_QA.md](LOCAL_QA.md).
 
 **Teil 2C Fertigstellung:** Migrationen 20–22 ergänzen den lesenden Plan-Snapshot, die atomare Wochenzielerfüllung und eine Snapshot-Grenzprüfung. RLS bleibt aktiv, anonyme Aufrufe sind gesperrt. Die Wochenzielerfassung läuft unter der bestehenden Rolle ohne RLS-Umgehung. Ausführliche Grenzen und Testergebnisse: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).

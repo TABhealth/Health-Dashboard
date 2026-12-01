@@ -9,6 +9,6 @@ describe('HomePage', () => {
     render(<HomePage />)
 
     expect(screen.getByRole('heading', { name: /bei Health OS/ })).toBeInTheDocument()
-    expect(screen.getByText(/Alle Bereiche zeigen Platzhalter/)).toBeInTheDocument()
+    expect(screen.getByText(/Gesundheitsbereiche ohne Einträge/)).toBeInTheDocument()
   })
 })

@@ -194,6 +194,8 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       }
       const event = snap.events.find((e) => e.instance_id === i.id)
       items.set(i.id, {
+        instanceId: i.id,
+        revision: event?.revision ?? 0,
         id: i.id,
         routineId: i.routine_id,
         versionId: i.version_id,
@@ -212,6 +214,8 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     for (const t of snap.tasks) {
       const event = snap.events.find((e) => e.task_id === t.id)
       items.set(t.id, {
+        taskId: t.id,
+        revision: event?.revision ?? 0,
         id: t.id,
         routineId: null,
         versionId: null,
@@ -254,6 +258,21 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       weekStartsOn: s.week_starts_on,
       activities,
       weeklyTargets,
+      days: Array.from(
+        {
+          length:
+            Temporal.PlainDate.from(start).until(Temporal.PlainDate.from(end), {
+              largestUnit: 'day',
+            }).days + 1,
+        },
+        (_, i) => {
+          const date = Temporal.PlainDate.from(start).add({ days: i }).toString()
+          return {
+            date,
+            progress: calculateProgress(activities, { start: date, end: date, today }),
+          }
+        },
+      ),
       upcoming: activities.filter((a) => a.status === 'planned' || a.status === 'moved'),
       completed: activities.filter((a) => a.status === 'completed'),
       paused: activities.filter((a) => a.status === 'paused'),
@@ -275,6 +294,41 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     }
   }
   return {
+    createPauses: (routineIds: string[], start: string, end: string, kind: string) =>
+      run(async () => {
+        validateRange(start, end)
+        const { data, error } = await client.rpc('health_os_v2_create_routine_pauses', {
+          p_routine_ids: routineIds,
+          p_start: start,
+          p_end: end,
+          p_kind: kind,
+        })
+        if (error) throw error
+        return data
+      }),
+    catalog: () =>
+      run(async (uid) => {
+        const { data, error, count } = await client
+          .from('routine_definitions')
+          .select('*,routine_versions(*)', { count: 'exact' })
+          .eq('user_id', uid)
+          .order('created_at')
+          .limit(1000)
+        if (error) throw error
+        if (count === null || count > data.length) throw { code: '22023' }
+        const profile = await client.from('profiles').select('timezone').eq('id', uid).single()
+        const settings = await client
+          .from('user_settings')
+          .select('week_starts_on')
+          .eq('user_id', uid)
+          .single()
+        if (profile.error || settings.error) throw profile.error || settings.error
+        return {
+          routines: data,
+          timezone: profile.data.timezone,
+          weekStartsOn: settings.data.week_starts_on,
+        }
+      }),
     loadPlan: (start: string, end: string) => run((uid) => load(uid, start, end)),
     dayPlan: (date: string) => run((uid) => load(uid, date, date)),
     weekPlan: (date: string) =>

@@ -1,5 +1,11 @@
 # Health OS 2027 – Roadmap
 
+**Abschließender UI-Feinschliff zur Abnahme:** Dashboard-Dopplungen entfernt, kompakte Wochenleiste, bedarfsgesteuerte Formulare und Aktionsmenüs sowie konsistente Kategorieauswahl umgesetzt. Vollständiger lokaler Neuaufbau aller 24 Migrationen einschließlich Mehrfachpausen erfolgreich. Alle bisherigen Tests danach bestanden; aktuelle Screenshots leerer und befüllter Konten liegen vor. Cloud-Bereitstellung wartet weiter auf ausdrückliche Freigabe.
+
+**Routine-Oberfläche zur manuellen Abnahme:** Atomare Mehrfachpausen, deutsche Bezeichnungen, Dashboard-Wochenübersicht und Konflikt-/Kontowechselprüfungen ergänzt. 132 Datenbanktests, 41 Frontend-/Unit-Tests und sämtliche vorhandenen Integrationstests bestanden. Erweiterte echte Browserprüfungen und Screenshots aller Routine-Seiten liegen vor. Frühere offene Hinweise darunter werden durch diesen Stand ersetzt. Cloud-Bereitstellung wartet auf ausdrückliche Freigabe. Details: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+**Funktionale Routine-Oberfläche: in Arbeit.** Tages-/Wochenansicht, Verwaltung und Dashboardzusammenfassung sind eingebunden und grundlegende Abläufe im echten lokalen Browser geprüft. Mehrfachpausen, vollständige deutsche Regelbeschreibungen, kompakte Dashboard-Wochenauswertung und ergänzende UI-Regressionstests fehlen noch. Keine Freigabe zur Cloud-Vorbereitung aus diesem Zwischenstand ableiten. Details: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
 **Teil 2D zur Abnahme:** Lokaler Neuaufbau, Migrationen und sämtliche vorhandenen Testgruppen erfolgreich geprüft. Die funktionale Benutzeroberfläche wartet auf Freigabe. Die Docker-Portfreigabe bleibt ein Blocker für echte Gesundheitsdaten. Details: [LOCAL_QA.md](LOCAL_QA.md).
 
 **Routine Engine Teil 2C zur Abnahme:** Vollständige Tages-/Wochenpläne, verschobene Aktivitäten, tatsächliche Wochenzielerfassungen und Fortschrittsdaten sind über den Service verfügbar und lokal integriert getestet. Die darunterstehenden älteren Zwischenstände sind damit überholt. Teil 2D wartet auf Freigabe; kein vollständiger Reset wurde ausgeführt.

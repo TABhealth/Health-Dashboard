@@ -14,6 +14,7 @@ export const navigationGroups = [
       ['Dashboard', '/'],
       ['Mein Tag', '/mein-tag'],
       ['Wochenplan', '/wochenplan'],
+      ['Routinen', '/routinen'],
       ['Ziele & Fortschritt', '/ziele'],
     ],
   },

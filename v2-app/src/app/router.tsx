@@ -9,6 +9,7 @@ import { SettingsPage } from '../pages/SettingsPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { navigationGroups } from '../config/navigation'
 import { PlaceholderPage } from '../pages/PlaceholderPage'
+import { RoutinesPage } from '../pages/RoutinesPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage />, errorElement: <AppErrorPage /> },
@@ -25,9 +26,15 @@ export const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'status', element: <StatusPage /> },
           { path: 'einstellungen', element: <SettingsPage /> },
+          { path: 'mein-tag', element: <RoutinesPage /> },
+          { path: 'wochenplan', element: <RoutinesPage mode="week" /> },
+          { path: 'routinen', element: <RoutinesPage mode="manage" /> },
           ...navigationGroups.flatMap((group) =>
             group.items
-              .filter(([, path]) => path !== '/' && path !== '/einstellungen')
+              .filter(
+                ([, path]) =>
+                  !['/', '/einstellungen', '/mein-tag', '/wochenplan', '/routinen'].includes(path),
+              )
               .map(([title, path]) => ({
                 path: path.slice(1),
                 element: <PlaceholderPage title={title} />,
