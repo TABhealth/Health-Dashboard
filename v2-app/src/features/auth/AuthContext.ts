@@ -6,6 +6,7 @@ export type AuthState = {
   client: SupabaseClient<Database>
   session: Session | null
   loading: boolean
+  recovery?: boolean
 }
 export const AuthContext = createContext<AuthState | null>(null)
 export function useAuth() {

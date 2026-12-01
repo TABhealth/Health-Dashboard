@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:test": "npx --no-install supabase test db --local --network-id health-os-v2-local",
-    "test:integration": "node supabase/tests/auth-api.mjs"
+    "test:integration": "node supabase/tests/auth-api.mjs",
+    "test:recovery": "node supabase/tests/password-recovery.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

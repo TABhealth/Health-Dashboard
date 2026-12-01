@@ -85,26 +85,16 @@ export function SettingsPage() {
     setBusy(true)
     setStatus('Wird gespeichert …')
     try {
-      const { locale, timezone, ...settings } = values
-      const profile = await client
-        .from('profiles')
-        .update({ locale, timezone })
-        .eq('id', userId)
-        .select('id')
-        .single()
-      if (profile.error) throw profile.error
-      const result = await client
-        .from('user_settings')
-        .update(settings)
-        .eq('user_id', userId)
-        .select('user_id')
-        .single()
-      if (result.error) {
-        setStatus(
-          'Profil gespeichert, Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.',
-        )
-        return
-      }
+      const { error } = await client.rpc('health_os_v2_save_settings', {
+        p_locale: values.locale,
+        p_timezone: values.timezone,
+        p_weight_unit: values.weight_unit,
+        p_distance_unit: values.distance_unit,
+        p_volume_unit: values.volume_unit,
+        p_energy_unit: values.energy_unit,
+        p_week_starts_on: values.week_starts_on,
+      })
+      if (error) throw error
       setStatus('Einstellungen gespeichert.')
     } catch {
       setStatus('Speichern fehlgeschlagen. Bitte Anmeldung und Verbindung prüfen.')

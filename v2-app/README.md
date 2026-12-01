@@ -55,8 +55,8 @@ Die Oberfläche bietet keine Registrierung. Wiederherstellungsmails sind lokal i
 (`http://127.0.0.1:54324`) sichtbar; der vollständige Ablauf ist noch manuell zu prüfen.
 Die lokale Docker-Portfreigabe bleibt ein Sicherheitsblocker für echte Gesundheitsdaten.
 
-Profil und Einstellungen werden in zwei getrennten Datenbankoperationen gespeichert; bei einem
-Fehler der zweiten Operation meldet die Oberfläche die teilweise Speicherung ausdrücklich.
+Profil und Einstellungen werden gemeinsam über eine Datenbankfunktion gespeichert. Schlägt eine
+Prüfung oder eines der beiden Updates fehl, rollt PostgreSQL den gesamten Aufruf zurück.
 Die Datenbanktypen sind derzeit nicht generiert. Tests für die React-Authentifizierungsabläufe,
 Nutzerwechsel und Passwort-Wiederherstellung sind noch nicht vollständig.
 

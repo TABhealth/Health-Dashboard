@@ -68,6 +68,18 @@ export type Database = {
     }
     Functions: {
       health_os_v2_is_valid_timezone: { Args: { candidate: string }; Returns: boolean }
+      health_os_v2_save_settings: {
+        Args: {
+          p_distance_unit: string
+          p_energy_unit: string
+          p_locale: string
+          p_timezone: string
+          p_volume_unit: string
+          p_week_starts_on: number
+          p_weight_unit: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

@@ -12,13 +12,16 @@ export function AuthProvider({
 }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [recovery, setRecovery] = useState(false)
   useEffect(() => {
     let active = true
     let changed = false
-    const { data } = client.auth.onAuthStateChange((_event, next) => {
+    const { data } = client.auth.onAuthStateChange((event, next) => {
       changed = true
       if (active) {
         setSession(next)
+        if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+        if (event === 'SIGNED_OUT' || !next) setRecovery(false)
         setLoading(false)
       }
     })
@@ -39,6 +42,8 @@ export function AuthProvider({
     }
   }, [client])
   return (
-    <AuthContext.Provider value={{ client, session, loading }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ client, session, loading, recovery }}>
+      {children}
+    </AuthContext.Provider>
   )
 }

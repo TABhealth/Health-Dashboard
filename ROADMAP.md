@@ -71,6 +71,10 @@ synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
 
 ## Entwicklungsstatus – 1. Dezember 2026
 
+Aktueller Nachtrag: Profil und Einstellungen werden über eine lokale, RLS-geschützte Funktion
+atomar gespeichert. Rollback und lokale Reproduzierbarkeit wurden mit Datenbanktests geprüft.
+Der frühere Hinweis auf getrennte Speicherung beschreibt den vorherigen Entwicklungsstand.
+
 Qualitätssicherung läuft: Datenbanktypen aus dem lokalen Schema sind eingebunden; erste React-Tests
 decken Anmeldung und Wiederherstellungsanfrage ab. Der vollständige Mailpit-Ablauf, weitere
 Sitzungs- und Einstellungstests sowie visuelle und Tastaturprüfungen stehen noch aus. Profil und

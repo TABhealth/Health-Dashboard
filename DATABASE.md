@@ -81,6 +81,15 @@ Datensätze kaskadierend.
 
 ### Teststatus und lokale Voraussetzungen
 
+Die Migration `20261201000002_atomic_user_settings.sql` ergänzt die Funktion
+`health_os_v2_save_settings`. Sie verwendet `SECURITY INVOKER`, ermittelt die Identität über
+`auth.uid()` und akzeptiert keine Benutzer-ID. Beide Updates erfolgen innerhalb einer
+Datenbanktransaktion unter den bestehenden RLS-Policies und Constraints. Nur `authenticated` darf
+die Funktion ausführen. Fehlt eine der beiden Zeilen oder verletzt ein Wert einen Constraint,
+schlägt der gesamte Aufruf fehl. Ein Backfill ist nicht erforderlich. Lokal wurden vor und nach
+einem vollständigen Reset insgesamt 30 pgTAP-Tests erfolgreich ausgeführt, darunter Rollback und
+anonymer Zugriff.
+
 `v2-app/supabase/tests/database/20261201000000_profiles_and_user_settings.test.sql` prüft mit drei
 synthetischen Konten die Auth-Trigger, Defaults, erlaubte eigene Zugriffe, fremde Lese-/Schreib-
 versuche, Manipulation von `user_id`, Constraints, fehlende DELETE-Berechtigung und anonymen Zugriff.

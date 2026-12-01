@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 
 export function PasswordPage() {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, recovery } = useAuth()
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -32,7 +32,7 @@ export function PasswordPage() {
       <h1 className="text-3xl font-bold">Neues Passwort</h1>
       {loading ? (
         <p role="status">Link wird geprüft …</p>
-      ) : session ? (
+      ) : session && recovery ? (
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block">
             Neues Passwort
