@@ -34,6 +34,32 @@ PowerShell-Richtlinie `npm.ps1` blockiert. Sie verändert keine Systemeinstellun
 
 ## Lokale Datenbanktests
 
+## Lokale Anmeldung (Entwicklungsstand)
+
+Die Datenbanktypen wurden aus dem lokalen `public`-Schema generiert. Zur Aktualisierung im Ordner
+`v2-app` nach Start des lokalen Stacks: `npx.cmd --no-install supabase gen types typescript --schema public | Set-Content -Encoding utf8 src/lib/database.types.ts`, anschließend `npx.cmd prettier --write src/lib/database.types.ts`.
+Der Produktions-Build vom 1. Dezember 2026 erzeugte ein JavaScript-Bundle von 545,06 kB
+(159,15 kB gzip). Es enthält unter anderem React, Router und Supabase; eine genauere Analyse oder
+Aufteilung wurde noch nicht durchgeführt.
+
+Die React-App benötigt eine ignorierte Datei `.env.local` mit `VITE_SUPABASE_URL` und
+`VITE_SUPABASE_PUBLISHABLE_KEY` gemäß `.env.example`. Die URL muss exakt
+`http://127.0.0.1:54321` sein. Den lokalen veröffentlichbaren oder Anon-Schlüssel liefert
+`npx.cmd --no-install supabase status`; keine Secret- oder Service-Role-Schlüssel verwenden.
+Der Supabase-Client verwaltet seine Sitzung selbst im Browser und erneuert Tokens automatisch.
+Die App erstellt keine eigene Kopie von Passwörtern oder Tokens.
+
+Nach dem Start des lokalen Stacks und von Vite mit einem ausschließlich synthetischen lokalen
+Konto anmelden, Einstellungen öffnen, Werte ändern und speichern, abmelden und erneut anmelden.
+Die Oberfläche bietet keine Registrierung. Wiederherstellungsmails sind lokal in Mailpit
+(`http://127.0.0.1:54324`) sichtbar; der vollständige Ablauf ist noch manuell zu prüfen.
+Die lokale Docker-Portfreigabe bleibt ein Sicherheitsblocker für echte Gesundheitsdaten.
+
+Profil und Einstellungen werden in zwei getrennten Datenbankoperationen gespeichert; bei einem
+Fehler der zweiten Operation meldet die Oberfläche die teilweise Speicherung ausdrücklich.
+Die Datenbanktypen sind derzeit nicht generiert. Tests für die React-Authentifizierungsabläufe,
+Nutzerwechsel und Passwort-Wiederherstellung sind noch nicht vollständig.
+
 `npm.cmd run test:integration` prüft Registrierung, Anmeldung, Sitzung, Profile, Einstellungen,
 RLS und Abmeldung über die lokale API mit zwei zufälligen synthetischen Konten. Die Konten bleiben
 in der lokalen Testdatenbank; ein ausdrücklich lokaler Reset entfernt sie. Die lokale Konfiguration

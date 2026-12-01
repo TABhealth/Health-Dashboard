@@ -71,6 +71,15 @@ synthetischen RLS-Negativtests in einer lokalen oder Preview-Umgebung.
 
 ## Entwicklungsstatus – 1. Dezember 2026
 
+Qualitätssicherung läuft: Datenbanktypen aus dem lokalen Schema sind eingebunden; erste React-Tests
+decken Anmeldung und Wiederherstellungsanfrage ab. Der vollständige Mailpit-Ablauf, weitere
+Sitzungs- und Einstellungstests sowie visuelle und Tastaturprüfungen stehen noch aus. Profil und
+Einstellungen werden weiterhin getrennt gespeichert und sind nicht atomar.
+
+React-Authentifizierung und eine lokale Einstellungsseite sind implementiert; Login, Sitzung,
+Abmeldung, Wiederherstellung und Einstellungen benötigen noch vollständige automatisierte und
+manuelle UI-Prüfung. Docker-Netzwerkfreigaben bleiben ein Blocker für echte Gesundheitsdaten.
+
 Aktualisierung: Direkte lokale Auth-/API-Tests mit zwei synthetischen Konten sind ergänzt.
 Die E-Mail-Bestätigung ist lokal deaktiviert und nicht getestet. Netzwerk-Loopback bleibt offen:
 Docker Desktop veröffentlicht trotz projektspezifischer Netzwerkvorgabe Ports auf allen Interfaces.
