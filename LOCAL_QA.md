@@ -1,5 +1,15 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+## Berechtigungsprüfung Teil 2B.1
+
+Abschließende Ergebnisse nach dem Reset: 144 pgTAP-Tests, 45 Frontend-/Unit-Tests sowie alle Parallel-, Service-, Auth-/API-, Passwort-Wiederherstellungs- und Routine-Browserprüfungen bestanden. Formatprüfung, Typecheck, Lint und Build ebenfalls bestanden; bekannte Bundle-Warnung bleibt. Der neue Patch ändert keine Typensignaturen, RLS-Regeln oder Produktfunktionen.
+
+Am 2. Dezember 2026 wurden alle 25 Migrationen einschließlich ACL-Patch mit dem unten dokumentierten ausdrücklich lokalen Reset neu aufgebaut. Während der Initialisierung lud die CLI neue lokale Storage-/Auth-Images; anschließend endete der Reset erfolgreich ohne SQL- oder Netzwerkreparatur. Die lokale API-Konfiguration setzt nun `auto_expose_new_tables=false` und wurde nach dem Reset anhand der Default-ACLs kontrolliert. Der Cloud-Projektlink bleibt bestehen, ist bei Befehlen deshalb niemals ein Ersatz für ausdrückliche Zielangaben.
+
+Zusatzprüfung im Ordner `v2-app`: `node supabase/tests/replay-permissions.mjs` (Docker erforderlich). Das Skript hat einen fest eingebauten lokalen Container, akzeptiert keine Remote-URL und wiederholt die Migrationsfolge mit restriktiven Defaults ausschließlich innerhalb einer zurückgerollten Transaktion. Es prüft außerdem absichtliche PUBLIC-Überprivilegierung und geerbtes TRUNCATE. Kein Backfill erfundener Historie. Temporäre CLI-Dateien sind nun zusätzlich von Prettier ausgeschlossen, damit Projektverknüpfungsdaten nicht als Quellcode formatiert werden.
+
+Cloud-Testvorbereitung vom 2. Dezember 2026: Die Client-Konfiguration unterstützt jetzt ausdrücklich `cloud-test`, bleibt standardmäßig lokal und sperrt das V1-Projekt. Die Aussagen unten zur ausschließlich lokalen URL beschreiben den früheren Stand. Die lokale Regression bestand mit 132 Datenbanktests und nun 45 Frontend-/Unit-Tests sowie sämtlichen Integrations-/Browserabläufen. Es wurde keine Cloud-Verbindung hergestellt. Aktuelle Konfiguration und offene Cloud-Prüfpunkte: [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md).
+
 Aktualisierung nach UI-Feinschliff: Der lokale Neuaufbau wurde einschließlich Mehrfachpausen-Migration erneut durchgeführt. Jetzt sind es 24 Migrationen; 132 Datenbanktests und 41 Frontend-/Unit-Tests sowie alle Integrationsprüfungen bestanden danach. Aktuelle Browseraufnahmen liegen für leere und befüllte Konten vor. Die älteren Zahlen unten beschreiben den ursprünglichen Teil-2D-Lauf.
 
 Am 1. Dezember 2026 wurde auf `health-os-v2` die lokale Datenbank vollständig zurückgesetzt. Ziel laut CLI war `127.0.0.1:54322`; ein Cloud-Projektverweis war nicht vorhanden. Alle 23 Migrationen wurden in Reihenfolge erfolgreich angewendet. Es waren weder manuelle SQL-Eingriffe noch eine Netzwerkreparatur erforderlich.

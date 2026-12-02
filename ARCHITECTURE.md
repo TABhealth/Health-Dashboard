@@ -1,5 +1,15 @@
 # Health OS 2027 – Architektur
 
+## Absicherung vor dem ersten Hosting-Build
+
+Cloud-Test ist zusätzlich auf die öffentliche Projektkennung `xdldkdhzybggvtvkvedt` beschränkt; auch ein anderes korrekt zusammenpassendes URL-/Kennungspaar wird abgelehnt. Die Vercel-CSP erlaubt externe API-/WebSocket-Verbindungen ausschließlich zu diesem Projekt. Lokal bleibt die bisherige Loopback-Datenbank unterstützt; eine lokale React-UI mit Cloud-Daten benötigt die ausdrückliche Loopback-Ausnahme. Die 25 Cloud-Migrationen und Cloud-Sicherheitstests sind inzwischen abgeschlossen. Der Hosting-Build ist vorbereitet, nicht bereitgestellt. Aktuelle Git-/Hosting-Prüfung: [GIT_DEPLOYMENT_REVIEW.md](GIT_DEPLOYMENT_REVIEW.md). Frühere offene Cloud-Ausführungsstände darunter sind historisch.
+
+## Cloud-Testvorbereitung (2. Dezember 2026)
+
+Die zentrale Konfiguration unterscheidet `local` und ausdrücklich freigegebenes `cloud-test`. Der spätere Produktivmodus ist technisch gesperrt. URL, Projektkennung, öffentliche Schlüsselklasse und App-Origin werden vor der Client-Erzeugung geprüft. Das öffentliche V1-Projekt ist explizit gesperrt; es gibt kein voreingestelltes Cloud-Ziel. Auth-Sitzungen verwenden einen eigenen Storage-Key je Umgebung und Projekt. Alte lokale Sitzungen werden nicht übernommen. Passwort-Wiederherstellung nutzt die konfigurierte App-Origin. Auf gehosteten Seiten ist lokale Konfiguration gesperrt; Cloud-Tests sind nur auf der ausdrücklich konfigurierten HTTPS-Origin nutzbar.
+
+`v2-app/vercel.json` bereitet Vite-Build, SPA-Unterseiten und Sicherheitsheader vor. Es wurde weder ein Vercel-Deployment noch ein Cloud-Datenbankzugriff ausgeführt. Die Cloud-Kompatibilität der 24 Migrationen ist statisch vorgeprüft, insbesondere Rollen-/Ownership-Operationen benötigen aber einen tatsächlichen Test im freigegebenen leeren Cloud-Projekt. Anleitung und Grenzen: [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md). Frühere Aussagen zur ausschließlich lokalen Client-URL sind damit für die Code-Konfiguration ersetzt; die tatsächliche Umgebung bleibt lokal.
+
 **Teil 2D geprüft:** Der lokale Neuaufbau verwendet durchgängig das Projektnetz `health-os-v2-local`; dadurch entfällt die frühere manuelle Netzwerkreparatur nach Reset. Allgemeine Portabsicherung bleibt offen. Anleitung und Cloud-Checkliste: [LOCAL_QA.md](LOCAL_QA.md).
 
 **Teil 2C Fertigstellung:** Der Routine-Service liefert vollständige Pläne aus einem RLS-geschützten Snapshot und dem bestehenden Wiederholungsrechner. Verschobene Instanzen und Aufgaben werden anhand ihrer stabilen Identität und der letzten Ereignisrevision zugeordnet. Wochenzielerfüllungen werden atomar erfasst. Dies ersetzt den älteren Hinweis auf die fehlende Planzusammenführung. Details: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).

@@ -4,7 +4,7 @@ import { RouterProvider } from 'react-router-dom'
 import { AppErrorBoundary } from './app/AppErrorBoundary'
 import { router } from './app/router'
 import './styles/global.css'
-import { createLocalClient } from './lib/supabase'
+import { createConfiguredClient } from './lib/supabase'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { ThemeProvider } from './features/theme/ThemeProvider'
 
@@ -14,13 +14,19 @@ if (!rootElement) {
   throw new Error('Das Anwendungselement konnte nicht gefunden werden.')
 }
 
-let client: ReturnType<typeof createLocalClient> | null = null
+let client: ReturnType<typeof createConfiguredClient> | null = null
 let configError = ''
 try {
-  client = createLocalClient(
-    import.meta.env.VITE_SUPABASE_URL,
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  )
+  client = createConfiguredClient({
+    environment: import.meta.env.VITE_APP_ENV,
+    url: import.meta.env.VITE_SUPABASE_URL,
+    key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    projectRef: import.meta.env.VITE_SUPABASE_PROJECT_REF,
+    appOrigin: import.meta.env.VITE_APP_ORIGIN,
+    cloudTestAck: import.meta.env.VITE_CLOUD_TEST_ACK,
+    pageOrigin: window.location.origin,
+    localCloudUi: import.meta.env.VITE_CLOUD_TEST_LOCAL_UI,
+  })
 } catch (error) {
   configError = error instanceof Error ? error.message : 'Konfiguration ungültig.'
 }
@@ -40,8 +46,7 @@ createRoot(rootElement).render(
               {configError}
             </p>
             <p className="mt-4">
-              Bitte die lokale .env-Datei gemäß README einrichten und den Entwicklungsserver neu
-              starten.
+              Bitte die Umgebung gemäß README einrichten und den Entwicklungsserver neu starten.
             </p>
           </main>
         )}

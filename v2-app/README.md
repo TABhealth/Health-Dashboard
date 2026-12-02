@@ -1,5 +1,11 @@
 # Health OS 2027 – V2
 
+## Aktuelle Umgebungskonfiguration
+
+Lokal funktionieren die bisherigen URL-/Key-Einstellungen weiterhin; `.env.example` zeigt zusätzlich `VITE_APP_ENV=local` und die feste App-Origin. Auth-Sitzungen sind jetzt pro Umgebung und Projekt getrennt, deshalb lokal einmal erneut anmelden. Die App-Origin für lokale Entwicklung ist `http://127.0.0.1:5173` oder ausdrücklich `http://localhost:5173`. Passwortlinks verwenden die konfigurierte Origin. Nach Änderungen Vite neu starten.
+
+Cloud-Test ist nur mit explizitem Modus, passender Projektkennung, HTTPS-App-Adresse und Bestätigung `synthetic-only` möglich. Produktion bleibt gesperrt. Vercel muss `v2-app` als Root Directory verwenden; die vorbereitete `vercel.json` liegt dort. Es ist noch nichts deployt. Die verbindliche Anleitung, Variablen und offenen Cloud-Migrationsrisiken stehen in [CLOUD_DEPLOYMENT.md](../CLOUD_DEPLOYMENT.md). Dieser Abschnitt ersetzt ältere Hinweise auf die rein lokale URL-Sperre unten.
+
 Aktueller Prüfstand aus Teil 2D: Alle 23 Migrationen wurden mit `npx.cmd --no-install supabase db reset --local --network-id health-os-v2-local` ohne manuelle Reparatur neu aufgebaut. Alle Testgruppen bestanden. Die verbindliche Anleitung, Ergebnisse und Cloud-Vorbereitung stehen in [LOCAL_QA.md](../LOCAL_QA.md); sie ersetzen ältere offene Prüfhinweise dieser Datei.
 
 ## Zweck

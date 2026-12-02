@@ -1,0 +1,13 @@
+-- Metadata only. Caller must enforce --read-only and the explicit V2 project.
+select jsonb_build_object(
+ 'migrations',(select jsonb_agg(version order by version) from supabase_migrations.schema_migrations),
+ 'tables',(select jsonb_agg(jsonb_build_object('name',c.relname,'rls',c.relrowsecurity,'acl',c.relacl::text) order by c.relname) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'),
+ 'columns',(select jsonb_agg(jsonb_build_object('table',table_name,'name',column_name,'type',data_type,'nullable',is_nullable,'default',column_default) order by table_name,ordinal_position) from information_schema.columns where table_schema='public' and (table_name in ('profiles','user_settings') or table_name like 'routine_%')),
+ 'constraints',(select jsonb_agg(jsonb_build_object('table',c.relname,'name',con.conname,'definition',pg_get_constraintdef(con.oid)) order by c.relname,con.conname) from pg_constraint con join pg_class c on c.oid=con.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public'),
+ 'policies',(select jsonb_agg(jsonb_build_object('table',tablename,'policy',policyname,'roles',roles,'cmd',cmd,'using',qual,'check',with_check) order by tablename,policyname) from pg_policies where schemaname='public'),
+ 'functions',(select jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'owner',pg_get_userbyid(p.proowner),'definer',p.prosecdef,'config',p.proconfig,'acl',p.proacl::text) order by p.oid::regprocedure::text) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'health_os_v2_%'),
+ 'role',(select jsonb_build_object('login',rolcanlogin,'bypass',rolbypassrls,'inherit',rolinherit) from pg_roles where rolname='health_os_routine_rpc'),
+ 'memberships',(select coalesce(jsonb_agg(jsonb_build_object('role',r.rolname,'member',m.rolname,'inherit',a.inherit_option,'set',a.set_option) order by r.rolname,m.rolname),'[]') from pg_auth_members a join pg_roles r on r.oid=a.roleid join pg_roles m on m.oid=a.member where r.rolname='health_os_routine_rpc' or m.rolname='health_os_routine_rpc'),
+ 'auth_trigger',(select jsonb_agg(jsonb_build_object('name',t.tgname,'enabled',t.tgenabled,'function',t.tgfoid::regprocedure::text)) from pg_trigger t where t.tgrelid='auth.users'::regclass and t.tgname='health_os_v2_after_auth_user_created'),
+ 'dangerous_api_rights',(select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['anon','authenticated'])r cross join unnest(array['TRUNCATE','DELETE','REFERENCES','TRIGGER','MAINTAIN'])p where n.nspname='public' and c.relkind='r' and has_table_privilege(r,c.oid,p))
+) as review;

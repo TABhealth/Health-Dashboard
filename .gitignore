@@ -6,6 +6,14 @@
 **/coverage/
 **/qa-screenshots/
 **/.vite/
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/playwright/.cache/
+**/playwright/.auth/
+**/storage-state*.json
+**/storageState*.json
+*.har
 
 # Local environment files and secrets
 **/.env
@@ -16,6 +24,11 @@
 # Local Supabase state
 supabase/.temp/
 v2-app/supabase/.temp/
+**/.supabase/
+**/.vercel/
+**/.tmp/
+*.tmp
+*.tsbuildinfo
 
 # Logs and runtime files
 *.log

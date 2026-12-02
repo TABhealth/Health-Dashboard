@@ -32,7 +32,7 @@ export function LoginPage() {
     setBusy(true)
     try {
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: 'http://127.0.0.1:5173/passwort',
+        redirectTo: `${import.meta.env.VITE_APP_ORIGIN || 'http://127.0.0.1:5173'}/passwort`,
       })
       setMessage(
         error

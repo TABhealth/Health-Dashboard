@@ -1,5 +1,15 @@
 # Health OS 2027 – Datenbankdesign
 
+## Cloud-Testprojekt nach Teil 2B.2
+
+Am 2. Dezember 2026 wurden alle 25 geprüften Migrationen tatsächlich und erfolgreich auf `xdldkdhzybggvtvkvedt` angewendet: `20261201000000` bis `20261201000023`, anschließend `20261202000000`. Keine neue Migration für diesen Auftrag erforderlich. Lokaler Neuaufbau einschließlich Mehrfachpausen und Rechtepatch wurde bereits in Teil 2B.1 erfolgreich geprüft; ältere offene Reset-Hinweise unten sind überholt.
+
+Lesender Vergleich mit lokal: neun Anwendungstabellen mit identischer RLS/ACL, Spalten/Constraints/Policies, 18 Anwendungsfunktionen mit passenden Besitzern und Sicherheitsmodi, RPC-Rolle/Mitgliedschaften und Auth-Trigger stimmen überein. Effektiv keine nicht benötigten DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN-Rechte für normale API-Rollen. Tatsächliche Nutzer-/RPC-Tests bestätigten Eigentümertrennung, atomare Einstellungen mit Rollback, Routineplanung, Revisionskonflikte mit unabhängigen Sitzungen, Wochenzielerfassung und Mehrfachpausen. Zwei rein synthetische Cloud-Benutzer samt automatisch angelegten Profilen/Einstellungen verbleiben im Projekt. Keine Übernahme lokaler Konten, Seeds oder Gesundheitsdaten. Einzelne Prüfungen und Grenzen: [CLOUD_PROJECT_REVIEW.md](CLOUD_PROJECT_REVIEW.md). Keine Produktions- oder Hosting-Freigabe.
+
+## Explizite Anwendungsberechtigungen (Teil 2B.1)
+
+Migration `20261202000000_explicit_application_permissions.sql` normalisiert API-ACLs einschließlich PUBLIC und Spaltenrechten. Profile/Einstellungen behalten für authenticated ausschließlich SELECT/INSERT/UPDATE. Gefährliche nicht benötigte Tabellenrechte der normalen API-Rollen fehlen effektiv auf sämtlichen Anwendungstabellen. Die Zeitzonenfunktion erhält ausdrückliches EXECUTE für authenticated und health_os_routine_rpc; PUBLIC-/anon-Ausführung entfällt. Trigger bleiben funktionstüchtig, ihre direkte API-Aufrufbarkeit entfällt. RLS und atomare Schreiboperationen bleiben unverändert. Bei gefährlichen geerbten Tabellenrechten stoppt die Migration. Administrative Systemrollen und globale Defaults werden nicht durch die Migration umgeschrieben. Details: [CLOUD_PROJECT_REVIEW.md](CLOUD_PROJECT_REVIEW.md).
+
 Mehrfachpausen: Migration `20261201000023_batch_routine_pause.sql` ergänzt eine transaktionale SECURITY-INVOKER-Funktion für bis zu 100 eigene aktive Routinen. Alle Einfügungen erfolgen unter bestehenden RLS- und Ausnahmeregeln; ein Fehler rollt die gesamte Auswahl zurück. Keine Tabellenänderung oder Datenübernahme. Ein vollständiger Reset wurde nach dieser zusätzlichen Migration noch nicht wiederholt; vor Cloud-Anwendung erneut prüfen.
 
 **Teil 2D geprüft:** Vollständiger lokaler Neuaufbau aller 23 Migrationen ohne manuelle Korrektur; 126 Datenbank-/RLS-Tests bestanden. Typen stimmen mit dem Schema überein. Die Übernahmeschranken für ältere Instanzen und Statusereignisse bleiben bewusst bestehen. Siehe [LOCAL_QA.md](LOCAL_QA.md).
@@ -198,6 +208,7 @@ Die konkrete Migration wiederholt und testet dieses Muster pro Tabelle. Child-Ta
 Migrationen sind nur vorwärtsgerichtete, nummerierte Dateien in `supabase/migrations`. Jede enthält Tabellen, Indizes, Constraints, RLS, Policies und gegebenenfalls sichere Backfills. Kein manuelles produktives SQL außerhalb einer reviewten Migration. Lokale/Preview-Tests verwenden ausschließlich synthetische Konten und Gesundheitsdaten.
 
 Pflichttests: Migration auf leerer DB, Constraint-Fehler, Besitzer kann CRUD, Fremdnutzer erhält keine Zeilen/Objekte, anonymer Zugriff scheitert, Dedupe ist idempotent, lokales Datum am DST-Wechsel korrekt. Erst nach Review darf eine Migration separat in ein Zielprojekt angewandt werden.
+
 # Routine Engine Teil 2 – vorläufiger Stand
 
 Die lokale Migration `20261201000007_routine_version_integrity.sql` prüft chronologische Versionen und die Zuordnung von Instanzen zu gültigen Versionen. 74 lokale pgTAP-Tests bestanden nach einem Reset mit anschließend notwendiger Wiederherstellung des bestehenden Projektnetzes. Konfliktsichere Statusänderungen, unveränderliche Ausnahmehistorie und abgesicherte Wochenzielhistorie bleiben offen. Details und Einschränkungen stehen in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
