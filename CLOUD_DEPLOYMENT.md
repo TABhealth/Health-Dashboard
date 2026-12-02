@@ -1,5 +1,7 @@
 # Cloud-Testbetrieb vorbereiten – Health OS V2
 
+**CLI-Projekteinrichtung abgeschlossen:** Das bestätigte Projekt `health-os-v2` ist im Hobby-Bereich `tab-f44a` ohne Git-Verknüpfung angelegt. Die tatsächliche Domain ist `https://health-os-v2.vercel.app`; alle sechs Cloud-Test-Variablen sind für den Hosting-Slot Production gespeichert und durch Rücklesen verifiziert. Bestätigte Buildparameter, Node `26.x`, deaktivierte Git-Deployments und null Deployments. Die App ist noch nicht veröffentlicht. Aktueller Stand und offene Git-/Auth-Redirect-Schritte: [VERCEL_SETUP.md](VERCEL_SETUP.md). Sicherheitsbewertung der CLI: [CLI_SECURITY_REVIEW.md](CLI_SECURITY_REVIEW.md). Keine Änderung an Supabase oder V1.
+
 **Git-/Vercel-Vorprüfung:** Exakte Einstellungen und Variablen sowie geprüfte Grenzen der Git-Historie und des V1-Pages-Schutzes stehen in [GIT_DEPLOYMENT_REVIEW.md](GIT_DEPLOYMENT_REVIEW.md). Cloud-Ziel ist nun zusätzlich im Client auf das freigegebene V2-Projekt beschränkt; die CSP enthält keine Supabase-Wildcard mehr. Kein Commit/Push/Deployment ausgeführt.
 
 ## Aktuell: Teil 2B.2 erfolgreich, Vercel noch nicht freigegeben

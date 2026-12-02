@@ -1,0 +1,9 @@
+{
+  "name": "health-os-v2",
+  "framework": "vite",
+  "rootDirectory": "v2-app",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "skipGitConnectDuringLink": true
+}
