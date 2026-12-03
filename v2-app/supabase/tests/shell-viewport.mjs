@@ -106,7 +106,8 @@ try {
   await page.getByRole('dialog').getByRole('link', { name: 'Vitalwerte' }).click()
   await page.getByRole('heading', { name: 'Vitalwerte' }).waitFor()
   await page.getByRole('button', { name: 'Eintragen' }).click()
-  await page.getByRole('heading', { name: 'Schnelleingabe · Vorschau' }).waitFor()
+  await page.getByRole('heading', { name: 'Schnelleingabe', exact: true }).waitFor()
+  await page.getByRole('link', { name: 'Körpergewicht erfassen' }).waitFor()
   await page.keyboard.press('Escape')
   assert.equal(
     await page.getByRole('dialog').count(),
@@ -181,8 +182,22 @@ try {
   console.log(
     'Einstellungen: Sidebar, Konto, Mobil, Direktaufruf, atomare Speicherung und erneutes Laden erfolgreich; keine Konsolen- oder API-Fehler',
   )
-  console.log('Mobile Navigation und Schnelleingabe-Vorschau geöffnet')
+  console.log('Mobile Navigation und Schnelleingabe mit Körpergewichtsaktion geöffnet')
 } catch (error) {
+  await browser
+    ?.contexts()[0]
+    ?.pages()[0]
+    ?.screenshot({ path: 'qa-screenshots/shell-failure.png', fullPage: true })
+    .catch(() => {})
+  console.error(
+    error instanceof Error
+      ? error.message
+          .split('\n')
+          .filter((line) => line.includes('waiting for') || line.includes('locator.'))
+          .join('\n')
+          .replace(/https?:\/\/\S+/g, '[URL entfernt]')
+      : 'Unbekannter Fehler',
+  )
   console.error(
     'Viewport-Test fehlgeschlagen:',
     error instanceof Error

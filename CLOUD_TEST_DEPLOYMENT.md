@@ -1,48 +1,114 @@
-# Erstes Cloud-Testdeployment – tatsächlicher Zwischenstand
+# Erstes Vercel-Cloud-Testdeployment – Abnahmebericht
 
-Stand: 2. Dezember 2026. **Noch kein Deployment: GitHub-Push ist durch die interaktive Git-Anmeldung blockiert.** Kein erfolgreicher Online-Testbetrieb behauptet.
+Stand: 2. Dezember 2026. **Erfolgreich veröffentlicht: https://health-os-v2.vercel.app.** Ausschließlich Cloud-Testbetrieb mit synthetischen Konten und Daten; keine produktive Freigabe.
 
-## Erledigt
+## Manuelle Geräteabnahme und Abschluss des Cloud-Testaufbaus
 
-- Branch ausschließlich `health-os-v2`; erneute Prüfung aller vorgesehenen Dateien und lokal erreichbaren historischen Blobs auf Geheimnisse. Keine neuen tatsächlichen Schlüssel-/Token-/Kontopasswortwerte gefunden; bekannte V1-Public-Keys, Platzhalter und synthetische Mock-Werte bleiben unverändert.
-- Freigegebener lokaler Commit erstellt: `400067c21e662bb14899233e8669f092241a3ceb`, `chore: prepare controlled Vercel cloud test deployment`. Enthält die bereits geprüften CLI-/Hosting-Vorbereitungen und eine zusätzliche dateibasierte Git-Deploymentsperre.
-- Tatsächlicher V2-Remote-Stand zuletzt weiterhin `7030cbb486999c92d514a5dd4d380de443fab3ab`. main unverändert bei `4ceee9c17a5886cf27e3c5a5f4ed8f15607dff98`. Kein Merge oder neues Repository.
-- Vercel-Projekt `health-os-v2`, Bereich `tab-f44a`, Projekt-ID `prj_62dyD1VjrSJbaStNpXm7MSYzFLOO`, bestehendes Repository **TABhealth/Health-Dashboard verknüpft**, Production Branch **health-os-v2** anschließend zurückgelesen und bestätigt.
-- Git-Deployments waren vor, während und nach der Verknüpfung deaktiviert (`gitProviderOptions.createDeployments=disabled`). Vor und nach jedem Verknüpfungs-/Branchschritt wurden null Deployments bestätigt. `vercel.json` setzt zusätzlich `git.deploymentEnabled=false`; automatische Push-/PR-Deployments bleiben damit vollständig ausgeschaltet. Ein erster Build soll ausschließlich manuell an die vollständige geprüfte Commit-SHA und den erlaubten Branch gebunden werden.
-- Vercel-Einstellungen und alle sechs gespeicherten öffentlichen Werte erneut geprüft: Root `v2-app`, Vite, Node `26.x`, `npm ci`, `npm run build`, Ausgabe `dist`, App-Modus `cloud-test`, feste Origin `https://health-os-v2.vercel.app`, ausschließlich V2-Supabaseziel. Keine Schlüsselwerte ausgegeben.
-- Ausschließlich im erlaubten Supabase-V2-Projekt wurden die zwei Auth-URL-Felder über eine isolierte Teilkonfiguration geändert und danach ohne Abweichung zurückgelesen. Site URL `https://health-os-v2.vercel.app`; exakte Redirects `https://health-os-v2.vercel.app/passwort`, `http://127.0.0.1:5173/passwort`, `http://localhost:5173/passwort`. Keine Wildcards. Öffentliche und anonyme Registrierung weiterhin deaktiviert; E-Mail-Anmeldung weiterhin aktiviert. Andere Remote-only-Einstellungen blieben unangetastet. Reguläre lokale Konfiguration unverändert; keine Datenbankschemaänderung.
-- Erneut bestanden: 46 Frontend-/Unit-Tests, Typecheck, Lint, App-Formatprüfung, lokaler Produktions-Build und `git diff --check`. Bekannte Bundle-Warnung besteht weiterhin. Keine erzwungenen Paketupdates.
+Am 2. Dezember 2026 hat der Nutzer den erfolgreichen manuellen Praxistest auf **Windows-PC, iPhone und iPad** bestätigt. Anmeldung, Darstellung, Routineverwaltung und geräteübergreifende Datensynchronisierung funktionieren laut dieser Rückmeldung. Dies ist eine vom Nutzer durchgeführte Geräteabnahme, kein zusätzlicher automatisierter Testlauf durch Codex. Browsernamen/-versionen und die genaue Aktualisierungsart wurden nicht angegeben; daraus wird keine neue Echtzeit- oder Offline-Synchronisierung abgeleitet.
 
-## Blocker und fehlgeschlagene Versuche
+Die **Infrastrukturphase für den Cloud-Testbetrieb ist abgeschlossen**. Kleinere optische Verbesserungen an teilweise überladenen Übersichten und einzelnen Boxen werden für später in [UI_BACKLOG.md](UI_BACKLOG.md) gesammelt. Sie sind keine gemeldeten Funktionsblocker. In diesem Dokumentationsauftrag wurden keine App-, Design-, Infrastruktur- oder Kontoeinstellungen verändert und keine neuen Deployments durchgeführt. Die bisherige Anleitung zur Testkontoeinrichtung unten bleibt als Referenz erhalten, muss für den bereits bestandenen Test nicht erneut ausgeführt werden.
 
-Der normale `git push origin HEAD:refs/heads/health-os-v2` blieb im Git Credential Manager ohne Abschluss hängen. Der Remote-Branch wurde dadurch nicht aktualisiert. Der eindeutig eigene hängende Anmelde-/HTTPS-Prozess wurde beendet; auch der anschließende interaktive Push lieferte keinen sichtbaren Abschluss und wurde abgebrochen. Keine Credential-Datei ausgelesen, kein GitHub-Token extrahiert und keine globale Credential-/Sicherheitseinstellung geändert. Das ist ein Anmeldeblocker, keine fehlende Commit-/Push-Freigabe.
+## Weiterhin offen vor einer produktiven Freigabe
 
-Zur Fortsetzung bitte in einem eigenen sichtbaren Terminal im Repository ausführen:
+| Thema                                           | Tatsächlicher Stand / notwendiger Nachweis                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Produktive Sicherheits- und Datenschutzfreigabe | Nicht erteilt. Vor echten Gesundheitsdaten gesonderte Abnahme von Zugriffsschutz, RLS-/Nutzertrennung, Geheimnisverwaltung, Abhängigkeiten sowie Datenschutz-, Lösch- und Betriebsverfahren durchführen. Bisherige Cloud-Testprüfungen ersetzen diese Freigabe nicht. Produktiver App-Modus bleibt gesperrt.                                                                                                                    |
+| E-Mail-Zustellung und Kontowiederherstellung    | Vollständiger Cloud-E-Mail-Ende-zu-Ende-Test weiterhin offen. Geeignete freigegebene Testmailbox und Versandkonfiguration prüfen; Anforderung, tatsächlichen Empfang, Redirect, Passwortwechsel und anschließende Anmeldung nachweisen. Technischer Recovery-Link-Ablauf ist bereits geprüft; `.test`-Adressen können keine E-Mail-Abnahme liefern. Rein zeitlich abgelaufene Cloud-Links bleiben ungeprüft.                    |
+| Datensicherung                                  | Tatsächliche Backup-Konfiguration, Umfang, Aufbewahrung, Zugriffsschutz und getrennte sichere Ablage sind für den Produktivbetrieb noch nicht verifiziert oder abgenommen. Datenbank, gegebenenfalls Storage-Dateien und zur Wiederinbetriebnahme benötigte Konfiguration getrennt berücksichtigen; keine Anbieterleistung oder Tarifabdeckung voraussetzen. Verantwortlichkeit und maximal akzeptablen Datenverlust festlegen. |
+| Wiederherstellung nach Datenverlust             | Kein dokumentierter vollständiger Restore-Test als Produktivnachweis. Wiederherstellung mit synthetischen Daten in einer isolierten Zielumgebung planen und nachweisen; Datenintegrität, Auth-Zuordnung, Berechtigungen/RLS sowie Funktionsfähigkeit prüfen. Wiederanlaufzeit und Ablauf dokumentieren. Lokaler Migrationsreset und Passwort-Recovery sind kein Nachweis einer Datenwiederherstellung.                          |
 
-```powershell
-cd 'C:\Users\Anwender\Desktop\Health OS\Health-Dashboard'
-git push origin HEAD:refs/heads/health-os-v2
-```
+Diese Punkte blockieren die Freigabe echter Gesundheitsdaten, nicht den bereits abgenommenen synthetischen Cloud-Testbetrieb. Es wurden in diesem Auftrag keine Sicherungen oder Wiederherstellungen ausgeführt, keine Dienste aktiviert und keine kostenpflichtigen Leistungen gebucht. Die bekannte lokale Docker-Portfreigabe bleibt unverändert dokumentiert und wird durch die Cloud-Geräteabnahme nicht aufgehoben.
 
-Eine angebotene GitHub-Anmeldung im Browser/Git Credential Manager mit dem bestehenden Konto abschließen. Falls auch dort kein Dialog erscheint, zunächst die konkrete Fehlermeldung mitteilen; keine Passwörter oder Tokens im Chat. Kein Force-Push, keine Änderung von main und keine globalen Credential-Anpassungen notwendig. Danach kann Codex die Remote-SHA lesend bestätigen und die bereits freigegebene Bereitstellung fortsetzen. Noch uncommittete Dateien aus diesem Zwischenstand separat prüfen; keine pauschale Aufnahme per `git add .`.
+## Tatsächlich veröffentlichter Stand
 
-## Noch nicht durchgeführt
+| Merkmal                        | Bestätigter Wert                                            |
+| ------------------------------ | ----------------------------------------------------------- |
+| Projekt / Hobby-Bereich        | `health-os-v2` / `tab-f44a`                                 |
+| Repository / Production Branch | `TABhealth/Health-Dashboard` / `health-os-v2`               |
+| Aktiver Deployment-Commit      | `7a5e96246b840f043c685845e22d796f63800565`                  |
+| Aktive Deployment-ID           | `dpl_FEFiTj2qeTQX3r6NHQ2jsAtiBniJ`                          |
+| Deploymentzustand              | `READY`, `PROMOTED`, Production-Ziel auf diese ID bestätigt |
+| Feste Adresse                  | `https://health-os-v2.vercel.app`                           |
+| Unveränderliche Build-Adresse  | `https://health-os-v2-77na4d9o3-tab-f44a.vercel.app`        |
+| Root / Framework / Node        | `v2-app` / Vite / `26.x` in den Deployment-Einstellungen    |
+| Installation / Build / Output  | `npm ci` / `npm run build` / `dist`                         |
+| App-Modus / Datenbankziel      | `cloud-test` / ausschließlich `xdldkdhzybggvtvkvedt`        |
+| Automatische Git-Deployments   | Weiterhin deaktiviert, projektweit und in `vercel.json`     |
 
-Vercel-Build und Veröffentlichung, tatsächliche Header-/HTTPS-/CSP-Auslieferung, Bundle-Prüfung der veröffentlichten Dateien, direkte SPA-Aufrufe, Online-Anmeldung/Sitzungswiederherstellung/Abmeldung, Nutzertrennung im veröffentlichten Browser, Online-Einstellungsspeicherung, Routineanlage/-Status, Smartphone-/Tablet-/Desktop-Ansichten, Screenshots sowie Cloud-Recovery. Diese Punkte sind **offen**, nicht bestanden oder simuliert. Die zugewiesene Adresse `https://health-os-v2.vercel.app` ist weiterhin kein Nachweis einer veröffentlichten Health-OS-App.
+Die Build-Logs bestätigen Klonen des richtigen Branches/Commits, erfolgreichen npm-ci-Lauf, Vite-Build und Veröffentlichung. Hauptversion 26.x ist in den gespeicherten Deployment-Einstellungen bestätigt; eine genaue Node-Patchversion wurde im Buildlog nicht ausgegeben. Der erste Build von `6ac3a2f85ad4553663e86596a3a9ca0afb871245` war ebenfalls erfolgreich, zeigte aber einen anschließend behobenen CSP-Fehler. Beide Builds stammen ausschließlich aus dem erlaubten Branch. main blieb bei `4ceee9c17a5886cf27e3c5a5f4ed8f15607dff98`; kein Merge, kein neues Repository und keine Pages-Änderung. Der frühere Push-Blocker wurde durch den manuellen GitHub-Desktop-Push behoben; die gezielte CSP-Korrektur wurde ebenfalls über die vorhandene angemeldete Desktop-Anwendung übertragen. Keine Credentials ausgelesen.
 
-## Synthetisches Testkonto für die manuelle Abnahme
+## Tatsächlicher Fehler und Korrektur
 
-Es bestehen die bisherigen zwei synthetischen Konten. Im **Supabase-V2-Projekt** unter **Authentication → Users** das Konto mit Präfix `synthetic-cloud-a-` und Domain `@example.test` identifizieren; kein neues Konto nötig. Die bisherigen Zufallspasswörter sind nicht gespeichert. Der aktuelle offizielle Studio-Quellcode bietet bei diesem Konto **Reset password → Send password recovery** an; das versendet eine E-Mail und ist kein Formular zum direkten administrativen Setzen eines Passworts. Eine `.test`-Adresse hat keinen realen Posteingang. Deshalb funktioniert dieser reine Dashboard-E-Mail-Weg für die vorhandenen Konten nicht. Keine Passwortänderung über SQL mit sichtbarem Passwort in Query-Historie verwenden.
+Das vor React ausgeführte Theme-Startskript in `v2-app/index.html` war inline. Die unverändert strenge Richtlinie `script-src 'self'` blockierte es bei jedem vollständigen Seitenaufruf. Authentifizierung und Datenspeicherung funktionierten, aber die Browserkonsole meldete eine echte CSP-Verletzung.
 
-Als sichere Alternative ist die kleine lokale Hilfe `v2-app/hosting/set-synthetic-password.mjs` vorbereitet, formatiert, mit `node --check` und Lint geprüft, aber **noch nicht interaktiv ausgeführt**. Sie verwendet die reguläre Supabase-CLI-Anmeldung, prüft das feste V2-Ziel und genau das synthetische A-Konto und verarbeitet den administrativen Schlüssel nur im Arbeitsspeicher. Passwort zweimal unsichtbar im eigenen Terminal eingeben; keine Passwortparameter, Passwortdateien oder Passwortausgaben. Es wird nur dieses bestehende synthetische Konto geändert.
+Commit `7a5e962` verschiebt exakt diese Initialisierung nach `v2-app/public/theme-init.js` und bindet sie als eigene gleichnamige Datei derselben Domain ein. Keine Freigabe von Inline-Skripten, keine Sicherheitsabschwächung und keine Designänderung. Der neue Check `npm run test:hosting` prüft tatsächliche gebaute Skriptquellen gegen die konfigurierte CSP: am alten Build reproduzierbar fehlgeschlagen, am korrigierten Build bestanden. Die korrigierte Online-Version erzeugte im normalen geprüften Ablauf keine Browser-/CSP-Fehler mehr.
+
+Weitere anfängliche Testabbrüche lagen an zu engen Select-Label-Locators, einer nach dem neuen Bootstrap-Skript falschen Bundle-Auswahl und falsch kodierten deutschen Prüferwartungen im temporären Testskript. Diese Diagnostikfehler wurden korrigiert; sie waren keine weiteren nachgewiesenen Anwendungsfehler. Screenshots wurden nach vollständigem Laden neu erstellt.
+
+## Online-Sicherheits- und Funktionstests
+
+Alle folgenden Prüfungen verwendeten die tatsächlich veröffentlichte React-Anwendung bzw. die tatsächliche Cloud-API, keine gemockten Serverantworten. Administrative Berechtigungen wurden ausschließlich für die vorhandenen synthetischen Auth-Konten und die Erzeugung von Test-Anmeldelinks verwendet. Normale Daten-/RLS-Prüfungen liefen mit öffentlichem Client-Key und Benutzersitzungen.
+
+| Prüfung                                   | Tatsächliches Ergebnis                                                                                                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTPS und veröffentlichte App             | HTTP 200 über HTTPS auf der festen Adresse                                                                                                                                                   |
+| Sicherheitsheader                         | HSTS `max-age=31536000`, nosniff, DENY, no-referrer, deaktivierte Kamera/Mikrofon/Geolocation, no-store und CSP tatsächlich ausgeliefert                                                     |
+| CSP / Frontend-Geheimnisse                | Nur erlaubter V2-Host in connect-src; keine Secret-Keys oder Service-Role-JWTs im geprüften App-Bundle                                                                                       |
+| V1-Schutz                                 | Ausschließlich `xdldkdhzybggvtvkvedt.supabase.co` als Supabase-Browserziel beobachtet; keine V1-Verbindung                                                                                   |
+| Direkte SPA-Aufrufe                       | `/login`, `/passwort`, `/einstellungen`, `/routinen`, `/mein-tag`, `/wochenplan` liefern HTML und HTTP 200                                                                                   |
+| Geschützte Route ohne Sitzung             | Direkter Aufruf von `/routinen` leitet innerhalb der App nach `/login`                                                                                                                       |
+| Anmeldung / Wiederherstellung / Abmeldung | Mit synthetischem A-Konto bestanden, Sitzung nach Reload erhalten, Logout führt nach `/login`                                                                                                |
+| Einstellungen                             | Energieeinheit über UI geändert, Erfolgsmeldung, nach Reload und über normale API identisch bestätigt                                                                                        |
+| Routine / Status                          | Synthetische Routine über UI angelegt, im Tagesplan erledigt, Status nach Reload bestätigt                                                                                                   |
+| Kontowechsel                              | Im selben Browser A abgemeldet, B angemeldet; A-Routine nicht im B-Katalog sichtbar                                                                                                          |
+| Nutzertrennung / anonyme API              | Fremdes Profil nicht lesbar; fremde Einstellungsänderung verändert null Zeilen; A-Wert unverändert; anonyme Profilabfrage abgewiesen                                                         |
+| Browserkonsole / Netzwerk                 | Nach Korrektur null unerwartete Konsolen-/Laufzeitfehler und null fehlgeschlagene Requests im normalen geprüften Ablauf; bewusst abgebrochene Navigationen nicht als Netzwerkfehler gewertet |
+| Responsive Ansichten                      | Dashboard, Einstellungen, Mein Tag, Wochenplan, Routinen bei 390, 768 und 1440 CSS-Pixeln, jeweils Light/Dark; kein horizontales Überlaufen                                                  |
+| Tastatur / mobile Bedienung               | Login-Feld per Tab erreichbar mit sichtbarer Fokuslinie; mobile Touchfläche mindestens 44 px; Eintragen-Vorschau, Escape, Mehr-Menü → Einstellungen und Theme nach Reload bestanden          |
+
+Browsertests liefen in echtem headless Chrome unter Windows. Smartphone-/Tablet-Breiten dieser automatisierten Tests sind Viewporttests. Ergänzend hat der Nutzer inzwischen den oben dokumentierten Test auf echten Geräten abgeschlossen; ein bestimmter Safari-Test wird mangels Browserangabe nicht separat behauptet. Wichtige Screenshots wurden zusätzlich bildlich angesehen; keine Behauptung, jedes einzelne Bild manuell geprüft zu haben. Die Schnelleingabe bleibt die bisherige Vorschau und erfasst keine neuen Gesundheitsmodule.
+
+## Cloud-Passwortwiederherstellung: getestet und offen
+
+Mit dem bestehenden synthetischen A-Konto tatsächlich bestanden: GoTrue-Recovery-Link administrativ erzeugt, tatsächlichen Link im Browser geöffnet, exakten Redirect zu `/passwort` bestätigt, Recovery-Sitzung in React erkannt, neues Zufallspasswort über React gesetzt, mit diesem angemeldet, altes Passwort abgewiesen, wiederverwendeten und tatsächlich ungültigen Link kontrolliert abgewiesen. Das ist ein realer Cloud-Link-/Passwortablauf, **kein Nachweis von E-Mail-Zustellung**. Link, Passwörter und Tokens wurden nicht protokolliert oder in Dateien gespeichert.
+
+Die Wiederherstellung wurde zusätzlich über **Passwort vergessen?** der veröffentlichten Login-Seite angefordert. Tatsächliche Antwort: HTTP 400, `email_address_invalid`; UI: „Die Anfrage konnte nicht gesendet werden.“ Die vorhandene `@example.test`-Adresse ist kein nutzbarer Mailposteingang. Deshalb bleiben realer E-Mail-Empfang und Öffnen eines aus einem Postfach empfangenen Links offen. Eine rein zeitlich abgelaufene Cloud-URL wurde nicht durch längeres Warten reproduziert; ungültige und verbrauchte echte Links sind geprüft. Keine Laufzeit-/SMTP-Sicherheitsparameter dafür abgeschwächt. Für einen vollständigen Mailtest wäre eine freigegebene geeignete Testmailbox und gegebenenfalls geprüfter SMTP-Versand erforderlich; kein kostenpflichtiger Dienst aktiviert.
+
+## Supabase-Auth-Konfiguration
+
+Ausschließlich V2-Projekt `xdldkdhzybggvtvkvedt`: Site URL `https://health-os-v2.vercel.app`. Redirects exakt:
+
+- `https://health-os-v2.vercel.app/passwort`
+- `http://127.0.0.1:5173/passwort`
+- `http://localhost:5173/passwort`
+
+Keine Wildcards. Öffentliche und anonyme Registrierung bleiben deaktiviert; E-Mail-/Passwort-Anmeldung bleibt aktiviert. Die Einstellungen wurden im vorausgehenden freigegebenen Schritt zurückgelesen und durch die tatsächlichen Redirect-/Loginabläufe bestätigt. Keine neuen Schemaänderungen, Migrationen oder Resets.
+
+## Dein synthetisches Testkonto sicher einrichten
+
+Das bestehende A-Konto ist vorbereitet; die automatisierten Tests verwendeten bewusst nicht aufbewahrte Zufallspasswörter. Setze jetzt dein eigenes ausschließlich synthetisches Testpasswort:
+
+1. Im Supabase-Dashboard **ausschließlich V2** auswählen und unter **Authentication → Users** das Konto `synthetic-cloud-a-…@example.test` identifizieren. Kein neues Konto erforderlich.
+2. Das Dashboard bietet **Reset password → Send password recovery** an. Dieser E-Mail-Weg funktioniert für das vorhandene `.test`-Postfach nicht; er ist kein Formular zum direkten Setzen eines Passworts. Keine Passwortänderung über SQL mit sichtbarem Passwort in Query-Historie verwenden.
+3. In deinem eigenen sichtbaren PowerShell-Terminal ausführen:
 
 ```powershell
 cd 'C:\Users\Anwender\Desktop\Health OS\Health-Dashboard\v2-app'
 node hosting/set-synthetic-password.mjs
 ```
 
-Ein eigenes ausschließlich synthetisches Testpasswort mit mindestens 16 Zeichen wählen und sicher im eigenen Passwortmanager merken. Die synthetische Konto-E-Mail wird ausschließlich im lokalen Terminal angezeigt. Nach tatsächlichem Deployment dieselbe E-Mail und das selbst gewählte Testpasswort auf PC, iPhone und iPad verwenden. Kein Passwort im Chat mitteilen. Die interaktive Hilfe stellt keine bereits abgeschlossene Passwortänderung dar.
+4. Die Hilfe zeigt nur die synthetische Konto-E-Mail. Ein eigenes Testpasswort mit mindestens 16 Zeichen zweimal **unsichtbar** eingeben und jeweils Enter drücken. Das Passwort sicher im eigenen Passwortmanager merken; nichts im Chat senden. Kein Passwortparameter und keine Passwortdatei. Die Hilfe nutzt die reguläre CLI-Anmeldung und administrative Rechte ausschließlich im Arbeitsspeicher für genau dieses bestehende synthetische A-Konto. Die interaktive Eingabe wurde nicht für dich ausgeführt; Format, Syntax und Quellcode wurden geprüft.
+5. Auf PC, iPhone und iPad `https://health-os-v2.vercel.app` öffnen und mit der angezeigten synthetischen E-Mail und deinem selbst gewählten Testpasswort anmelden.
+6. Einstellungen öffnen, eine Einheit ändern, speichern und neu laden. Zeitzone/Wochenbeginn sind nach Routinenanlage bewusst gesperrt. Eine eindeutig synthetische Routine erstellen und im Tagesplan erledigen; auf einem zweiten Gerät nach Neuladen prüfen. Keine Echtzeit-/Offline-Synchronisierung voraussetzen. Light/Dark und Navigation prüfen, anschließend abmelden.
 
-Ein vollständiger Cloud-E-Mail-Ende-zu-Ende-Test benötigt eine ausdrücklich freigegebene geeignete Testmailbox und tatsächlichen Versand. Admin-generierte Recovery-Links könnten den technischen Recovery-Linkfluss testen, würden aber keine E-Mail-Zustellung beweisen. Aktuell wurde beides nicht ausgeführt. Eine echte zeitliche Cloud-Linkablaufprüfung bleibt ebenfalls offen.
+Spätere Cloud-Testläufe können die synthetischen Zufallspasswörter erneut administrativ ersetzen. Nach einer solchen QA ist die manuelle Passwortwahl erneut nötig. Keine echten Gesundheitswerte eingeben. Ein vollständiger E-Mail-Reset ist für diese Testadresse nicht verfügbar; das administrative lokale Hilfswerkzeug bleibt der sichere Einrichtungsweg.
 
-Grundlagen: [offizielle Supabase-Studio-Kontoansicht](https://github.com/supabase/supabase/blob/master/apps/studio/components/interfaces/Auth/Users/UserOverview.tsx), [administrative Passwortänderung](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid), [Git-Deploymentkonfiguration](https://vercel.com/docs/project-configuration/git-configuration).
+## QA-Artefakte, lokale Checks und Grenzen
+
+30 aktuelle Seiten-/Größen-/Theme-Screenshots plus eine mobile Schnelleingabe-Vorschau liegen ausschließlich lokal unter `v2-app/qa-screenshots/cloud-first/`, etwa `dashboard-390-light.png`, `settings-1440-light.png`, `day-1440-dark.png` und `mobile-quick-entry-390.png`. Frühere diagnostische Bilder sind keine aktuellen Abnahmebilder. Screenshots und temporäre Testprotokolle sind ignoriert und wurden nicht committed.
+
+Erneut bestanden: 46 Frontend-/Unit-Tests, Typecheck, Lint, App-Formatprüfung, lokaler Produktions-Build und zusätzlicher Hosting-/CSP-Regressionscheck. Datenbank-/pgTAP-Suiten wurden ohne Schemaänderung nicht erneut ausgeführt; Online-Nutzertrennung wurde tatsächlich geprüft. Browserdiagnostik und Recovery-Prüfungen stammen aus realen Online-Läufen, nicht aus den früheren lokalen Tests.
+
+Bekannt bleiben: Bundle-Größenwarnung, 36 npm-Befunde im optionalen CLI-/Builder-Lockfilebaum (siehe `CLI_SECURITY_REVIEW.md`), breite Node-Engine-Angabe `>=20.19.0` mit Vercel-Warnung vor späterer Major-Auswahl sowie fehlender vollständiger E-Mail-Ende-zu-Ende-Test. Der manuelle Geräte-Praxistest ist inzwischen durch den Nutzer bestanden; Browserdetails wurden nicht angegeben. Keine erzwungenen Abhängigkeitsupdates oder Tarifwechsel. Echte Gesundheitsdaten bleiben nicht freigegeben; die bekannte lokale Docker-Portproblematik wurde nicht untersucht.
+
+Die Infrastrukturphase ist für den synthetischen Cloud-Testbetrieb abgeschlossen. Spätere UI-Arbeiten stehen in [UI_BACKLOG.md](UI_BACKLOG.md); produktive Sicherheit, E-Mail-Zustellung, Datensicherung und Wiederherstellung bleiben gesonderte offene Aufgaben. Weitere Umsetzung benötigt eine neue Freigabe.

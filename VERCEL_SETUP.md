@@ -4,7 +4,7 @@ Stand: 2. Dezember 2026. Branch `health-os-v2`. Dieser Ablauf erstellt kein GitH
 
 ## Erstes Testdeployment ausdrücklich freigegeben – Durchführung
 
-**Aktueller Zwischenstand:** Git-Verknüpfung und Production Branch sind korrekt bestätigt, Supabase-Auth-URLs sind konfiguriert. Der lokale Vorbereitungscommit ist erstellt; sein GitHub-Push wartet auf eine funktionierende interaktive Anmeldung. Deshalb noch kein Deployment und keine Online-QA. Exakte SHAs, Blocker und sichere Testkonto-Anleitung: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Ältere Angaben zur noch unverbundenen Projektanlage unten sind historisch.
+**Aktueller Stand:** Cloud-Testdeployment unter https://health-os-v2.vercel.app mit Anwendungscommit `7a5e962` erfolgreich. Der Nutzer bestätigt am 2. Dezember 2026 den manuellen Praxistest auf Windows-PC, iPhone und iPad. Die Infrastrukturphase für den synthetischen Cloud-Testbetrieb ist abgeschlossen; automatische Git-Deployments bleiben deaktiviert. Produktive Sicherheitsfreigabe, tatsächliche E-Mail-Zustellung, Datensicherung und Wiederherstellungsnachweis bleiben offen. Bericht: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Ältere Angaben unten sind historisch.
 
 Der Nutzer hat Git-Verknüpfung, erforderlichen Commit/Push ausschließlich nach `health-os-v2` und das erste synthetische Cloud-Testdeployment freigegeben. Automatische Git-Deployments bleiben projektweit deaktiviert; zusätzlich setzt `v2-app/vercel.json` `git.deploymentEnabled=false`. Der erste Build wird nach korrekter Verknüpfung/Production-Branch-Prüfung ausdrücklich über Git-Quelle und vollständige Commit-SHA gestartet. Kein automatischer Build von main oder anderen Branches erforderlich.
 

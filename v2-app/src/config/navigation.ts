@@ -23,7 +23,7 @@ export const navigationGroups = [
     icon: Activity,
     items: [
       ['Vitalwerte', '/vitalwerte'],
-      ['Körperzusammensetzung', '/koerper'],
+      ['Körperentwicklung', '/koerper'],
       ['Krafttraining', '/krafttraining'],
       ['Ausdauer & Aktivität', '/aktivitaet'],
       ['Schlaf & Regeneration', '/schlaf'],

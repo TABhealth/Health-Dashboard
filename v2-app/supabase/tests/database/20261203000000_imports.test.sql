@@ -1,0 +1,77 @@
+begin;
+select no_plan();
+insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+('cccccccc-1111-4111-8111-111111111111','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-import-rls-a@example.test','synthetic',now(),'{}','{}',now(),now()),
+('cccccccc-2222-4222-8222-222222222222','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-import-rls-b@example.test','synthetic',now(),'{}','{}',now(),now());
+select ok((select bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='imports_private' and c.relkind='r'),'all import metadata tables have RLS');
+select ok(not(select rolcanlogin or rolbypassrls or rolinherit from pg_roles where rolname='health_os_import_rpc'),'import owner cannot login/inherit/bypass');
+select ok(not pg_has_role('authenticated','health_os_import_rpc','MEMBER') and not pg_has_role('service_role','health_os_import_rpc','MEMBER'),'no API role membership');
+select ok(not has_schema_privilege('authenticated','imports_private','USAGE') and not has_schema_privilege('anon','imports_private','USAGE'),'private schema not exposed to users');
+select ok(not has_table_privilege('service_role','imports_private.credentials','SELECT'),'service API cannot directly read credentials');
+select ok(not has_any_column_privilege('health_os_import_rpc','imports_private.credentials','INSERT'),'no unused token writer');
+select ok(not has_column_privilege('health_os_import_rpc','imports_private.credentials','ciphertext','SELECT'),'worker cannot read unused ciphertext');
+select ok(not has_table_privilege('authenticated','imports_private.connections','TRUNCATE'),'no user truncate');
+select ok(not exists(select 1 from pg_class t join pg_namespace n on n.oid=t.relnamespace cross join (values('anon'),('authenticated'),('service_role')) roles(r)
+ where n.nspname='imports_private' and t.relkind='r' and (has_table_privilege(r,t.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') or has_any_column_privilege(r,t.oid,'SELECT,INSERT,UPDATE,REFERENCES'))),'no effective direct inherited or PUBLIC table/column grants for API roles');
+select ok(not has_table_privilege('health_os_import_rpc','public.body_measurement_versions','UPDATE'),'worker cannot rewrite body history');
+select ok(not has_table_privilege('health_os_import_rpc','public.body_measurement_versions','DELETE'),'worker cannot delete body history');
+select ok(not has_table_privilege('health_os_import_rpc','public.body_setting_versions','INSERT'),'worker cannot change goals');
+select ok(not has_function_privilege('authenticated','public.health_os_v2_import_connect_mock(uuid,text)','EXECUTE'),'users cannot manufacture provider identity');
+select ok(not has_function_privilege('anon','public.health_os_v2_import_status()','EXECUTE'),'anonymous status denied');
+set local role anon;
+select throws_ok($$select public.health_os_v2_import_connect_mock('cccccccc-1111-4111-8111-111111111111','900001')$$,'42501',null,'anonymous connect denied');
+reset role;
+set local role service_role;
+select set_config('test.import_connection',public.health_os_v2_import_connect_mock('cccccccc-1111-4111-8111-111111111111','900001')::text,true);
+select set_config('test.import_job',public.health_os_v2_import_start(current_setting('test.import_connection')::uuid,'cccccccc-3333-4333-8333-333333333333')::text,true);
+select is(public.health_os_v2_import_start(current_setting('test.import_connection')::uuid,'cccccccc-4444-4444-8444-444444444444')::text,current_setting('test.import_job'),'concurrent starts coalesce');
+select lives_ok($$select public.health_os_v2_import_claim(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555')$$,'worker can claim');
+select throws_ok($$select public.health_os_v2_import_claim(current_setting('test.import_job')::uuid,gen_random_uuid())$$,'40001',null,'second lease denied');
+select set_config('test.import_page','[{"external_id":"100","source_modified":1767225600,"source_created":1767225600,"measured_at":"2026-01-01T07:00:00Z","timezone":"Europe/Berlin","device":"Body Smart","device_id":"synthetic","attribution":0,"values":[{"metric_code":"weight","value":82,"value_kind":"measured"}],"issues":[],"disposition":"accepted"}]',true);
+select lives_ok($$select public.health_os_v2_import_page(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555',0,0,1,1767312000,current_setting('test.import_page')::jsonb)$$,'atomic page accepted');
+select lives_ok($$select public.health_os_v2_import_page(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555',0,0,1,1767312000,current_setting('test.import_page')::jsonb)$$,'identical page replay succeeds');
+select throws_ok($$select public.health_os_v2_import_page(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555',0,0,2,1767312000,current_setting('test.import_page')::jsonb)$$,'22023',null,'changed page replay denied');
+reset role;
+select is((select count(*)::integer from public.body_measurement_versions where user_id='cccccccc-1111-4111-8111-111111111111'),1,'no duplicate revision');
+select is((select cursor::integer from imports_private.connections where id=current_setting('test.import_connection')::uuid),0,'global cursor unchanged before final page');
+set local role service_role;
+select throws_ok($$select public.health_os_v2_import_page(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555',1,1,null,1767312000,
+ jsonb_set(current_setting('test.import_page')::jsonb,'{0,external_id}','"101"') || jsonb_set(jsonb_set(current_setting('test.import_page')::jsonb,'{0,external_id}','"102"'),'{0,values,0,value}','1001'))$$,'22023',null,'second invalid group rolls whole page back');
+reset role;
+select is((select count(*)::integer from imports_private.records where connection_id=current_setting('test.import_connection')::uuid),1,'no partial record after rollback');
+select is((select page_revision from imports_private.jobs where id=current_setting('test.import_job')::uuid),1,'no partial checkpoint after rollback');
+set local role service_role;
+select lives_ok($$select public.health_os_v2_import_page(current_setting('test.import_job')::uuid,'cccccccc-5555-4555-8555-555555555555',1,1,null,1767312000,'[]')$$,'final page commits');
+reset role;
+select is((select cursor::integer from imports_private.connections where id=current_setting('test.import_connection')::uuid),1767312000,'cursor advances after complete commit');
+set local role service_role;
+select set_config('test.clock_job',public.health_os_v2_import_start(current_setting('test.import_connection')::uuid,gen_random_uuid())::text,true);
+select public.health_os_v2_import_claim(current_setting('test.clock_job')::uuid,'cccccccc-6666-4666-8666-666666666666');
+select public.health_os_v2_import_page(current_setting('test.clock_job')::uuid,'cccccccc-6666-4666-8666-666666666666',0,0,null,floor(extract(epoch from now()))::bigint+120,'[]');
+reset role;
+select ok((select cursor<=floor(extract(epoch from now()))::bigint from imports_private.connections where id=current_setting('test.import_connection')::uuid),'provider clock skew cannot move cursor into the future');
+select throws_ok($$insert into imports_private.records(connection_id,user_id,external_id,source_modified,source_created,attribution,payload_hash,disposition,issues)
+values(current_setting('test.import_connection')::uuid,'cccccccc-2222-4222-8222-222222222222','999',1,1,0,'synthetic','quarantined',array['missing_weight'])$$,'23503',null,'composite foreign key prevents foreign owner assignment');
+grant health_os_import_rpc to postgres;
+select throws_ok($$set local role health_os_import_rpc;
+insert into public.body_measurement_versions(user_id,measurement_id,revision,client_request_id,measured_at,local_date,timezone,source)
+values('cccccccc-1111-4111-8111-111111111111',gen_random_uuid(),1,gen_random_uuid(),'2026-01-01','2026-01-01','UTC','manual'); reset role$$,'42501',null,'worker RLS cannot write manual source');
+revoke health_os_import_rpc from postgres;
+set local request.jwt.claim.sub='cccccccc-1111-4111-8111-111111111111';
+set local role authenticated;
+select is((select count(*)::integer from public.body_measurement_versions),1,'owner reads imported data through existing body policies');
+select is(jsonb_array_length(public.health_os_v2_import_status()),1,'owner reads safe own status');
+select ok(not (public.health_os_v2_import_status()->0 ? 'provider_user_id'),'status excludes provider identity');
+select throws_ok($$select * from imports_private.records$$,'42501',null,'users cannot read private import records');
+select throws_ok($$select public.health_os_v2_import_disconnect(current_setting('test.import_connection')::uuid)$$,'42501',null,'user cannot disconnect arbitrary connection');
+select throws_ok($$update public.body_measurement_values set value=1$$,'42501',null,'direct import overwrite denied');
+set local request.jwt.claim.sub='cccccccc-2222-4222-8222-222222222222';
+select is((select count(*)::integer from public.body_measurement_versions),0,'B cannot read A imports');
+select is(jsonb_array_length(public.health_os_v2_import_status()),0,'B cannot read A status');
+select throws_ok($$select public.health_os_v2_import_claim(current_setting('test.import_job')::uuid,gen_random_uuid())$$,'42501',null,'B cannot use worker RPC');
+reset role;
+select throws_ok($$insert into imports_private.credentials(connection_id,ciphertext,nonce,key_version,token_generation,expires_at) values(current_setting('test.import_connection')::uuid,'\x00','\x00','synthetic',1,now())$$,'23514',null,'invalid encrypted envelope rejected');
+select lives_ok($$select public.health_os_v2_import_disconnect(current_setting('test.import_connection')::uuid)$$,'disconnect preserves measurements');
+select is((select count(*)::integer from public.body_measurement_versions where user_id='cccccccc-1111-4111-8111-111111111111'),1,'disconnect does not delete measurements');
+select * from finish();
+rollback;

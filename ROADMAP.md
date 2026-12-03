@@ -1,6 +1,23 @@
 # Health OS 2027 – Roadmap
 
-**Erstes Vercel-Testdeployment in Arbeit:** V2-Git-Verknüpfung und Production Branch bestätigt; sechs Hosting-Variablen und Supabase-Auth-URLs geprüft. Automatische Git-Deployments bleiben gesperrt. Lokaler Vorbereitungscommit erstellt, Push durch GitHub-Anmeldung blockiert; noch kein Deployment und keine Online-Abnahme. Details und offene Tests: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md).
+**Modul 1.3.2 lokal zur manuellen Abnahme:** `AGENTS.md` als zentrale Entwicklungsrichtlinie konsolidiert, Priorität/Referenzen und Freigabegrenzen festgehalten. Anbietergetrennte lokale Importgrundlage mit Withings-Mock, validierten Einheiten, privatem Verbindungs-/Tokenhüllen-/Job-/Cursor-/Herkunftsmodell und atomarem idempotentem Importweg implementiert. Bestehende Body-Analysen und manuelle Quellen erhalten. **32 lokale Migrationen, 221 DB-/RLS- und 145 Frontend-/Unit-Tests**; vorhandene Parallel-/Service-/Auth-/Recovery-/Browserregressionen, Import-E2E und restriktiver Replay bestanden. 12 neue Import-Screenshots bei 390/768/1440 px in Light/Dark. Bestehende Demo-Daten über Fingerprint unverändert; separates lokales Import-Abnahmekonto vorbereitet. Keine echte API, OAuth-Verbindung, Cloud-Änderung, neue UI, Registrierung oder Bereitstellung. Das seit März 2026 bestehende Withings-Konto fällt voraussichtlich unter den Bestandsschutz, reale Berechtigung bleibt unbestätigt. Anleitung und Grenzen: [local-import-foundation.md](v2-app/docs/local-import-foundation.md). **Wartet auf manuelle Abnahme; Modul 1.3.3 nicht begonnen.** Produktive Datenschutz-/Sicherheits-, E-Mail-, Backup-/Restore-Freigaben bleiben offen. Ältere Stände darunter sind historisch.
+
+**Modul 1.2 einschließlich 1.2.1 manuell abgenommen (3. Dezember 2026):** Nutzer bestätigt **13/13 bestandene erneute Prüfungen**; Modul 1.1 bleibt mit **24/24** abgenommen. Vorherige 26/29-Prüfung und darunterstehende Hinweise auf ausstehende Abnahme sind historische Zwischenstände. Bestehende Basis: 28 lokale Migrationen, 178 bestandene DB-/RLS- und 114 Frontend-/Unit-Tests. Diese manuelle Freigabe ist keine Freigabe für echte Gesundheitsdaten oder ein Cloud-Deployment des Körpermoduls.
+
+**Modul 1.3.1 – Withings-Machbarkeit und Architektur dokumentiert:** Offizielle Unterlagen am 03.12.2026 geprüft, vorhandene Körper-/Revisions-/RLS-Struktur berücksichtigt. Empfehlung: Supabase Edge Functions, private verschlüsselte Verbindungsdaten, dauerhafte Sync-Jobs und Supabase Cron; kein dauerhaft eingeschalteter PC. Kern-Messwerttypen dokumentiert, Demo-/Geräteumfang ungetestet. Kostenfreiheit ist von der tatsächlichen Withings-Kontoberechtigung abhängig; aktuelle Tarifänderung und offene Voraussetzungen stehen in [WITHINGS_INTEGRATION.md](WITHINGS_INTEGRATION.md). BMR-Einheit, Lösch-/Neuzuordnungssemantik und Callback-/Webhook-Logschutz benötigen Nachweise. Keine Registrierung, Kontoverknüpfung, Migration, Cloud-Konfiguration oder Implementierung ausgeführt. Nächster Vorschlag: Modul 1.3.2 als lokale synthetische Import-/Sicherheitsgrundlage, erst nach gesonderter Freigabe. Produktive Sicherheit, vollständige Datenschutzlöschung, E-Mail, Backup und Wiederherstellung bleiben offen.
+
+**Ergänzung Modul 1.2.1 – minimale Oberflächentexte:** Im Körpermodul dauerhaft sichtbare Beschreibungen, redundante Beschriftungen und allgemeine Bedienungsabsätze reduziert. Fachinformationen über beschriftete native Info-Details auf Abruf; kontextbezogene Datenlücken-, Fehler- und Zielentfernungswarnungen erhalten. Designsystem-Regeln für alle zukünftigen Module verbindlich dokumentiert, bestehende andere Module bleiben der späteren globalen Überarbeitung vorbehalten. **114 Frontend-/Unit-Tests**, 178 DB-Tests und bestehende lokale Integrations-/Recovery-/Browserregressionen bestanden. Enter/Escape/Fokus/Touch, sechs responsive Theme-/Breitenkombinationen und 36 Diagramm-Pixelvergleiche erneut geprüft. 13 zusätzliche Aufnahmen `body-review/minimal-*`; vorhandene Demo unverändert. Keine fachliche Änderung, Migration, Cloud-Aktion oder Bereitstellung. Wartet weiterhin auf erneute Nutzerabnahme; Modul 1.3 gesperrt.
+
+**Modul 1.2.1 lokal zur erneuten manuellen Abnahme (3. Dezember 2026):** Nutzerabnahme von Modul 1.2: **26/29 bestanden**, keine endgültige Freigabe. Leeren Dashboard-Platzhalter durch tatsächliche Gewichtsentwicklung ersetzt; gemeinsamer benutzergebundener Datenabruf, Profilzeitzone, Trendgleichheit und Aktualisierung geprüft. 7-Tage-Trend war lokal bereits vorhanden, jetzt deutlicher; 30-Tage-Trend standardmäßig sichtbar. Ziel-Einzelmarker und Erklärung des jüngst gespeicherten Ziels ergänzt; isolierte SVG-Punkte korrigiert. Körperübersicht gezielt verdichtet, Funktionen erhalten. **112 Frontend-/Unit- und 178 Datenbanktests**, bestehende Parallel-/Service-/Auth-/Recovery-/Browserprüfungen, Format, Typecheck, Lint, Build und CSP bestanden. Befüllte Demo bei 390/768/1440 px in Light/Dark geprüft, 36 Reihen-Pixelvergleiche und drei historische Fixture-Prüfungen bestanden. 25 Vorher-/Nachher-/Fixture-Screenshots; bestehende Demo-Messdaten unverändert. Keine Migration, Abhängigkeit, Cloud-Änderung, Deployment oder Commit/Push. Bericht: [body-1.2.1-review.md](v2-app/docs/body-1.2.1-review.md). **Wartet auf erneute Nutzerabnahme; Modul 1.3 nicht beginnen.** Globale UI-Wünsche und produktive Sicherheits-/E-Mail-/Backup-/Restore-Freigaben bleiben offen. Ältere Stände darunter sind historisch.
+
+**Modul 1.2 lokal zur manuellen Abnahme:** Körper-Dashboard mit deterministischer Tagesauswahl, konfigurierbarem Ansichts-Messfenster, kalenderbasierten 7-/30-Tage-Trends, allen Messwertdiagrammen/BMI, Zeitraum- und Reihenauswahl, historischen Zielpfaden, bedingter Prognose, Statistik, Monatsvergleich und Datenqualität implementiert. Kompakter Dashboard-Trend; keine neue Bibliothek oder Migration. 178 Datenbanktests unverändert und 103 Frontend-/Unit-Tests (vorher 68) bestanden; sämtliche bestehenden lokalen Integrations-, Recovery- und Browserprüfungen sowie neue API-/Analyse-Browsertests bestanden. 540 echte synthetische API-Messungen bestätigen vollständige Paginierung; 24 neue Analyse-Screenshots bei 390/768/1440 px in Light/Dark. Formatierung, Typecheck, Lint, Build und CSP-Check bestanden. Lokal 28 Migrationen, Cloud unverändert 25; kein Deployment, Commit oder Push. Regeln, Grenzen und manueller Praxistest: [BODY_ANALYTICS.md](BODY_ANALYTICS.md). Modul 1.3, echte Gesundheitsdaten und produktive Sicherheitsfreigabe bleiben gesperrt.
+
+**Modul 1.1 manuell abgenommen:** Der Nutzer bestätigt 24/24 bestandene lokale Prüfungen einschließlich Erfassung, Historie, Berechnungen, Bedienung, Integration und Nutzertrennung. Modul 1.2 ist zur lokalen Entwicklung freigegeben. Die folgenden älteren Abnahmestände bleiben als Historie erhalten. Keine Freigabe für echte Gesundheitsdaten, Cloud-Migrationen, Deployment oder Modul 1.3.
+
+**Modul 1.1 lokal zur manuellen Abnahme:** Körpermesswerte mit elf unterstützten Typen, manueller Erfassung, nachvollziehbarer Korrektur/Löschung, Historie, versionierter Körpergröße und Gewichtszielen sowie berechnetem BMI implementiert. Körperübersicht, zentrale Schnelleingabe und bestehende Dashboard-Gewichtskarte angebunden. Drei neue lokale Migrationen, insgesamt 28; Cloud unverändert bei 25. 178 Datenbanktests und 68 Frontend-/Unit-Tests sowie lokale Body-/Routine-/Auth-/Recovery-/Browserprüfungen bestanden. 25 Body-QA-Screenshots bei 390/768/1440 px in Light/Dark. Keine Cloud-Migration, kein Deployment, kein Commit/Push. Modul 1.2 sowie echte Gesundheitsdaten bleiben ohne Freigabe gesperrt. Anleitung, Grenzen und Testnachweise: [BODY_MODULE.md](BODY_MODULE.md). Offene produktive Sicherheits-, E-Mail-, Backup- und Wiederherstellungsthemen bleiben erhalten.
+
+**Infrastrukturphase für den Cloud-Testbetrieb abgeschlossen (2. Dezember 2026):** Der Nutzer bestätigt den erfolgreichen manuellen Praxistest auf Windows-PC, iPhone und iPad: Anmeldung, Darstellung, Routineverwaltung und geräteübergreifende Datensynchronisierung funktionieren. Cloud-Test unter https://health-os-v2.vercel.app, Anwendungscommit `7a5e962`, ausschließlich synthetische Daten. Kleinere optische Verbesserungen an überladenen Übersichten und einzelnen Boxen sind in [UI_BACKLOG.md](UI_BACKLOG.md) vorgemerkt; keine Umsetzung in diesem Auftrag. Automatische Git-Deployments bleiben deaktiviert. Produktive Sicherheits-/Datenschutzfreigabe, vollständige E-Mail-Zustellung, verifizierte Datensicherung und ein isolierter Wiederherstellungsnachweis bleiben offen. Echte Gesundheitsdaten sind nicht freigegeben. Abnahme und offene Nachweise: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Ältere Zwischenstände darunter sind historisch; der ursprüngliche Funktionsumfang bleibt erhalten.
+
 **Cloud Teil 2B.2 abgeschlossen:** Alle 25 Migrationen im freigegebenen V2-Cloud-Testprojekt angewendet. Tatsächlicher Schema-/Rechtevergleich mit lokal und Cloud-Sicherheitstests mit genau zwei synthetischen Konten bestanden, einschließlich atomarer Einstellungen, Nutzertrennung, paralleler unabhängiger Sitzungen, Wochenzielen und Mehrfachpausen. Lokale React-App mit Cloud-Backend im echten Browser angemeldet, geschützte Einstellungen und Sitzungswiederherstellung geprüft. 45 Frontendtests, Formatprüfung, Typecheck, Lint und Build bestanden. Getrennte ignorierte Cloud-Test-Konfiguration vorhanden; `.env.local` unverändert. Cloud-E-Mail-/Recovery-Test und spätere Hosting-/Headerprüfungen bleiben offen. Vercel-Deployment wartet auf ausdrückliche Freigabe; echte Gesundheitsdaten bleiben gesperrt. Details: [CLOUD_PROJECT_REVIEW.md](CLOUD_PROJECT_REVIEW.md), [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md). Ältere Zwischenstände unten sind historisch.
 
 **Cloud Teil 2B.1:** Neue Berechtigungsmigration lokal umgesetzt, vollständiger Neuaufbau aller 25 Migrationen und Wiederholung mit restriktiven Defaults erfolgreich. Cloud-Dry-Run plant alle 25; Cloud-Anwendungstabellen, Migrationshistorie und Auth-Benutzer bleiben leer. Tatsächliche Anwendung wartet auf ausdrückliche Freigabe und Cloud-Rechteprüfung. Details: [CLOUD_PROJECT_REVIEW.md](CLOUD_PROJECT_REVIEW.md).
@@ -27,27 +44,27 @@ Die Roadmap beschreibt einen Dezember-2026-Plan mit rund **3 Stunden pro Tag** (
 
 ## Prioritäten
 
-| Priorität | Lieferumfang |
-|---|---|
-| P0 | Sicherheit, Auth, RLS, Migrationen, V1-Schutz, keine Secrets |
-| P1 | tägliche Erfassung, Dashboard, Wochenreview, PWA-Grundlage |
-| P2 | alle 16 Module als sinnvoller Kern, private Ziele, Import-Entwurf |
-| P3 | externe Integrationen, erweiterte Charts, Automatisierung |
+| Priorität | Lieferumfang                                                      |
+| --------- | ----------------------------------------------------------------- |
+| P0        | Sicherheit, Auth, RLS, Migrationen, V1-Schutz, keine Secrets      |
+| P1        | tägliche Erfassung, Dashboard, Wochenreview, PWA-Grundlage        |
+| P2        | alle 16 Module als sinnvoller Kern, private Ziele, Import-Entwurf |
+| P3        | externe Integrationen, erweiterte Charts, Automatisierung         |
 
 ## Wochenplan
 
-| Zeitraum | Ziel | Ergebnis / Abnahme |
-|---|---|---|
-| 1.–3. Dez | Grundlagen und Schutz | Repo geprüft, Branch bestätigt, `.gitignore`/Beispiel-Env vorhanden, V1 nicht verändert |
-| 4.–7. Dez | Architektur und UI-Skelett | React/TS/Vite-Struktur, Routen, Design-Tokens, responsive leere Ansichten |
-| 8.–11. Dez | Supabase-Entwurf | reviewte Erst-Migration lokal/Preview, Auth-Fluss, RLS-Testmatrix; noch kein Produktionslauf |
-| 12.–15. Dez | Tageskern | Einstellungen, Tageslog, Schlaf/Befinden/Gewohnheiten, Validierung und Fehlerzustände |
-| 16.–19. Dez | Ernährung und Bewegung | Mahlzeiten/Nährwerte, Hydration, Training, Aktivität; Einheiten und Constraints getestet |
-| 20.–22. Dez | restliche Module | Fokus, Journal, Prävention, Supplement-Check, Experimente, Datenqualität |
-| 23.–25. Dez | Dashboard und Review | Trends, Wochenansicht, Vollständigkeit; keine medizinischen Aussagen |
-| 26.–27. Dez | PWA, Zeitzonen, Offline-Grenzen | installierbare App-Shell, DST-/Zeitzonentests, klarer Offline-Status |
-| 28.–29. Dez | Datenschutz und Stabilisierung | RLS/Storage-Negativtests, Import-Dedupe-Entwurf, Accessibility-/Mobilcheck |
-| 30.–31. Dez | Abnahme und Dokumentation | Testprotokoll, bekannte Grenzen, sichere Commit-/Release-Checkliste |
+| Zeitraum    | Ziel                            | Ergebnis / Abnahme                                                                           |
+| ----------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1.–3. Dez   | Grundlagen und Schutz           | Repo geprüft, Branch bestätigt, `.gitignore`/Beispiel-Env vorhanden, V1 nicht verändert      |
+| 4.–7. Dez   | Architektur und UI-Skelett      | React/TS/Vite-Struktur, Routen, Design-Tokens, responsive leere Ansichten                    |
+| 8.–11. Dez  | Supabase-Entwurf                | reviewte Erst-Migration lokal/Preview, Auth-Fluss, RLS-Testmatrix; noch kein Produktionslauf |
+| 12.–15. Dez | Tageskern                       | Einstellungen, Tageslog, Schlaf/Befinden/Gewohnheiten, Validierung und Fehlerzustände        |
+| 16.–19. Dez | Ernährung und Bewegung          | Mahlzeiten/Nährwerte, Hydration, Training, Aktivität; Einheiten und Constraints getestet     |
+| 20.–22. Dez | restliche Module                | Fokus, Journal, Prävention, Supplement-Check, Experimente, Datenqualität                     |
+| 23.–25. Dez | Dashboard und Review            | Trends, Wochenansicht, Vollständigkeit; keine medizinischen Aussagen                         |
+| 26.–27. Dez | PWA, Zeitzonen, Offline-Grenzen | installierbare App-Shell, DST-/Zeitzonentests, klarer Offline-Status                         |
+| 28.–29. Dez | Datenschutz und Stabilisierung  | RLS/Storage-Negativtests, Import-Dedupe-Entwurf, Accessibility-/Mobilcheck                   |
+| 30.–31. Dez | Abnahme und Dokumentation       | Testprotokoll, bekannte Grenzen, sichere Commit-/Release-Checkliste                          |
 
 ## Tagesablauf (3h-Rahmen)
 
@@ -142,6 +159,7 @@ Datenbanktests bestanden vor und nach einem lokalen Reset. Die zusätzlichen DEL
 mit einer vorwärtsgerichteten Migration entfernt. Vector startet wegen einer nicht erreichbaren
 Docker-API über IPv6 neu. Die Docker-Ports sind noch auf allen Netzwerkschnittstellen veröffentlicht;
 Loopback-Bindung und eine dauerhafte Lösung für Analytics bleiben offen.
+
 # Routine Engine Teil 2 – in Arbeit
 
 Wiederholungsberechnung und erste serverseitige Integritätsregeln sind lokal erprobt. Teil 2 ist nicht abgeschlossen: Statuskonflikte, historische Ausnahmen, Wochenhistorie, Materialisierung, Services und parallele Integrationstests stehen aus. Einzelheiten und tatsächliche Testergebnisse: [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md). Teil 3 bleibt bis zum Abschluss und zur Freigabe von Teil 2 zurückgestellt.

@@ -1,5 +1,17 @@
 # Health OS 2027 – V2
 
+## Modul 1.3.2 lokal zur Abnahme
+
+Lokale Importgrundlage mit synthetischem Withings-HTTP-Mock, privaten Job-/Herkunftsdaten und geschützten atomaren Importfunktionen. Keine echte Kontoverknüpfung oder neue Oberfläche. 32 Migrationen, 221 Datenbank- und 145 Frontendtests; vorhandene API-/Browserregressionen bestanden. `npm.cmd run test:imports` prüft den tatsächlichen lokalen Import, `npm.cmd run test:imports:browser` die bestehenden Körper-/Dashboardansichten mit importierten Daten. `npm.cmd run db:types` aktualisiert die öffentlichen Typen aus der bestätigten lokalen Datenbank. Ein separates manuelles Abnahmekonto ist vorbereitet; `npm.cmd run demo:imports` erzeugt bei Bedarf ein weiteres, ohne bestehende zu überschreiben. Anmeldung über lokale Passwortwiederherstellung/Mailpit und Abnahmeschritte: [local-import-foundation.md](docs/local-import-foundation.md). Zentrale Entwicklungsregeln: [AGENTS.md](../AGENTS.md). Modul 1.3.3 noch nicht freigegeben.
+
+## Modul 1.2 lokal zur Abnahme
+
+Körper-Dashboard mit Tagesauswahl, Kalendertrends, eigenen Zeiträumen, interaktiven Diagrammen, Zielpfaden, bedingter Prognose, Statistik und Datenqualität. Keine zusätzliche Migration oder Bibliothek. Neue Befehle: `npm.cmd run test:body:analytics` und `npm.cmd run test:body:analytics:browser`. Manuelle Anleitung, Rechenregeln und offene Grenzen: [BODY_ANALYTICS.md](../BODY_ANALYTICS.md). Modul 1.1 ist vom Nutzer mit 24/24 manuellen Prüfungen abgenommen. Kein Cloud-Rollout dieses Moduls.
+
+## Modul 1.1 ausschließlich lokal zur Abnahme
+
+Körperentwicklung ist lokal implementiert: Messungen, Korrektur/Löschung, Historie, Körpergröße und Ziele. 28 lokale Migrationen; Cloud unverändert bei 25. Startanleitung mit synthetischem lokalem Konto, neue Testbefehle und Grenzen: [BODY_MODULE.md](../BODY_MODULE.md). Kein Deployment dieses Moduls. Der vorherige synthetische Cloud-Infrastrukturtest ist separat abgeschlossen; ältere Vorbereitungsstände darunter sind historisch.
+
 ## Aktuelle Umgebungskonfiguration
 
 Lokal funktionieren die bisherigen URL-/Key-Einstellungen weiterhin; `.env.example` zeigt zusätzlich `VITE_APP_ENV=local` und die feste App-Origin. Auth-Sitzungen sind jetzt pro Umgebung und Projekt getrennt, deshalb lokal einmal erneut anmelden. Die App-Origin für lokale Entwicklung ist `http://127.0.0.1:5173` oder ausdrücklich `http://localhost:5173`. Passwortlinks verwenden die konfigurierte Origin. Nach Änderungen Vite neu starten.

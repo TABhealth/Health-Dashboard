@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+import { chromium, expect } from '@playwright/test'
+import { syntheticWithingsHistory } from '../../src/features/imports/synthetic.ts'
+import { createMockWithingsAdapter } from '../../src/features/imports/mockAdapter.ts'
+import { createLocalImportStore } from '../../src/features/imports/localStore.ts'
+import { runImport } from '../../src/features/imports/engine.ts'
+import { createBodyService } from '../../src/features/body/service.ts'
+import { analyzeBody } from '../../src/features/body/analytics/analyze.ts'
+import { dayInZone, addDays, defaultWindow } from '../../src/features/body/analytics/prepare.ts'
+import { formatNumber } from '../../src/features/body/model.ts'
+import { startImportMock } from './import-mock.mjs'
+const config = JSON.parse(
+  execFileSync(
+    process.execPath,
+    ['node_modules/supabase/dist/supabase.js', 'status', '-o', 'json'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  ),
+)
+assert.equal(config.API_URL, 'http://127.0.0.1:54321')
+const key = config.PUBLISHABLE_KEY || config.ANON_KEY,
+  serverKey = config.SECRET_KEY || config.SERVICE_ROLE_KEY
+const make = (k) => createClient(config.API_URL, k, { auth: { persistSession: false } }),
+  api = make(key),
+  worker = make(serverKey)
+const email = `synthetic-import-browser-${randomUUID()}@example.test`,
+  password = `Synthetic-${randomUUID()}-9a!`
+assert.ifError((await api.auth.signUp({ email, password })).error)
+const owner = (await api.auth.getUser()).data.user.id
+const connection = await worker.rpc('health_os_v2_import_connect_mock', {
+  p_user_id: owner,
+  p_provider_user_id: String(Date.now()),
+})
+assert.ifError(connection.error)
+const job = await worker.rpc('health_os_v2_import_start', {
+  p_connection_id: connection.data,
+  p_request_id: randomUUID(),
+})
+assert.ifError(job.error)
+const today = dayInZone(new Date().toISOString(), 'Europe/Berlin')
+const mock = await startImportMock(syntheticWithingsHistory(90, addDays(today, -1)))
+let server, browser
+try {
+  const store = createLocalImportStore(serverKey),
+    adapter = createMockWithingsAdapter(mock.origin)
+  while ((await runImport(store, adapter, job.data)).state === 'continued') {
+    /* bounded invocation */
+  }
+  const service = createBodyService(api, owner)
+  await service.saveSettings({
+    p_expected_revision: 0,
+    p_client_request_id: randomUUID(),
+    p_height_cm: 180,
+    p_height_valid_from: '2020-01-01T00:00:00Z',
+    p_target_weight_kg: 88,
+    p_start_date: addDays(today, -89),
+    p_target_date: addDays(today, 365),
+    p_baseline_weight_kg: 80,
+  })
+  const state = await service.load()
+  assert.equal(state.current.length, 90)
+  const analysis = analyzeBody(state, 'Europe/Berlin', defaultWindow, {
+    start: addDays(today, -89),
+    end: today,
+  })
+  server = spawn(
+    process.execPath,
+    [
+      'node_modules/vite/bin/vite.js',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '5173',
+      '--strictPort',
+      '--bypass-lock',
+    ],
+    {
+      env: {
+        ...process.env,
+        VITE_APP_ENV: 'local',
+        VITE_SUPABASE_URL: config.API_URL,
+        VITE_SUPABASE_PUBLISHABLE_KEY: key,
+        VITE_APP_ORIGIN: 'http://127.0.0.1:5173',
+      },
+      stdio: 'ignore',
+    },
+  )
+  for (let i = 0; i < 80; i++) {
+    try {
+      if ((await fetch('http://127.0.0.1:5173')).ok) break
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  assert.equal(server.exitCode, null)
+  browser = await chromium.launch({
+    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: true,
+  })
+  const context = await browser.newContext(),
+    errors = [],
+    blocked = []
+  await context.route('**/*', (route) => {
+    if (!['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)) {
+      blocked.push('external')
+      return route.abort()
+    }
+    return route.continue()
+  })
+  const page = await context.newPage()
+  page.on('pageerror', () => errors.push('runtime'))
+  await page.goto('http://127.0.0.1:5173/login')
+  await page.getByLabel('E-Mail', { exact: true }).fill(email)
+  await page.getByLabel('Passwort', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  await page.waitForURL('http://127.0.0.1:5173/')
+  mkdirSync('qa-screenshots/imports', { recursive: true })
+  for (const path of ['koerper', ''])
+    for (const width of [390, 768, 1440])
+      for (const theme of ['light', 'dark']) {
+        await page.setViewportSize({ width, height: 960 })
+        await page.goto('http://127.0.0.1:5173/' + path)
+        await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+        if (path) {
+          await expect(
+            page.getByRole('img', { name: /Körpergewicht im Zeitverlauf/ }),
+          ).toBeVisible()
+          await expect(page.getByText('Withings', { exact: false }).first()).toBeVisible()
+          const svg = page.getByRole('img').first()
+          const shown = await svg.screenshot()
+          const series = page.locator('[data-series-group="seven"]')
+          await series.evaluate((n) => (n.style.visibility = 'hidden'))
+          assert.ok(!shown.equals(await svg.screenshot()), 'imported trend is not painted')
+          await series.evaluate((n) => (n.style.visibility = ''))
+        } else
+          await expect(
+            page
+              .getByRole('article', { name: 'Gewicht im Hauptdashboard' })
+              .getByText(new RegExp(`7-Tage-Trend: ${formatNumber(analysis.endSeven.value)} kg`)),
+          ).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        await page.keyboard.press('Tab')
+        assert.ok(await page.evaluate(() => document.activeElement !== document.body))
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        await page.screenshot({
+          path: `qa-screenshots/imports/${path || 'dashboard'}-${width}-${theme}.png`,
+          fullPage: true,
+        })
+      }
+  await page.goto('http://127.0.0.1:5173/koerper')
+  await page.getByText('Messwerthistorie', { exact: true }).click()
+  assert.equal(
+    await page.getByRole('button', { name: 'Korrigieren', exact: true }).count(),
+    0,
+    'imported measurements must not offer manual edits',
+  )
+  assert.equal(await page.getByRole('button', { name: 'Löschen', exact: true }).count(), 0)
+  assert.deepEqual(errors, [])
+  assert.deepEqual(blocked, [])
+  console.log(
+    'Import browser passed: real local mock import, normal login, existing body/dashboard analyses, painted 7-day trend, protected imported history, keyboard and 12 light/dark screenshots at 390/768/1440; no provider/cloud requests.',
+  )
+} catch {
+  console.error('Local import browser failed; credential and URL details suppressed.')
+  process.exitCode = 1
+} finally {
+  await browser?.close()
+  server?.kill()
+  await mock.close()
+}

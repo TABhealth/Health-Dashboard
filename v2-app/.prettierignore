@@ -4,3 +4,7 @@ coverage
 package-lock.json
 supabase/.temp/
 supabase/.branches/
+.tmp/
+qa-screenshots/
+test-results/
+playwright-report/

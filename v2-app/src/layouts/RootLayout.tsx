@@ -205,7 +205,7 @@ export function RootLayout() {
       >
         <div className="flex items-center justify-between border-b border-line p-4">
           <h2 className="text-lg font-semibold">
-            {drawer === 'navigation' ? 'Alle Bereiche' : 'Schnelleingabe · Vorschau'}
+            {drawer === 'navigation' ? 'Alle Bereiche' : 'Schnelleingabe'}
           </h2>
           <button
             aria-label="Schließen"
@@ -219,10 +219,14 @@ export function RootLayout() {
           {drawer === 'navigation' ? (
             <Navigation onNavigate={() => setDrawer(null)} />
           ) : (
-            <p className="text-muted">
-              Die Schnelleingabe ist in Vorbereitung. Es werden noch keine Daten erfasst oder
-              gespeichert.
-            </p>
+            <NavLink
+              to="/koerper?erfassen=1"
+              onClick={() => setDrawer(null)}
+              className="flex min-h-11 items-center gap-3 rounded-lg border border-line p-3 font-semibold"
+            >
+              <Scale size={20} />
+              Körpergewicht erfassen
+            </NavLink>
           )}
         </div>
       </dialog>

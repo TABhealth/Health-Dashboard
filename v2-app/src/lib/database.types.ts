@@ -1,8 +1,188 @@
-﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
   public: {
     Tables: {
+      body_measurement_values: {
+        Row: {
+          metric_code: string
+          unit: string
+          user_id: string
+          value: number
+          value_kind: string
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          metric_code: string
+          unit: string
+          user_id: string
+          value: number
+          value_kind: string
+          version_id: string
+        }
+        Update: {
+          metric_code?: string
+          unit?: string
+          user_id?: string
+          value?: number
+          value_kind?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'body_measurement_values_metric_code_unit_fkey'
+            columns: ['metric_code', 'unit']
+            isOneToOne: false
+            referencedRelation: 'body_metric_definitions'
+            referencedColumns: ['code', 'unit']
+          },
+          {
+            foreignKeyName: 'body_measurement_values_user_id_version_id_fkey'
+            columns: ['user_id', 'version_id']
+            isOneToOne: false
+            referencedRelation: 'body_measurement_versions'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      body_measurement_versions: {
+        Row: {
+          client_request_id: string
+          created_at: string
+          device: string | null
+          external_id: string | null
+          id: string
+          imported_at: string | null
+          is_deleted: boolean
+          local_date: string
+          measured_at: string
+          measurement_id: string
+          notes: string | null
+          revision: number
+          source: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_request_id: string
+          created_at?: string
+          device?: string | null
+          external_id?: string | null
+          id?: string
+          imported_at?: string | null
+          is_deleted?: boolean
+          local_date: string
+          measured_at: string
+          measurement_id: string
+          notes?: string | null
+          revision: number
+          source: string
+          timezone: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_request_id?: string
+          created_at?: string
+          device?: string | null
+          external_id?: string | null
+          id?: string
+          imported_at?: string | null
+          is_deleted?: boolean
+          local_date?: string
+          measured_at?: string
+          measurement_id?: string
+          notes?: string | null
+          revision?: number
+          source?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      body_metric_definitions: {
+        Row: {
+          code: string
+          maximum: number
+          minimum: number
+          minimum_inclusive: boolean
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          maximum: number
+          minimum: number
+          minimum_inclusive?: boolean
+          unit: string
+        }
+        Update: {
+          code?: string
+          maximum?: number
+          minimum?: number
+          minimum_inclusive?: boolean
+          unit?: string
+        }
+        Relationships: []
+      }
+      body_setting_versions: {
+        Row: {
+          baseline_weight_kg: number | null
+          client_request_id: string
+          created_at: string
+          height_cm: number | null
+          height_valid_from: string
+          id: string
+          revision: number
+          start_date: string | null
+          target_date: string | null
+          target_weight_kg: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          baseline_weight_kg?: number | null
+          client_request_id: string
+          created_at?: string
+          height_cm?: number | null
+          height_valid_from: string
+          id?: string
+          revision: number
+          start_date?: string | null
+          target_date?: string | null
+          target_weight_kg?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          baseline_weight_kg?: number | null
+          client_request_id?: string
+          created_at?: string
+          height_cm?: number | null
+          height_valid_from?: string
+          id?: string
+          revision?: number
+          start_date?: string | null
+          target_date?: string | null
+          target_weight_kg?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'body_setting_versions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'user_settings'
+            referencedColumns: ['user_id']
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -470,6 +650,33 @@ export type Database = {
         Args: { p_end: string; p_kind: string; p_routine_ids: string[]; p_start: string }
         Returns: number
       }
+      health_os_v2_import_claim: { Args: { p_job_id: string; p_lease: string }; Returns: Json }
+      health_os_v2_import_connect_mock: {
+        Args: { p_provider_user_id: string; p_user_id: string }
+        Returns: string
+      }
+      health_os_v2_import_disconnect: { Args: { p_connection_id: string }; Returns: undefined }
+      health_os_v2_import_page: {
+        Args: {
+          p_job_id: string
+          p_lease: string
+          p_next_offset: number
+          p_offset: number
+          p_records: Json
+          p_revision: number
+          p_watermark: number
+        }
+        Returns: undefined
+      }
+      health_os_v2_import_retry: {
+        Args: { p_delay: number; p_error: string; p_job_id: string; p_lease: string }
+        Returns: undefined
+      }
+      health_os_v2_import_start: {
+        Args: { p_connection_id: string; p_request_id: string }
+        Returns: string
+      }
+      health_os_v2_import_status: { Args: Record<PropertyKey, never>; Returns: Json }
       health_os_v2_is_valid_timezone: { Args: { candidate: string }; Returns: boolean }
       health_os_v2_materialize_routine: {
         Args: {
@@ -547,6 +754,32 @@ export type Database = {
         }
       }
       health_os_v2_routine_caller_id: { Args: Record<PropertyKey, never>; Returns: string }
+      health_os_v2_save_body_measurement: {
+        Args: {
+          p_client_request_id: string
+          p_delete?: boolean
+          p_expected_revision: number
+          p_measured_at: string
+          p_measurement_id: string
+          p_notes: string
+          p_timezone: string
+          p_values: Json
+        }
+        Returns: string
+      }
+      health_os_v2_save_body_settings: {
+        Args: {
+          p_baseline_weight_kg: number
+          p_client_request_id: string
+          p_expected_revision: number
+          p_height_cm: number
+          p_height_valid_from: string
+          p_start_date: string
+          p_target_date: string
+          p_target_weight_kg: number
+        }
+        Returns: string
+      }
       health_os_v2_save_settings: {
         Args: {
           p_distance_unit: string

@@ -81,10 +81,20 @@ export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSe
 export function Skeleton({ label = 'Wird geladen' }: { label?: string }) {
   return <div role="status" aria-label={label} className="h-5 w-full rounded bg-line" />
 }
-export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
+export function ProgressBar({
+  value,
+  max,
+  label,
+  hideLabel = false,
+}: {
+  value: number
+  max: number
+  label: string
+  hideLabel?: boolean
+}) {
   return (
     <label className="block text-sm text-muted">
-      {label}
+      <span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
       <progress className="mt-2 block h-2 w-full accent-primary" value={value} max={max} />
     </label>
   )

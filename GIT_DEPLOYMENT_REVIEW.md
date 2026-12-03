@@ -1,5 +1,7 @@
 # GitHub-Zwischenstand und Vercel-Vorprüfung
 
+**Aktueller Ausführungsstand:** Der manuelle Push von `6ac3a2f` wurde bestätigt. Das erste Cloud-Testdeployment ist nach gezielter CSP-Korrektur mit Anwendungscommit `7a5e962` veröffentlicht. Automatische Git-Deployments bleiben deaktiviert; main und GitHub Pages unverändert. Tatsächliche Online-Tests und verbleibende Grenzen: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Die folgende Vorprüfung beschreibt den historischen Vorbereitungsstand.
+
 Stand: 2. Dezember 2026. Nur Vorbereitung; kein Staging, Commit, Push, Merge, Deployment oder Datenbankschreibzugriff.
 
 ## Git und Geheimnisprüfung

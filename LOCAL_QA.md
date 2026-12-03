@@ -1,5 +1,17 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+## Modul 1.3.2 – lokale Importgrundlage
+
+Aktueller Stand: **32 lokale Migrationen, 221 DB-/RLS- und 145 Frontendtests**. Ausschließlich vorwärts migriert und rollback-only mit restriktiven Defaults geprüft; **kein Reset** und keine bestehende Demo gelöscht. HTTP-Mock, Import-RPCs, Parallelität, Rollback/Checkpoints, Retry/Wiederanlauf, A/B/anonym und bestehende Analysen im tatsächlichen lokalen API-/Browserablauf bestanden. Bestehende Routine-/Auth-/Recovery-/Browserregressionen erneut bestanden. Neue Befehle: `npm.cmd run test:imports`, `npm.cmd run test:imports:browser`, `npm.cmd run demo:imports`, `npm.cmd run db:types`. Der Demo-Befehl erstellt jedes Mal ein separates synthetisches Konto, überschreibt kein bestehendes. Tabellen/Rechte, vollständiger Nachweis und sichere manuelle Anmeldung: [local-import-foundation.md](v2-app/docs/local-import-foundation.md). Keine echte API, OAuth-Verbindung, Cloud-Änderung oder Bereitstellung. Frühere Resetbeschreibungen darunter sind Anleitungen, keine Freigabe zur Wiederholung in diesem Auftrag.
+
+## Modul 1.2 – lokale Analyseabnahme
+
+178 Datenbank-/RLS-Tests und nun 103 Frontend-/Unit-Tests bestanden. Alle bisherigen Parallel-, Service-, Auth/API-, Mailpit- und Browserprüfungen erneut bestanden. Neue Befehle `npm.cmd run test:body:analytics` (540 synthetische API-Messungen, vollständige Cursor-Paginierung) und `npm.cmd run test:body:analytics:browser` (24 Screenshots, 390/768/1440 px Light/Dark, Maus-/Touch-/Tastaturinteraktion und Kontowechsel) bestanden. Formatierung, Typecheck, Lint, Build und CSP-Check bestanden, bekannte Bundle-Warnung bleibt. Keine neue Migration: lokaler Stand weiterhin 28; transaktionaler Replay ebenfalls bestanden, kein persistenter Reset. Neue Rechenregeln und manuelle Anleitung: [BODY_ANALYTICS.md](BODY_ANALYTICS.md). Modul 1.1 ist durch den Nutzer mit 24/24 manuellen Prüfungen abgenommen. Keine Cloud-Verbindung oder Bereitstellung dieses Auftrags.
+
+## Aktueller lokaler Zusatz: Modul 1.1
+
+Körperdatenfundament ausschließlich lokal ergänzt: 28 Migrationen, 178 pgTAP-/RLS-Tests und 68 Frontendtests. Neuer Body-Service-/API-Test (`npm.cmd run test:body`) und echter lokaler Browsertest (`npm.cmd run test:body:browser`) mit 25 Screenshots bestanden. Bestehende Routine-, Auth-/API-, Mailpit- und Browserregressionen ebenfalls bestanden. Die neue Migrationsfolge wurde mit `node supabase/tests/replay-permissions.mjs` vollständig unter restriktiven Defaults transaktional und zurückgerollt neu aufgebaut; in diesem Auftrag kein persistenter Reset. Das Testskript `db:test` wählt jetzt ausdrücklich nur den pgTAP-Ordner, nicht das separate Cloud-Metadaten-SQL. Details, Qualitätsabschluss und manueller Praxistest: [BODY_MODULE.md](BODY_MODULE.md). Ältere Ergebniszahlen unten gehören zu früheren Phasen. Cloud bleibt bei 25 Migrationen, keine Verbindung in diesem Auftrag.
+
 ## Berechtigungsprüfung Teil 2B.1
 
 Abschließende Ergebnisse nach dem Reset: 144 pgTAP-Tests, 45 Frontend-/Unit-Tests sowie alle Parallel-, Service-, Auth-/API-, Passwort-Wiederherstellungs- und Routine-Browserprüfungen bestanden. Formatprüfung, Typecheck, Lint und Build ebenfalls bestanden; bekannte Bundle-Warnung bleibt. Der neue Patch ändert keine Typensignaturen, RLS-Regeln oder Produktfunktionen.

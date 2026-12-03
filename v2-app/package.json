@@ -16,11 +16,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:hosting": "node hosting/check-csp.mjs",
-    "db:test": "npx --no-install supabase test db --local --network-id health-os-v2-local",
+    "db:test": "npx --no-install supabase test db supabase/tests/database --local --network-id health-os-v2-local",
     "test:integration": "node supabase/tests/auth-api.mjs",
     "test:routines": "node supabase/tests/routine-concurrency.mjs",
     "test:service": "node supabase/tests/routine-service.mjs",
-    "test:recovery": "node supabase/tests/password-recovery.mjs"
+    "test:body": "node supabase/tests/body-service.mjs",
+    "test:body:browser": "node supabase/tests/body-ui.mjs",
+    "test:body:analytics": "node supabase/tests/body-analytics-service.mjs",
+    "test:body:analytics:browser": "node supabase/tests/body-analytics-ui.mjs",
+    "test:recovery": "node supabase/tests/password-recovery.mjs",
+    "test:imports": "node supabase/tests/import-service.mjs",
+    "test:imports:browser": "node supabase/tests/import-browser.mjs",
+    "demo:imports": "node supabase/tests/import-service.mjs --demo",
+    "db:types": "node supabase/tests/generate-types.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

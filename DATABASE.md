@@ -1,5 +1,23 @@
 # Health OS 2027 – Datenbankdesign
 
+## Modul 1.3.2 – lokale Importgrundlage
+
+Vier neue vorwärtsgerichtete Migrationen `20261203000000` bis `20261203000003`, insgesamt **32 lokal**. Kein Reset oder Backfill, vorhandene Demo-Daten erhalten, kein Cloud-Zugriff. Das nicht exponierte Schema `imports_private` enthält `connections`, die ungenutzte verschlüsselte Tokenhülle `credentials`, `jobs`, `records` und `page_receipts`. Alle mit RLS, explizit ohne direkte API-Rollen-/PUBLIC-Rechte. Dedizierte `health_os_import_rpc` ohne LOGIN/INHERIT/BYPASSRLS, Tabellenbesitz oder dauerhaftes CREATE. Nur sechs Worker-RPCs für service_role und eine nach eigener `auth.uid()`/Wrapper gefilterte Status-RPC für authenticated. Keine fremden Owner- oder Provider-IDs im öffentlichen Status.
+
+Importe schreiben ausschließlich neue Withings-Versionen/Werte in die bestehenden Body-Tabellen, nie manuelle Datensätze oder Ziele. Seitenbeleg, Werte, Herkunft und Checkpoint werden atomar geschrieben; exklusiver Worker mit Generation/Lease, konservativer Abschlusscursor, Inhalts- und Anfrageidempotenz. Die vorhandenen acht bestätigten Typen werden doppelt validiert, unvollständige Gruppen zurückgestellt. Keine Annahme über echte Löschereignisse. Effektive Rechte, Rollback, Uhrabweichung, direkter Zugriff, Nutzertrennung und geschützte manuelle Quellen getestet. **221 pgTAP-Prüfungen bestanden**, Replay aller 32 Migrationen mit restriktiven Defaults zurückgerollt. Generierte öffentliche Datenbanktypen aktuell; private Secret-Tabellen bewusst nicht ins Frontend-Typmodell übernommen.
+
+Tabellen/Spalten, Constraints, sämtliche RPCs/Rechte, Korrekturmigrationen und Grenzen: [local-import-foundation.md](v2-app/docs/local-import-foundation.md). OAuth-State und nutzbare Token-/Schlüsselverwaltung sind spätere Schritte, keine fertige Funktion. Der frühere Cloud-Stand wurde nicht neu geprüft oder verändert.
+
+## Modul 1.2 – keine zusätzliche Migration
+
+Analysen verwenden ausschließlich die aktuellen Revisionen und vorhandene Zielhistorie aus Modul 1.1. Gleitende Mittelwerte, Tagesauswahl, Statistik, Zielpfad und Prognosen werden nicht redundant gespeichert. Bestehende Indizes `(user_id,id)` bzw. `(user_id,revision)` unterstützen den jetzt cursorbasierten vollständigen Abruf. Lokal bleiben 28 Migrationen, Cloud unverändert 25; kein Schema-/Rechteeingriff und keine neue Typengenerierung. Regeln und Grenzen: [BODY_ANALYTICS.md](BODY_ANALYTICS.md).
+
+## Modul 1.1 – ausschließlich lokales Körperdatenfundament
+
+Drei neue Migrationen `20261202000001` bis `20261202000003` ergänzen `body_metric_definitions`, `body_measurement_versions`, `body_measurement_values` und die private, versionierte `user_settings`-Erweiterung `body_setting_versions`. Lokal sind jetzt 28 Migrationen angewendet; die Cloud bleibt unverändert bei 25. Keine V1-Daten oder persönlichen Zielwerte übernommen. Die Planungstabelle `measurements` weiter unten ist für dieses Modul durch diese konkrete Umsetzung ersetzt.
+
+Eigene Daten sind ausschließlich lesbar und über zwei transaktionale, revisionsgeschützte RPCs änderbar. Korrektur/Löschung erzeugen neue Versionen; direkte API-Schreibrechte fehlen. RLS bleibt auch für die dedizierte RPC-Rolle ohne BYPASSRLS aktiv. BMI ist nicht gespeichert, sondern anhand der zum Messzeitpunkt gültigen Körpergröße berechnet. 34 neue und insgesamt 178 lokale pgTAP-Prüfungen bestanden; vollständiger transaktionaler Replay aller 28 Migrationen unter restriktiven Defaults bestanden. Spalten, Einheiten, Constraints, Rollen/Policies, Sicherheitsentscheidung für die Schreibfunktionen und Testgrenzen: [BODY_MODULE.md](BODY_MODULE.md). Frühere Phasenberichte darunter sind historisch.
+
 ## Cloud-Testprojekt nach Teil 2B.2
 
 Am 2. Dezember 2026 wurden alle 25 geprüften Migrationen tatsächlich und erfolgreich auf `xdldkdhzybggvtvkvedt` angewendet: `20261201000000` bis `20261201000023`, anschließend `20261202000000`. Keine neue Migration für diesen Auftrag erforderlich. Lokaler Neuaufbau einschließlich Mehrfachpausen und Rechtepatch wurde bereits in Teil 2B.1 erfolgreich geprüft; ältere offene Reset-Hinweise unten sind überholt.

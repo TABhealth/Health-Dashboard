@@ -1,5 +1,29 @@
 # Health OS 2027 – Architektur
 
+## Modul 1.3.2 – implementierte lokale Importgrundlage
+
+`features/imports` trennt normalisierte Verträge, Withings-Mapper, generischen begrenzten Worker, injizierten Store und ausdrücklich lokalen Mock-Transport. Reine Logik ohne React-Abhängigkeit, kein echter Anbieterzugang und keine neue UI. Der LocalStore benutzt ausschließlich Loopback; der Testanbieter bindet nur an `127.0.0.1`. Worker-/Testdateien sind kein Einstiegspunkt der ausgelieferten React-Anwendung, Secrets bleiben in lokalen Prozessspeichern.
+
+Private Metadaten/Leases/Checkpoints und sieben eng berechtigte RPCs bilden die serverseitige Grenze. Bestehender Body-Service und unveränderte Analysen lesen normale importierte Messwertversionen unter RLS; kein zweites Analyse-/Körpermodell. Fortschritt wird mit der Seite transaktional bestätigt, Wiederanlauf liest den gespeicherten Stand. Ausführliche konkrete Verträge, Rechte und Nachweise: [local-import-foundation.md](v2-app/docs/local-import-foundation.md). Kein OAuth, Edge-Deployment oder Cron aktiviert; die folgenden Teile des 1.3.1-Entwurfs sind weiterhin Zukunftsplanung.
+
+## Modul 1.3.1 – Withings-Architekturentwurf
+
+Nach bestätigter manueller Abnahme des Körpermoduls ist ausschließlich die Integrationsplanung erstellt: Supabase Edge Functions für OAuth und begrenzte Worker, private verschlüsselte Tokens mit getrenntem Schlüssel, dauerhafte Job-/Cursorzustände sowie Supabase Cron als Vorschlag. Der bestehende Body-Service und die Analysen bleiben die Leseschicht. Ein neuer enger serverseitiger Import-Schreibweg ist später nötig, da vorhandene RPCs bewusst nur manuell schreiben. Keine neue Implementierung oder Infrastruktur eingerichtet. Tatsächlich geprüfte Anbieterbedingungen, offene Kosten-/Callback-/Lösch-/Logging-Nachweise und Freigabegrenzen: [WITHINGS_INTEGRATION.md](WITHINGS_INTEGRATION.md). Frühere GitHub-Pages-Angaben unten gelten für V1; aktuelles V2-Hosting ist Vercel.
+
+## Modul 1.2 – lokale Analyseschicht
+
+Reine Funktionen unter `features/body/analytics` trennen Tagesauswahl/Zeiträume, Statistik, historische Ziele/Prognose und die Zusammenstellung der Reihen. `BodyAnalytics` und ein responsives, interaktives SVG-Diagramm bilden die Darstellung; keine neue Bibliothek. Der bestehende Service liest vollständige Historien nun über eigentümergebundene Cursor statt OFFSET; Filterwechsel bleiben reine Speicherberechnungen. Berechnete Kennzahlen werden nicht persistiert. Keine Schemaänderung und keine Änderung der Routine Engine. Datums-/Lücken-/Zielregeln, statistische Grenzen und Prüfnachweise: [BODY_ANALYTICS.md](BODY_ANALYTICS.md).
+
+## Modul 1.1 – lokale Körperentwicklung
+
+`features/body` trennt Messwert-/Zeit-/BMI-Logik, typisierten Supabase-Service und Formulare; `/koerper` ist eine geschützte Modulseite. Vorhandene Designbausteine, SDK, Temporal und Icons werden wiederverwendet, keine neuen Abhängigkeiten. Die stabile Dashboard-Widget-ID `weight` bindet tatsächliche Messungen ein; synthetische Vorschauwerte bleiben getrennt. Routine Engine und ihre Fortschrittsberechnung bleiben unverändert.
+
+Relationale, unveränderliche Messwertversionen und eine normalisierte, versionierte Erweiterung von `user_settings` vermeiden unstrukturierte Tagesobjekte und doppelte aktuelle Ziele. Atomare RPCs schreiben unter einer eigenen minimal berechtigten Rolle mit wirksamer RLS. Dafür wird nur die bestehende Identitätsfunktion wiederverwendet; kein Routine-Funktionskörper wird geändert. Der Service bindet laufende Requests an die verifizierte SDK-Sitzung, die UI verwirft benutzerfremde oder verspätete Ergebnisse. Ausschließlich lokal implementiert, keine Cloud-Anwendung oder Bereitstellung. Modell, Alternativen, Sicherheitsdetails und spätere Analyse-/Import-/Foto-Schnittstellen: [BODY_MODULE.md](BODY_MODULE.md).
+
+## Erster gehosteter Cloud-Test
+
+Die V2-Anwendung ist unter https://health-os-v2.vercel.app mit Commit `7a5e962` veröffentlicht. Das Theme-Startskript liegt als externe Datei unter `public/theme-init.js`, damit `script-src 'self'` ohne Inline-Ausnahme wirksam bleibt. `npm run test:hosting` prüft die gebauten Skriptquellen gegen die Hosting-CSP. Datenbank- und Auth-Architektur bleiben erhalten. Automatische Git-Deployments sind deaktiviert. Online-Abnahme und Grenzen: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Die folgenden Vorbereitungsstände sind historisch.
+
 ## Absicherung vor dem ersten Hosting-Build
 
 Cloud-Test ist zusätzlich auf die öffentliche Projektkennung `xdldkdhzybggvtvkvedt` beschränkt; auch ein anderes korrekt zusammenpassendes URL-/Kennungspaar wird abgelehnt. Die Vercel-CSP erlaubt externe API-/WebSocket-Verbindungen ausschließlich zu diesem Projekt. Lokal bleibt die bisherige Loopback-Datenbank unterstützt; eine lokale React-UI mit Cloud-Daten benötigt die ausdrückliche Loopback-Ausnahme. Die 25 Cloud-Migrationen und Cloud-Sicherheitstests sind inzwischen abgeschlossen. Der Hosting-Build ist vorbereitet, nicht bereitgestellt. Aktuelle Git-/Hosting-Prüfung: [GIT_DEPLOYMENT_REVIEW.md](GIT_DEPLOYMENT_REVIEW.md). Frühere offene Cloud-Ausführungsstände darunter sind historisch.
