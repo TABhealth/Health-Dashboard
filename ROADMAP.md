@@ -1,8 +1,8 @@
 # Health OS 2027 – Roadmap
 
-## Körpermodul: Cloud-Migration abgeschlossen, Hosting in Durchführung
+## Körpermodul: im synthetischen Cloud-Testbetrieb veröffentlicht
 
-Lokale Gesamtabnahme bestätigt; 188 Frontend-/Unit- und 285 DB-/RLS-Tests sowie sämtliche bestehenden lokalen Integrations-/Browserregressionen bestanden. V2-Cloud und Vercel-Konfiguration lesend geprüft. Alle elf freigegebenen Migrationen einschließlich privatem Fotobucket erfolgreich im V2-Testprojekt angewendet; 36 Cloud-Migrationen und effektive Sicherheitsgrenzen lesend bestätigt. Withings bleibt inaktiv, keine Edge- oder Scheduler-Bereitstellung. Gesammelte Nutzerfreigabe erteilt; Commit/Push und gezieltes Vercel-Deployment sind in Durchführung. [Konkreter Ausführungsplan und Prüfgrenzen](CLOUD_TEST_DEPLOYMENT.md)
+Am 5. Dezember 2026 nach lokaler Gesamtabnahme mit Anwendungscommit `7a41ea7` erfolgreich auf https://health-os-v2.vercel.app veröffentlicht. 188 Frontend-/Unit- und 285 DB-/RLS-Tests sowie sämtliche lokalen Integrations-/Browserregressionen bestanden. Alle elf freigegebenen Migrationen einschließlich privatem Fotobucket im V2-Testprojekt angewendet; 36 Cloud-Migrationen und effektive Sicherheitsgrenzen bestätigt. Echte Cloud-API-/React-/Storage-Abnahme mit zwei neuen synthetischen Konten bestanden, eigene Testkonten und Daten anschließend vollständig entfernt und Bereinigung lesend geprüft. Withings bleibt inaktiv; keine Edge- oder Scheduler-Bereitstellung. V1 und main unverändert. Keine produktive Freigabe; Cloud-E-Mail-Zustellung, Backups/Restore und produktive Sicherheitsabnahme bleiben offen. [Deployment und Nachweise](CLOUD_TEST_DEPLOYMENT.md)
 
 ## Körpermaße und Fortschrittsfotos lokal abgenommen
 

@@ -1,5 +1,7 @@
 # Health OS 2027 – Datenbankdesign
 
+**Cloud-Teststand vom 5. Dezember 2026:** Nach ausdrücklicher Freigabe alle elf ausstehenden Migrationen ausschließlich im V2-Projekt `xdldkdhzybggvtvkvedt` angewendet; lokal und Cloud jetzt 36 Migrationen. Privater JPEG-Fotobucket, Eigentümer-Policies, RLS und effektive ACLs lesend sowie mit normalen A/B-/anonymen API-Sitzungen geprüft. Zwei neue synthetische Cloud-Testkonten und deren Testdaten wurden anschließend entfernt. Withings-Strukturen bleiben leer/inaktiv, keine Edge Functions und kein Scheduler. Ältere Angaben zu 25 Cloud-Migrationen und ausschließlich lokalen Modulen sind historische Zwischenstände. [Ausführung und Prüfgrenzen](CLOUD_TEST_DEPLOYMENT.md)
+
 **Module 1.4 und 1.5:** Migration `20261205000001_body_tape_and_photos.sql` ergänzt private Messpunkte, revisionsgeschützte Umfangswerte, eine Routinezuordnung pro Konto und den privaten Bucket `body-progress-photos`. Die Fotodatei ist der einzige persistente Fotodatensatz. Die Regeln gelten pro Eigentümer und validiertem Monat/Perspektivenpfad. Speicher- und Löschgrenzen stehen in [body-tape-photos.md](v2-app/docs/body-tape-photos.md).
 
 ## Modul 1.3.3a – unverändertes Schema, Demo-Isolation geplant
@@ -9,8 +11,6 @@ Weiterhin 34 lokale Migrationen; in diesem Vorbereitungsauftrag keine Schema-/Re
 ## Modul 1.3.3 – private lokale Mock-OAuth-Grundlage
 
 Zwei neue lokale Migrationen (`20261203000004_mock_oauth.sql`, `20261203000005_oauth_execute_boundary.sql`) ergänzen OAuth-Vorgänge, Laufzeitzustand und den verschlüsselten Tokenkontext. Lokal jetzt 34 Migrationen; keine Cloud-Anwendung, kein Reset und kein Backfill. Explizite service-only RPC, eigene NOLOGIN-/NOBYPASSRLS-Rolle, RLS auf sämtlichen neuen Metadaten; normale Nutzer erhalten weder Token- noch direkte Metadatenrechte. 29 zusätzliche und insgesamt 250 lokale DB-Tests bestanden. Der zweite Patch korrigiert einen durch effektive ACL-Tests entdeckten Besitzer-/Rechtefehler. Nach ausdrücklicher Nutzerfreigabe wurde die Reihenfolge in der neuen unveröffentlichten Migration korrigiert; vollständiger rollback-only Replay aller 34 Migrationen unter restriktiven Defaults bestanden. Tabellen-/Spaltenverträge, ACLs und Einschränkungen: [local-oauth.md](v2-app/docs/local-oauth.md).
-
-
 
 ## Modul 1.3.2 – lokale Importgrundlage
 
@@ -58,28 +58,28 @@ PostgreSQL in Supabase ist die Quelle der Wahrheit. Alle fachlichen Tabellen lie
 
 ## Kernschema
 
-| Tabelle | Zweck | Wichtige Constraints |
-|---|---|---|
-| `profiles` | Sprache, Zeitzone, UI-Voreinstellungen | `id = auth.users.id`; `timezone` IANA-String |
-| `user_settings` | private Ziele und Modulkonfiguration | unique (`user_id`, `key`); JSONB nur für versionierte Einstellungswerte |
-| `daily_logs` | Tageskontext, Schlaf, Stress, Befinden | unique (`user_id`, `local_date`, `timezone`); Wertebereiche 1–10 wenn gesetzt |
-| `measurements` | Gewicht, Umfang, sonstige Messwerte | `metric_code`, `value numeric`, `unit`; `measured_at`; `value > 0` je Metrikregel |
-| `food_entries` | Mahlzeiten/Lebensmittel | `occurred_at`, `local_date`, `meal_type`; Mengen `> 0` |
-| `food_nutrients` | Nährwerte je Food Entry | unique (`food_entry_id`, `nutrient_code`); `amount >= 0` |
-| `hydration_entries` | Getränkevolumen | `volume_ml > 0` |
-| `workouts` | Trainingseinheit | `started_at <= ended_at` wenn beide gesetzt; `session_type` |
-| `workout_sets` | Übung, Sätze, Wiederholungen, Last | `reps >= 0`, `weight_kg >= 0`, Satznummer positiv |
-| `activity_entries` | Ausdauer, Schritte, Mobilität, Koordination | Dauer/Distanz/Schritte nie negativ |
-| `habit_definitions` | private Gewohnheitsvorlage | unique (`user_id`, `code`); aktiv/inaktiv |
-| `habit_entries` | Erledigung/Skala je Tag | unique (`habit_id`, `local_date`); Status-Enum |
-| `focus_sessions` | Lernen, Gedächtnis, Fokus | `duration_minutes > 0` |
-| `journal_entries` | private Freitext-Notizen | Inhalt begrenzt; niemals in Logs ausgeben |
-| `supplement_logs` | private Erledigungsprotokolle | kein Dosierungsrat; unique pro Plan/Tag falls geplant |
-| `prevention_items` | private Erinnerungen | optionale Fälligkeit, kein Diagnosestatus |
-| `experiments` | Hypothese und Zeitraum | `start_date <= end_date`; Status-Enum |
-| `experiment_observations` | Messung/Notiz zum Experiment | gehört zum Experiment desselben Nutzers |
-| `data_provenance` | Herkunft für importierte/abgeleitete Daten | Quelle, externe ID, Importzeit, Hash |
-| `import_runs` | nachvollziehbare Importläufe | Status, Zähler, keine Rohdatei im Log |
+| Tabelle                   | Zweck                                       | Wichtige Constraints                                                              |
+| ------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `profiles`                | Sprache, Zeitzone, UI-Voreinstellungen      | `id = auth.users.id`; `timezone` IANA-String                                      |
+| `user_settings`           | private Ziele und Modulkonfiguration        | unique (`user_id`, `key`); JSONB nur für versionierte Einstellungswerte           |
+| `daily_logs`              | Tageskontext, Schlaf, Stress, Befinden      | unique (`user_id`, `local_date`, `timezone`); Wertebereiche 1–10 wenn gesetzt     |
+| `measurements`            | Gewicht, Umfang, sonstige Messwerte         | `metric_code`, `value numeric`, `unit`; `measured_at`; `value > 0` je Metrikregel |
+| `food_entries`            | Mahlzeiten/Lebensmittel                     | `occurred_at`, `local_date`, `meal_type`; Mengen `> 0`                            |
+| `food_nutrients`          | Nährwerte je Food Entry                     | unique (`food_entry_id`, `nutrient_code`); `amount >= 0`                          |
+| `hydration_entries`       | Getränkevolumen                             | `volume_ml > 0`                                                                   |
+| `workouts`                | Trainingseinheit                            | `started_at <= ended_at` wenn beide gesetzt; `session_type`                       |
+| `workout_sets`            | Übung, Sätze, Wiederholungen, Last          | `reps >= 0`, `weight_kg >= 0`, Satznummer positiv                                 |
+| `activity_entries`        | Ausdauer, Schritte, Mobilität, Koordination | Dauer/Distanz/Schritte nie negativ                                                |
+| `habit_definitions`       | private Gewohnheitsvorlage                  | unique (`user_id`, `code`); aktiv/inaktiv                                         |
+| `habit_entries`           | Erledigung/Skala je Tag                     | unique (`habit_id`, `local_date`); Status-Enum                                    |
+| `focus_sessions`          | Lernen, Gedächtnis, Fokus                   | `duration_minutes > 0`                                                            |
+| `journal_entries`         | private Freitext-Notizen                    | Inhalt begrenzt; niemals in Logs ausgeben                                         |
+| `supplement_logs`         | private Erledigungsprotokolle               | kein Dosierungsrat; unique pro Plan/Tag falls geplant                             |
+| `prevention_items`        | private Erinnerungen                        | optionale Fälligkeit, kein Diagnosestatus                                         |
+| `experiments`             | Hypothese und Zeitraum                      | `start_date <= end_date`; Status-Enum                                             |
+| `experiment_observations` | Messung/Notiz zum Experiment                | gehört zum Experiment desselben Nutzers                                           |
+| `data_provenance`         | Herkunft für importierte/abgeleitete Daten  | Quelle, externe ID, Importzeit, Hash                                              |
+| `import_runs`             | nachvollziehbare Importläufe                | Status, Zähler, keine Rohdatei im Log                                             |
 
 ## Referenz- und Erweiterungstabellen
 
@@ -97,14 +97,14 @@ Jeder importierte oder abgeleitete Datensatz verknüpft `provenance_id`. `data_p
 
 Die neuen Tabellen tragen den Präfix `routine_`, um V1-Tabellen nicht zu berühren:
 
-| Tabelle | Aufgabe |
-|---|---|
-| `routine_definitions` | Stabile, private Routine-ID; Aktivierung und Archivierungszeit. |
-| `routine_versions` | Unveränderliche Version mit Titel, Beschreibung, Kategorie, Dauer, Tagesabschnitt, Uhrzeit, Priorität, Gültigkeitsbeginn/-ende und Wiederholungsregel. |
-| `routine_instances` | Bei Bedarf materialisierte Instanz mit ursprünglichem lokalem Tag, IANA-Zeitzone, Wochenbeginn und Bezug auf die konkrete Version. |
-| `routine_tasks` | Einmalige Aufgabe mit lokalem Tag und Zeitzone. |
-| `routine_status_events` | Anhängbare Statusereignisse für genau eine Instanz oder Aufgabe, optionales Verschiebedatum und eindeutige Client-Anfrage-ID. |
-| `routine_exceptions` | Private Zeiträume für Ruhetag, Krankheit, Urlaub, Pause oder eigenen Grund. |
+| Tabelle                 | Aufgabe                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `routine_definitions`   | Stabile, private Routine-ID; Aktivierung und Archivierungszeit.                                                                                        |
+| `routine_versions`      | Unveränderliche Version mit Titel, Beschreibung, Kategorie, Dauer, Tagesabschnitt, Uhrzeit, Priorität, Gültigkeitsbeginn/-ende und Wiederholungsregel. |
+| `routine_instances`     | Bei Bedarf materialisierte Instanz mit ursprünglichem lokalem Tag, IANA-Zeitzone, Wochenbeginn und Bezug auf die konkrete Version.                     |
+| `routine_tasks`         | Einmalige Aufgabe mit lokalem Tag und Zeitzone.                                                                                                        |
+| `routine_status_events` | Anhängbare Statusereignisse für genau eine Instanz oder Aufgabe, optionales Verschiebedatum und eindeutige Client-Anfrage-ID.                          |
+| `routine_exceptions`    | Private Zeiträume für Ruhetag, Krankheit, Urlaub, Pause oder eigenen Grund.                                                                            |
 
 Regeltypen sind täglich, Wochentage (0 = Sonntag), Tages- und Wochenintervalle, monatlich
 (Tag 1–31) sowie ein flexibles Wochenziel (1–7). Die Kombinationen der Regelparameter sind per
@@ -163,16 +163,16 @@ nicht eine noch nicht existierende Wiederholungs- oder Zeitzonenumrechnung.
 Die erste V2-Migration liegt in `v2-app/supabase/migrations/20261201000000_create_profiles_and_user_settings.sql`.
 Sie verändert weder `daily_logs`, `dashboard_states` noch `food_vault` aus V1.
 
-| Tabelle | Spalte | Typ | Zweck und Schutz |
-|---|---|---|---|
-| `profiles` | `id` | `uuid` | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau ein Profil je Konto |
-| `profiles` | `locale` | `text` | Sprach-/Gebietscode, Standard `de`, Format-Constraint |
-| `profiles` | `timezone` | `text` | IANA-Zeitzone, Standard `UTC`, gegen PostgreSQL-Zeitzonenliste validiert |
-| `profiles` | `created_at`, `updated_at` | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert |
-| `user_settings` | `user_id` | `uuid` | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau eine Einstellung je Konto |
-| `user_settings` | `weight_unit`, `distance_unit`, `volume_unit`, `energy_unit` | `text` | Private Anzeigeeinheiten mit engen erlaubten Werten und neutralen metrischen Defaults |
-| `user_settings` | `week_starts_on` | `smallint` | Wochenbeginn 0–6, Standard Montag (`1`) |
-| `user_settings` | `created_at`, `updated_at` | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert |
+| Tabelle         | Spalte                                                       | Typ           | Zweck und Schutz                                                                      |
+| --------------- | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------- |
+| `profiles`      | `id`                                                         | `uuid`        | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau ein Profil je Konto       |
+| `profiles`      | `locale`                                                     | `text`        | Sprach-/Gebietscode, Standard `de`, Format-Constraint                                 |
+| `profiles`      | `timezone`                                                   | `text`        | IANA-Zeitzone, Standard `UTC`, gegen PostgreSQL-Zeitzonenliste validiert              |
+| `profiles`      | `created_at`, `updated_at`                                   | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert                           |
+| `user_settings` | `user_id`                                                    | `uuid`        | Primärschlüssel und Foreign Key auf `auth.users(id)`; genau eine Einstellung je Konto |
+| `user_settings` | `weight_unit`, `distance_unit`, `volume_unit`, `energy_unit` | `text`        | Private Anzeigeeinheiten mit engen erlaubten Werten und neutralen metrischen Defaults |
+| `user_settings` | `week_starts_on`                                             | `smallint`    | Wochenbeginn 0–6, Standard Montag (`1`)                                               |
+| `user_settings` | `created_at`, `updated_at`                                   | `timestamptz` | UTC-Zeitstempel; `updated_at` wird per Trigger aktualisiert                           |
 
 Es gibt bewusst kein JSONB-Feld und keine Gesundheitsziele in dieser Phase. Neue Auth-Konten erhalten
 per Trigger beide Datensätze mit den genannten Defaults. Beim späteren Anwenden der Migration

@@ -1,5 +1,7 @@
 # Körpermaße und Fortschrittsfotos lokal abnehmen
 
+**Cloud-Test vom 5. Dezember 2026:** Nach vollständiger lokaler Nutzerabnahme mit Commit `7a41ea7` auf https://health-os-v2.vercel.app veröffentlicht. Echte Cloud-API-/React-/Storage-Prüfung mit zwei neuen synthetischen Konten bestanden, einschließlich Nutzertrennung, atomarer Speicherung, privater Fotos und Dateilöschung. Eigene neue Testkonten und Daten danach entfernt, bestehende Konten erhalten. Details und weiterhin offene Produktivfreigabe: [Cloud-Bericht](../../CLOUD_TEST_DEPLOYMENT.md).
+
 Im Körpermodul stehen Gewicht und Analyse, Körpermaße und Fortschrittsfotos über drei Ansichten zur Verfügung. Die Migration `20261205000001_body_tape_and_photos.sql` wurde lokal vorwärts angewendet. Die Datenbanktypen stammen aus dem lokalen Schema.
 
 Körpermaße werden in Zentimetern mit bis zu einer Nachkommastelle gespeichert. Brust, Taille, Bauch, Hüfte und Schulterumfang sind einzelne Messpunkte. Oberarme, Unterarme, Oberschenkel und Waden sind jeweils nach links und rechts getrennt. Eigene Messpunkte erhalten stabile IDs und können umbenannt werden. Der älteste angezeigte Messwert eines Messpunkts ist der Ausgangswert. Die Liste zeigt Messdatum und bearbeitete Werte. Bei einer gleichzeitigen Korrektur schützt die Revision vor dem Überschreiben des neueren Stands.
