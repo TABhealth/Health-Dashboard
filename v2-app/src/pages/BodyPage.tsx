@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 import { useProfileTimezone } from '../features/auth/useProfileTimezone'
 import { BodyError, createBodyService } from '../features/body/service'
@@ -14,14 +14,50 @@ import { BodySettingsForm, MeasurementForm } from '../features/body/BodyForms'
 import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from '../components/ui'
 import { BodyAnalytics } from '../features/body/analytics/BodyAnalytics'
 import { BodyInfo } from '../features/body/BodyInfo'
+import { TapeSection } from '../features/body/TapeSection'
+import { PhotosSection } from '../features/body/PhotosSection'
 
 export function BodyPage() {
   const { session } = useAuth()
-  return session ? <BodyContent key={session.user.id} /> : null
-}
-function BodyContent() {
-  const { client, session } = useAuth()
   const timezone = useProfileTimezone()
+  const [search] = useSearchParams()
+  const owner = session?.user.id
+  if (!owner) return null
+  const selected = search.get('erfassen') === '1' ? '' : search.get('ansicht')
+  const view = selected === 'masse' || selected === 'fotos' ? selected : ''
+  return (
+    <div key={owner} className="min-w-0 space-y-5">
+      <PageHeader title="Körperentwicklung" />
+      <nav aria-label="Körpermodul" className="flex flex-wrap gap-x-4 border-b border-line">
+        {(
+          [
+            ['', 'Gewicht & Analyse'],
+            ['masse', 'Körpermaße'],
+            ['fotos', 'Fortschrittsfotos'],
+          ] as const
+        ).map(([id, label]) => (
+          <Link
+            key={id}
+            to={id ? `?ansicht=${id}` : '?'}
+            aria-current={view === id ? 'page' : undefined}
+            className="inline-flex min-h-11 items-center border-b-2 border-transparent aria-[current=page]:border-primary aria-[current=page]:font-semibold"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {view === 'masse' ? (
+        <TapeSection owner={owner} timezone={timezone} />
+      ) : view === 'fotos' ? (
+        <PhotosSection owner={owner} timezone={timezone} />
+      ) : (
+        <BodyContent timezone={timezone} />
+      )}
+    </div>
+  )
+}
+function BodyContent({ timezone }: { timezone?: string }) {
+  const { client, session } = useAuth()
   const userId = session?.user.id
   const service = useMemo(() => createBodyService(client, userId), [client, userId])
   const [search, setSearch] = useSearchParams()
@@ -114,7 +150,6 @@ function BodyContent() {
   const settings = snapshot?.settings[0]
   return (
     <div className="min-w-0 space-y-5 break-words">
-      <PageHeader title="Körperentwicklung" />
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={!snapshot || busy || !timezone}

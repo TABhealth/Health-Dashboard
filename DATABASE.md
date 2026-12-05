@@ -1,5 +1,17 @@
 # Health OS 2027 – Datenbankdesign
 
+**Module 1.4 und 1.5:** Migration `20261205000001_body_tape_and_photos.sql` ergänzt private Messpunkte, revisionsgeschützte Umfangswerte, eine Routinezuordnung pro Konto und den privaten Bucket `body-progress-photos`. Die Fotodatei ist der einzige persistente Fotodatensatz. Die Regeln gelten pro Eigentümer und validiertem Monat/Perspektivenpfad. Speicher- und Löschgrenzen stehen in [body-tape-photos.md](v2-app/docs/body-tape-photos.md).
+
+## Modul 1.3.3a – unverändertes Schema, Demo-Isolation geplant
+
+Weiterhin 34 lokale Migrationen; in diesem Vorbereitungsauftrag keine Schema-/Rechteänderung und keine Cloud-Abfrage. Bestehende Connections/OAuth/Worker sind fest auf Mock begrenzt. Ein späterer offizieller Demo-Test benötigt eine neue vorwärtsgerichtete Isolationsmigration für `withings-demo`, Umgebung/App-Bindung der OAuth-Vorgänge, getrennte Tokenkontexte und umgebungsgebundene externe Messwertidentitäten; keine Umwidmung vorhandener Daten. Dokumentierter Cloud-Stand 25 ist vor einer Freigabe erneut zu prüfen. Konkrete Migrationslücke und Sicherheitsanforderungen: [withings-official-demo.md](v2-app/docs/withings-official-demo.md).
+
+## Modul 1.3.3 – private lokale Mock-OAuth-Grundlage
+
+Zwei neue lokale Migrationen (`20261203000004_mock_oauth.sql`, `20261203000005_oauth_execute_boundary.sql`) ergänzen OAuth-Vorgänge, Laufzeitzustand und den verschlüsselten Tokenkontext. Lokal jetzt 34 Migrationen; keine Cloud-Anwendung, kein Reset und kein Backfill. Explizite service-only RPC, eigene NOLOGIN-/NOBYPASSRLS-Rolle, RLS auf sämtlichen neuen Metadaten; normale Nutzer erhalten weder Token- noch direkte Metadatenrechte. 29 zusätzliche und insgesamt 250 lokale DB-Tests bestanden. Der zweite Patch korrigiert einen durch effektive ACL-Tests entdeckten Besitzer-/Rechtefehler. Nach ausdrücklicher Nutzerfreigabe wurde die Reihenfolge in der neuen unveröffentlichten Migration korrigiert; vollständiger rollback-only Replay aller 34 Migrationen unter restriktiven Defaults bestanden. Tabellen-/Spaltenverträge, ACLs und Einschränkungen: [local-oauth.md](v2-app/docs/local-oauth.md).
+
+
+
 ## Modul 1.3.2 – lokale Importgrundlage
 
 Vier neue vorwärtsgerichtete Migrationen `20261203000000` bis `20261203000003`, insgesamt **32 lokal**. Kein Reset oder Backfill, vorhandene Demo-Daten erhalten, kein Cloud-Zugriff. Das nicht exponierte Schema `imports_private` enthält `connections`, die ungenutzte verschlüsselte Tokenhülle `credentials`, `jobs`, `records` und `page_receipts`. Alle mit RLS, explizit ohne direkte API-Rollen-/PUBLIC-Rechte. Dedizierte `health_os_import_rpc` ohne LOGIN/INHERIT/BYPASSRLS, Tabellenbesitz oder dauerhaftes CREATE. Nur sechs Worker-RPCs für service_role und eine nach eigener `auth.uid()`/Wrapper gefilterte Status-RPC für authenticated. Keine fremden Owner- oder Provider-IDs im öffentlichen Status.

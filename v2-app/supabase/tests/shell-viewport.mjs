@@ -21,22 +21,24 @@ const signup = await fetch(api + '/auth/v1/signup', {
   body: JSON.stringify({ email, password }),
 })
 assert.ok(signup.ok, 'Testkonto konnte nicht erstellt werden')
-const server = spawn(
-  process.execPath,
-  [
-    'node_modules/vite/bin/vite.js',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '5173',
-    '--strictPort',
-    '--bypass-lock',
-  ],
-  {
-    env: { ...process.env, VITE_SUPABASE_URL: api, VITE_SUPABASE_PUBLISHABLE_KEY: key },
-    stdio: 'ignore',
-  },
-)
+const server = process.argv.includes('--reuse-local-vite')
+  ? undefined
+  : spawn(
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        '5173',
+        '--strictPort',
+        '--bypass-lock',
+      ],
+      {
+        env: { ...process.env, VITE_SUPABASE_URL: api, VITE_SUPABASE_PUBLISHABLE_KEY: key },
+        stdio: 'ignore',
+      },
+    )
 let browser
 try {
   let ready = false
@@ -49,7 +51,7 @@ try {
     }
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  assert.ok(ready && server.exitCode === null, 'Lokaler Testserver nicht verfügbar')
+  assert.ok(ready && (server?.exitCode ?? null) === null, 'Lokaler Testserver nicht verfügbar')
   browser = await chromium.launch({
     executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
@@ -207,5 +209,5 @@ try {
   process.exitCode = 1
 } finally {
   await browser?.close()
-  server.kill()
+  server?.kill()
 }

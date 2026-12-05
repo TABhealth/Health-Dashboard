@@ -5,11 +5,15 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 32)
+assert.equal(files.length, 36)
 const sql = `begin;
 grant health_os_routine_rpc to postgres;
 grant health_os_body_rpc to postgres;
 grant health_os_import_rpc to postgres;
+grant health_os_oauth_rpc to postgres;
+drop policy body_photo_read on storage.objects;
+drop policy body_photo_upload on storage.objects;
+drop policy body_photo_delete on storage.objects;
 drop schema imports_private cascade;
 drop schema public cascade;
 drop owned by health_os_routine_rpc;
@@ -18,17 +22,29 @@ drop owned by health_os_body_rpc;
 drop role health_os_body_rpc;
 drop owned by health_os_import_rpc;
 drop role health_os_import_rpc;
+drop owned by health_os_oauth_rpc;
+drop role health_os_oauth_rpc;
 create schema public authorization postgres;
 grant usage on schema public to anon,authenticated,service_role;
 alter default privileges for role postgres revoke all on tables from public,anon,authenticated,service_role;
 alter default privileges for role postgres in schema public revoke all on tables from public,anon,authenticated,service_role;
 alter default privileges for role postgres revoke execute on functions from public,anon,authenticated,service_role;
 alter default privileges for role postgres in schema public revoke execute on functions from public,anon,authenticated,service_role;
-${files.map((f) => readFileSync('supabase/migrations/' + f, 'utf8')).join('\n')}
+${files
+  .map((f) =>
+    readFileSync('supabase/migrations/' + f, 'utf8').replaceAll(
+      'body-progress-photos',
+      'body-progress-photos-replay',
+    ),
+  )
+  .join('\n')}
 do $$ begin
 if not has_function_privilege('authenticated','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
  or has_table_privilege('authenticated','public.profiles','TRUNCATE')
- or has_function_privilege('anon','public.health_os_v2_is_valid_timezone(text)','EXECUTE') then
+ or has_function_privilege('anon','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
+ or has_function_privilege('anon','public.health_os_v2_oauth(text,uuid,uuid,jsonb)','EXECUTE')
+ or has_function_privilege('authenticated','public.health_os_v2_oauth(text,uuid,uuid,jsonb)','EXECUTE')
+ or not has_function_privilege('service_role','public.health_os_v2_oauth(text,uuid,uuid,jsonb)','EXECUTE') then
  raise exception 'Restricted-default replay failed'; end if;
 end $$;
 rollback;`
@@ -51,7 +67,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '32 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '36 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

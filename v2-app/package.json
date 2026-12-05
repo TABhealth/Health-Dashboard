@@ -27,6 +27,9 @@
     "test:recovery": "node supabase/tests/password-recovery.mjs",
     "test:imports": "node supabase/tests/import-service.mjs",
     "test:imports:browser": "node supabase/tests/import-browser.mjs",
+    "test:oauth": "node supabase/tests/oauth-local.mjs",
+    "test:body:tape-photos": "node supabase/tests/body-tape-photos.mjs",
+    "dev:oauth": "node supabase/tests/oauth-dev.mjs",
     "demo:imports": "node supabase/tests/import-service.mjs --demo",
     "db:types": "node supabase/tests/generate-types.mjs"
   },

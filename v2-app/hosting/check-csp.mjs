@@ -8,6 +8,21 @@ const policy = config.headers
   .find((h) => h.key.toLowerCase() === 'content-security-policy').value
 const scriptPolicy = policy.split(';').find((part) => part.trim().startsWith('script-src '))
 assert.ok(scriptPolicy?.includes("'self'"))
+assert.equal(
+  policy
+    .split(';')
+    .find((part) => part.trim().startsWith('form-action '))
+    ?.trim(),
+  "form-action 'self'",
+  'External OAuth form submission must remain disabled while Withings is deferred',
+)
+assert.ok(
+  policy
+    .split(';')
+    .find((part) => part.trim().startsWith('img-src '))
+    ?.includes('blob:'),
+)
+assert.ok(!policy.includes('fbloupbbyyfecgxognrt'), 'V1 must not be a permitted destination')
 const html = readFileSync('dist/index.html', 'utf8')
 for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
   const src = match[1].match(/\bsrc="([^"]+)"/)

@@ -23,22 +23,24 @@ assert.ok(
     })
   ).ok,
 )
-const server = spawn(
-  process.execPath,
-  [
-    'node_modules/vite/bin/vite.js',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '5173',
-    '--strictPort',
-    '--bypass-lock',
-  ],
-  {
-    env: { ...process.env, VITE_SUPABASE_URL: api, VITE_SUPABASE_PUBLISHABLE_KEY: key },
-    stdio: 'ignore',
-  },
-)
+const server = process.argv.includes('--reuse-local-vite')
+  ? undefined
+  : spawn(
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        '5173',
+        '--strictPort',
+        '--bypass-lock',
+      ],
+      {
+        env: { ...process.env, VITE_SUPABASE_URL: api, VITE_SUPABASE_PUBLISHABLE_KEY: key },
+        stdio: 'ignore',
+      },
+    )
 let browser
 try {
   for (let i = 0; i < 50; i++) {
@@ -47,7 +49,7 @@ try {
     } catch {}
     await new Promise((r) => setTimeout(r, 200))
   }
-  assert.equal(server.exitCode, null)
+  assert.equal(server?.exitCode ?? null, null)
   browser = await chromium.launch({
     executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
@@ -222,5 +224,5 @@ try {
   )
 } finally {
   await browser?.close()
-  server.kill()
+  server?.kill()
 }

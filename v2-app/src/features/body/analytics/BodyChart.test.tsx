@@ -89,3 +89,37 @@ it('erklärt nicht verfügbare Reihen und deaktiviert deren Schalter', () => {
   expect(screen.getByRole('checkbox', { name: '30-Tage-Trend' })).toBeDisabled()
   expect(screen.getByText(/Mindestens 15 Messtage erforderlich/)).toBeInTheDocument()
 })
+
+it('verbindet Umfangsmessungen chronologisch auch über messfreie Tage und behält Punkte', () => {
+  const points = [
+    { day: '2026-02-01', x: dayNumber('2026-02-01'), value: 83, source: 'manual' },
+    { day: '2026-01-01', x: dayNumber('2026-01-01'), value: 81, source: 'manual' },
+  ]
+  const { container } = render(
+    <BodyChart {...props} unit="cm" series={[{ ...series[0], connectPoints: true, points }]} />,
+  )
+  const path = container.querySelector('path[data-series]')!
+  expect(path.getAttribute('d')?.match(/M/g)).toHaveLength(1)
+  expect(path.getAttribute('d')?.match(/L/g)).toHaveLength(1)
+  expect(path).toHaveAttribute('fill', 'none')
+  expect(path.getAttribute('stroke-width')).not.toBe('0')
+  expect(container.querySelectorAll('[data-series-group] circle')).toHaveLength(2)
+})
+it('zeigt Datum und cm bei Maus und Klick und schließt beim Verlassen oder außerhalb', () => {
+  render(
+    <>
+      <button>Außerhalb</button>
+      <BodyChart {...props} unit="cm" />
+    </>,
+  )
+  const chart = screen.getByRole('img')
+  const tooltip = () => screen.queryByText(/Einzelmessungen · 01.01.2026 · 80 cm/)
+  fireEvent.pointerMove(chart, { clientX: 55, clientY: 100 })
+  expect(tooltip()).toBeVisible()
+  fireEvent.pointerLeave(chart)
+  expect(tooltip()).not.toBeInTheDocument()
+  fireEvent.pointerDown(chart, { clientX: 55, clientY: 100 })
+  expect(tooltip()).toBeVisible()
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Außerhalb' }))
+  expect(tooltip()).not.toBeInTheDocument()
+})

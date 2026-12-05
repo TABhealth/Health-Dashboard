@@ -2,6 +2,10 @@
 
 Diese Datei bündelt wiederkehrende Anforderungen. Modulaufträge ergänzen den konkreten Umfang; sie müssen diese Grundregeln nicht wiederholen. Datenschutz, Sicherheit und Korrektheit gehen Funktionsumfang und Optik vor.
 
+## Entwicklungsmodus und Ziel
+
+Seit 5. Dezember 2026 gilt der beschleunigte Entwicklungsmodus mit dem Ziel einer zuverlässigen Fertigstellung bis 01.01.2027. Zusammenhängende, freigegebene Module in sinnvollen größeren Schritten eigenständig umsetzen und abschließen; keine künstlichen Teilphasen oder wiederholten Bestätigungen für bereits freigegebene lokale Arbeit. Umfangs-, Sicherheits- und Umgebungsgrenzen bleiben verbindlich. Ein Termin rechtfertigt weder ausgelassene Sicherheitsnachweise noch eine stillschweigende Reduktion des Funktionsumfangs.
+
 ## Priorität und maßgebliche Referenzen
 
 Übergeordnete System-/Entwicklervorgaben und ausdrückliche aktuelle Nutzeranweisungen gehen Repository-Dokumenten vor. Danach gilt diese zentrale Arbeitsrichtlinie; Fachverträge stehen in den verlinkten Dokumenten. Frühere Freigaben gelten in ihrem konkreten Umfang weiter, erweitern sich aber nicht automatisch auf neue Phasen oder Umgebungen. Aktuelle Implementierungs-/Abnahmestände gehen älteren Planungsabschnitten vor; historische Stände entsprechend kennzeichnen. Widersprüche anhand Nutzerentscheidung, tatsächlichem Schema, Code und Tests auflösen, niemals Sicherheitsregeln still lockern. Entwurf, Implementierung, bestandener Test und produktive Freigabe sind unterschiedliche Zustände.
@@ -42,7 +46,7 @@ Arbeite an V2 ausschließlich auf `health-os-v2`; V1 und der Standardbranch dür
 ## Implementierungsregeln
 
 - React, TypeScript und Vite; `strict` TypeScript beibehalten. Technische Namen Englisch, UI-Text Deutsch.
-- Kleine, thematisch geschlossene Änderungen. Keine großflächigen Umformatierungen oder Abhängigkeitswechsel ohne Bedarf.
+- Zusammenhängende Moduländerungen geschlossen umsetzen; intern überschaubare, prüfbare Änderungen beibehalten. Keine unnötige Unterteilung in einzeln freizugebende Kleinstaufträge, großflächigen Umformatierungen oder Abhängigkeitswechsel ohne Bedarf.
 - Eingaben clientseitig validieren und Datenbank-Constraints als maßgebliche zweite Schutzschicht verwenden.
 - Zeitpunkte als UTC (`timestamptz`), lokale Tage mit `local_date` plus IANA-Zeitzone speichern.
 - Jede neue Datenquelle erhält Herkunft, Importzeit und eine Dedupe-Strategie. Fehlende Daten nie in null/0 umdeuten.
@@ -67,10 +71,12 @@ Arbeite an V2 ausschließlich auf `health-os-v2`; V1 und der Standardbranch dür
 
 ## Tests und Qualitätscheck
 
-Vor Abschluss einer Änderung: relevante Unit-/Komponententests, Typecheck, Build und bei Auth/DB die passenden RLS-/Integrationstests ausführen. Nicht bestandene oder nicht ausführbare Tests klar benennen, nicht verschweigen. Zusätzlich manuell prüfen: Mobilansicht, Tastaturbedienung, Lade-/Fehlerzustand, Zeitzone/DST bei Datumslogik und keine sensiblen Daten in Browser-Konsole.
+Während der Umsetzung gezielt die betroffenen Funktionen und Abhängigkeiten prüfen. Nicht nach jeder kleinen Änderung die vollständige Regression wiederholen; nach bestandenen Prüfungen nur bei neuen Änderungen, Fehlern oder offenen Risiken erneut testen. Beim Abschluss implementierter Module vor der Abnahme und vor Cloud-Bereitstellungen die vollständige bestehende Regressionssuite einschließlich neuer relevanter Tests ausführen. Nicht bestandene oder nicht ausführbare Prüfungen samt Grund klar benennen; keine Freigabe mit unbelegten Ergebnissen behaupten.
 
-- Formatprüfung und Lint gehören zum üblichen Check; bei Hostingänderung CSP prüfen. Für DB/Auth/Import auch ACL-/Rollback-/Parallel-/Service-/API-Prüfungen; betroffene echte Browserabläufe einschließlich Recovery erhalten. Neue Tests ersetzen keine bisherigen Regressionen.
-- Aussagekräftiges Verhalten statt bloßer Implementierungsdetails testen; bei Diagrammfehlern tatsächliches Zeichnen prüfen. Bei UI-Änderungen 390/768/1440 CSS-Pixel in Light/Dark, Tastatur/Touch und Überlauf prüfen; Screenshots synthetisch und lokal ignoriert.
+- Neue Tests risikobasiert für relevantes Verhalten, Fehlerfälle und Sicherheitsgrenzen ergänzen; redundante oder ausschließlich die Implementierung spiegelnde Tests vermeiden. Bestehende Tests nicht zur Beschleunigung löschen oder abschwächen. Neue Tests ersetzen keine bisherigen Regressionen.
+- Formatprüfung, Lint, Typecheck und Build gehören zur angemessenen Abschlussprüfung von Codeänderungen; bei Hostingänderung CSP prüfen. Für reine Dokumentationsänderungen genügt eine gezielte Inhalts-/Konsistenz- und Formatprüfung; keine unnötigen App-Testläufe.
+- Sicherheitskritische Prüfungen für Authentifizierung, RLS, effektive Berechtigungen, Tokenverwaltung, Datenschutz, Migrationen und Datenintegrität bleiben uneingeschränkt Pflicht. Bei betroffenen DB-/Auth-/Importänderungen die passenden Negativ-, ACL-, Rollback-, Parallel-, Service- und API-Prüfungen einschließlich relevanter echter Auth-/Recovery-Browserabläufe ausführen. Beschleunigung rechtfertigt keine Auslassung oder ausschließliche Simulation dieser Nachweise.
+- Browserprüfungen und Screenshots nur bei relevanten Oberflächenänderungen oder wenn ein betroffener Sicherheits-/Funktionsablauf einen echten Browsernachweis erfordert. Bei relevanten UI-Änderungen 390/768/1440 CSS-Pixel in Light/Dark, Tastatur/Touch, sichtbaren Fokus, Lade-/Fehlerzustände und Überlauf prüfen; Screenshots synthetisch und lokal ignoriert. Bei Diagrammfehlern tatsächliches Zeichnen prüfen. Zeitzone/DST bei betroffener Datumslogik und sensible Browserausgaben bei betroffenen Abläufen prüfen.
 - Simulierte Tests, echte lokale API-/Browserprüfungen, Cloudtests und physische Geräteabnahme unterscheiden. Für reine Dokumentationsänderungen angemessen prüfen, nicht ausgeführte Funktionsprüfungen nicht als neu bestanden ausgeben.
 - Designsystem verbindlich: Petrol/Mint, vorhandene Typografie, Light/Dark, Fokus/Touchflächen. Kurze Labels/Werte, Methoden auf Abruf, keine dauerhaft sichtbare Bedienungsanleitung. Notwendige Sicherheits-/Interpretationshinweise und konkrete Fehler/Warnungen erhalten; keine Funktionen zur optischen Vereinfachung entfernen.
 - Leere/Lade-/Speicher-/Erfolgs-/Fehlerzustände unterscheiden. Keine veralteten Daten als aktuellen Erfolg darstellen.
@@ -79,11 +85,13 @@ Vor Abschluss einer Änderung: relevante Unit-/Komponententests, Typecheck, Buil
 
 1. Vor dem Ändern: betroffene Dokumentation und Git-Status lesen.
 2. Plan in einem Satz nennen; bei unklarer oder riskanter Anforderung nachfragen.
-3. Minimal implementieren, testen und nur aufgabenzugehörige Dateien ändern.
-4. Dokumentation aktualisieren, wenn Architektur, DB-Modell, Sicherheit oder Roadmap betroffen sind.
-5. Abschließend in einfachem Deutsch nennen: geändert, geprüft, offene Grenzen und nächster sicherer Schritt.
+3. Innerhalb des freigegebenen Moduls eigenständig zusammenhängend implementieren, gezielt testen und nur aufgabenzugehörige Dateien ändern. Bei tatsächlichen Blockern oder zusätzlichen Freigabegrenzen anhalten; keine pauschalen Zwischenfreigaben für Routineentscheidungen verlangen.
+4. Dokumentation auf relevante Entscheidungen, Architektur-/Schema-/Sicherheitsänderungen, Entwicklungsstatus und verbleibende Einschränkungen konzentrieren. Bestehende Fachreferenzen aktualisieren statt redundante Auftragsprotokolle oder Regelkopien anzulegen.
+5. Kurzer Abschlussbericht in einfachem Deutsch: umgesetzt, tatsächlich geprüft und Ergebnis, offene Probleme sowie notwendige manuelle Schritte. Umfangreiche Nachweise bei Bedarf in der passenden Fachreferenz verlinken.
 
-Regeln zentral hier bzw. im Designsystem pflegen, Fachverträge im Modulbericht und Status/Abnahme in der Roadmap. Keine konkurrierenden Regelkopien oder redundanten Auftragschecklisten anlegen. Abschluss enthält tatsächliche Migrationen/Prüfungen, Einschränkungen und konkrete manuelle Testschritte. Technisch fertig ist nicht manuell abgenommen: zur Nutzerprüfung anhalten und Freigabe dokumentieren; keine nächste Phase/Cloud-Bereitstellung vorwegnehmen. Nutzerbestätigte Abnahmezahlen sind kein neuer automatisierter Lauf. Bereits freigegebene reversible lokale Arbeit ohne erneute pauschale Bestätigung erledigen.
+Regeln zentral hier bzw. im Designsystem pflegen, Fachverträge im Modulbericht und Status/Abnahme in der Roadmap. Keine konkurrierenden Regelkopien oder redundanten Auftragschecklisten anlegen. Manuelle Abnahmen möglichst für vollständige Module bündeln, mit konkreten Testschritten und tatsächlichen Migrations-/Prüfergebnissen. Sicherheitsrelevante Freigaben, zusätzliche Umgebungen und ausdrücklich verlangte Zwischenabnahmen bleiben davon unberührt. Technisch fertig ist nicht manuell abgenommen: an der vereinbarten Modulgrenze zur Nutzerprüfung anhalten und Freigabe dokumentieren; keine nächste Phase/Cloud-Bereitstellung vorwegnehmen. Nutzerbestätigte Abnahmezahlen sind kein neuer automatisierter Lauf. Bereits freigegebene reversible lokale Arbeit ohne erneute pauschale Bestätigung erledigen.
+
+Rein kosmetische Verbesserungen in `UI_BACKLOG.md` für die abschließende Designphase sammeln, statt sie in funktionale Module einzuschieben. Funktionsfehler, unverständliche Fehlermeldungen, Barrierefreiheits- oder Sicherheitsprobleme nicht als Kosmetik vertagen.
 
 Keine Behauptungen über aktuelle Anbieter-APIs, Preise, Free-Limits oder Integrationsverfügbarkeit ohne Prüfung anhand offizieller Quellen. Externe Integrationen sind Optionen, keine Zusagen.
 

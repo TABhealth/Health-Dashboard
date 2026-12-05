@@ -1,5 +1,13 @@
 # Health OS 2027 – V2
 
+## Modul 1.3.3a: offizieller Demo-Adapter vorbereitet, nicht aktiviert
+
+Der lokale OAuth-Mock ist vom Nutzer manuell abgenommen. Ein separater, inaktiver Protokolladapter verwendet in Tests ausschließlich synthetische Antworten und den vorhandenen Messwert-Mapper. Keine neuen Variablen in `.env.local` setzen, keinen Cloud-Schalter aktivieren. Aktuelle Registrierungswerte, notwendige Freigaben, bekannte Vertragsgrenzen und Prüfstand: [withings-official-demo.md](docs/withings-official-demo.md). Lokale Bedienung bleibt unverändert.
+
+## Modul 1.3.3: lokaler OAuth-Mock
+
+`npm.cmd run dev:oauth` startet den lokalen Mock und die Edge Function. React separat mit `npm.cmd run dev -- --host 127.0.0.1` starten, synthetisch anmelden und unter Einstellungen „Mock verknüpfen“ wählen. Beide Prozesse mit Strg+C stoppen. Keine echte Withings-Anmeldung, kein automatischer Import. `npm.cmd run test:oauth` prüft den vollständigen Ablauf mit neuen synthetischen Konten. `.tmp/oauth*` enthält ausschließlich lokale Geheimnisse und bleibt ignoriert; niemals teilen. Detaillierte Abnahme, neue Migrationen, Sicherheitsgrenzen und erfolgreicher Replay: [local-oauth.md](docs/local-oauth.md).
+
 ## Modul 1.3.2 lokal zur Abnahme
 
 Lokale Importgrundlage mit synthetischem Withings-HTTP-Mock, privaten Job-/Herkunftsdaten und geschützten atomaren Importfunktionen. Keine echte Kontoverknüpfung oder neue Oberfläche. 32 Migrationen, 221 Datenbank- und 145 Frontendtests; vorhandene API-/Browserregressionen bestanden. `npm.cmd run test:imports` prüft den tatsächlichen lokalen Import, `npm.cmd run test:imports:browser` die bestehenden Körper-/Dashboardansichten mit importierten Daten. `npm.cmd run db:types` aktualisiert die öffentlichen Typen aus der bestätigten lokalen Datenbank. Ein separates manuelles Abnahmekonto ist vorbereitet; `npm.cmd run demo:imports` erzeugt bei Bedarf ein weiteres, ohne bestehende zu überschreiben. Anmeldung über lokale Passwortwiederherstellung/Mailpit und Abnahmeschritte: [local-import-foundation.md](docs/local-import-foundation.md). Zentrale Entwicklungsregeln: [AGENTS.md](../AGENTS.md). Modul 1.3.3 noch nicht freigegeben.

@@ -1,5 +1,15 @@
 # Health OS 2027 – Architektur
 
+## Modul 1.3.3a – inaktive offizielle Demo-Vorbereitung
+
+Nach manueller Abnahme des lokalen OAuth-Moduls ist ein nicht angeschlossener serverseitiger Protokolladapter vorbereitet. Feste Withings-Endpunkte, obligatorisch injizierter Transport, Demo-Modus/Identitätspin und Typ-/Antwortvalidierung; die bestehende Mapping-/Analyseschicht bleibt unverändert. Kein aktiver Einstiegspunkt importiert dieses Modul. Der vorhandene Mock bleibt ausschließlich lokal; ein künftiger Cloud-Demo-Einstiegspunkt benötigt eigene Umgebungs-/Daten-/Schlüsselgrenzen und sichere HTTPS-/CSP-/Logging-Nachweise. Details und noch nicht ausgeführte Schritte: [withings-official-demo.md](v2-app/docs/withings-official-demo.md).
+
+## Modul 1.3.3 – lokale Mock-Kontoverknüpfung
+
+Eine lokale Edge Function trennt öffentliche Browser-Handoff-/Callback-Prüfung von intern bei Supabase Auth verifizierten Benutzeraktionen. Private einmalige Zustände und Refresh-Leases werden durch eine eigene minimale RPC-Rolle geschützt; vorhandene Import-/Körpermodelle bleiben bestehen. AES-GCM-Schlüssel liegen außerhalb der Datenbank in ignorierter serverseitiger Konfiguration. React sieht nur sichere Statusdaten und verlangt ausdrückliche Aktivierung/Trennung. Kein echter OAuth-Adapter, Cloud-Backend, Scheduler oder zusätzlicher Dienstanbieter. Implementierung, Rechte, erfolgreicher Replay und Freigabegrenzen: [local-oauth.md](v2-app/docs/local-oauth.md). Frühere Aussagen „kein OAuth“ darunter beschreiben den Stand vor dieser lokalen Mock-Phase.
+
+
+
 ## Modul 1.3.2 – implementierte lokale Importgrundlage
 
 `features/imports` trennt normalisierte Verträge, Withings-Mapper, generischen begrenzten Worker, injizierten Store und ausdrücklich lokalen Mock-Transport. Reine Logik ohne React-Abhängigkeit, kein echter Anbieterzugang und keine neue UI. Der LocalStore benutzt ausschließlich Loopback; der Testanbieter bindet nur an `127.0.0.1`. Worker-/Testdateien sind kein Einstiegspunkt der ausgelieferten React-Anwendung, Secrets bleiben in lokalen Prozessspeichern.

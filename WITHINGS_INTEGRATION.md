@@ -1,6 +1,14 @@
 # Health OS 2027 – Withings-Integration, Modul 1.3.1
 
-## Aktueller Implementierungsstand – Modul 1.3.2
+## Aktueller Stand – Modul 1.3.3a, offizielle Demo vorbereitet
+
+Am 4. Dezember 2026 hat der Nutzer Modul 1.3.3 erfolgreich manuell abgenommen: Verknüpfung, Neuladen, Trennung, erneute Verknüpfung und Datenbewahrung. Ausgangsbasis 157 Frontendtests, 250 DB-Tests und 34 lokale Migrationen; die Nutzerabnahme ist kein neuer Testlauf. Die lokale Mock-Umgebung bleibt erhalten. Ein getrennter, nicht aktivierter Withings-Protokolladapter bereitet den offiziellen Demomodus vor, ohne echte Requests oder neue Datenbankstrukturen. Aktuelle offizielle Verträge, Tarifkorrektur (derzeit 100 Nutzer auf der Tarifseite), exakt vorgesehene Registrierungswerte, noch fehlende Cloud-/Isolationsschritte, Tests und Freigabegrenzen stehen verbindlich in [withings-official-demo.md](v2-app/docs/withings-official-demo.md). Keine Registrierung, Cloud-Verbindung oder Bereitstellung vorgenommen; Modul 1.3.4 nicht begonnen. Die folgenden Stände sind historisch.
+
+## Historischer Implementierungsstand – Modul 1.3.3
+
+Modul 1.3.2 ist durch den Nutzer funktional manuell abgenommen (145 Frontendtests, 221 DB-Tests, 32 Migrationen als Ausgangsstand). Lokal sind jetzt Mock-OAuth über Edge Functions, browser- und sitzungsgebundener Einmal-State, AES-GCM-Tokenhüllen, serialisierte Rotation und Trennung mit Tokenlöschung implementiert. Die kompakte Verbindungsansicht liegt in den Einstellungen; kein echter Anbieterzugang und keine automatische Synchronisierung aktiviert. Konkrete Verträge, Migrationen, Sicherheitsnachweise, erfolgreicher Replay und manuelle Abnahme einschließlich späterer Anbieterregistrierung: [local-oauth.md](v2-app/docs/local-oauth.md). Die neue Phase ist noch nicht manuell abgenommen; keine Cloud- oder Produktivfreigabe. Die folgenden Stände sind historisch.
+
+## Historischer Implementierungsstand – Modul 1.3.2
 
 Modul 1.3.1 ist freigegeben. Der Nutzer bestätigt ein Withings-Konto seit **März 2026**; die tatsächliche Bestandskundenberechtigung bleibt später am Anbieter zu bestätigen. Keine Verknüpfung oder Registrierung vorgenommen.
 
@@ -218,21 +226,9 @@ Import                           Aktuell
 
 Während Erstimport: „Import läuft · 240 Messungen“, nur bestätigte Zahl. Kein Dauertext über OAuth oder die API. Fehler unmittelbar am Vorgang: „Erneut verbinden“, „Später erneut versuchen“ bzw. „Import mit offenen Einträgen“. „Verbindung trennen“ ist eine Nebenaktion mit Bestätigung; „Importierte Messungen bleiben erhalten“ dort sichtbar. Methode, Umfang, Quellen, Datenhaltung und Zustellungsverzögerung auf Abruf. Aktueller Zeitpunkt/Status zugänglich, Statusänderungen per Live-Region, 44-px-Touchflächen, Tastatur-/Fokusbehandlung gemäß `DESIGN_SYSTEM.md`. Kein pauschales Erfolgsbadge bei einem nur angestoßenen Job.
 
-## 10. Konkrete Registrierung – später durch den Nutzer
+## 10. Konkrete Registrierung – zentral aktualisierte Anleitung
 
-**Jetzt noch nicht ausführen:** Der Auftrag erlaubt die Anleitung, nicht die tatsächliche Registrierung. Keine bestehende Withings-Verbindung verändern.
-
-1. Zunächst prüfen, wann das **datenliefernde** Withings-Konto angelegt wurde. Für neue Konten die Kostenbedingung aus Abschnitt 1 klären; bei kostenpflichtigem Angebot abbrechen. Keine Mitgliedschaft zum Test aktivieren.
-2. Nach gesonderter Freigabe `https://developer.withings.com/` öffnen und über „Setup your environment“ → „Create your application“ bzw. das verlinkte Developer Dashboard anmelden. Nicht die normale Health-OS-Anmeldung verwenden; keine Zugangsdaten an Codex übermitteln.
-3. Öffentliche API-/EU-Public-Cloud-Integration auswählen, **keine Cellular-, RPM-, SDK- oder Enterprise-Lösung**. Für Entwicklung eine getrennte App, vorgeschlagener Name „Health OS V2 – Demo“. Falls Dev/Beta/Prod-Auswahl angeboten wird, Test/Entwicklung wählen; exakte Dashboard-Felder und mögliche Prüfanforderungen wurden nicht angemeldet überprüft.
-4. Wahrheitsgemäße Beschreibung: persönliche Gesundheitsübersicht, zunächst ausschließlich synthetischer Demo-Test, Import von Körpermessungen. Die verlangten Kontakt-/Website-/Datenschutzfelder selbst ausfüllen; keinen erfundenen Betreiber oder eine noch nicht vorhandene Datenschutzerklärung behaupten. Falls für Registrierung eine öffentliche Policy nötig ist: als offenen Schritt klären, kein stilles Deployment.
-5. Callback nach dem **erst noch zu implementierenden Backendpfad** festlegen. Geplanter lokaler Kandidat: `http://localhost:54321/functions/v1/withings-callback` – nur wenn das Dashboard dies akzeptiert und lokale CLI-Tests bestätigen. Geplanter späterer Cloud-Test-Kandidat: `https://xdldkdhzybggvtvkvedt.supabase.co/functions/v1/withings-callback`. Dieser öffentliche Projektbezug ist keine Zugangsinformation; der Endpunkt existiert noch nicht. **Nicht die React-Login- oder Supabase-Auth-Recovery-URL verwenden.**
-6. Nur exakte bestätigte Redirects, keine Wildcards. Kein V1-Projekt und keine echte spätere Produktiv-URL eintragen. Der OAuth-`redirect_uri` muss später identisch sein. Callback/HEAD-Anforderungen der Webhooks separat behandeln; zunächst keine öffentliche Notification-URL erfinden.
-7. Bedingungen und gegebenenfalls Free-Tarif selbst prüfen/akzeptieren. Bei Review, fehlender lokaler Callback-Zulassung oder Zahlungsanforderung stoppen und Ergebnis ohne Secrets mitteilen. Keine Registrierung heute durch Codex vorgenommen.
-8. Nach tatsächlicher Anlage Client-ID/Client-Secret im eigenen Passwortmanager sichern. Nichts in Chat, Git, Screenshots oder Vercel-`VITE_*` kopieren. Später geführte sichere Einrichtung als lokale ignorierte Backend-Secrets bzw. nach gesonderter Cloud-Freigabe Edge-Secrets. Noch keine Secret-Konfiguration ändern.
-9. Erst nach implementierten lokalen Sicherheitsprüfungen mit `mode=demo` verbinden. Keine echte Profilfreigabe, auch nicht „kurz zum Prüfen“. Demo-Datenumfang und eventuelle Membership-Ausnahme des offiziellen Demos sind dann zu verifizieren.
-
-Die öffentliche Dokumentation bestätigt Client-ID/Secret und Developer-Dashboard-Verwaltung, keine garantierte Reihenfolge sämtlicher aktuell sichtbarer Formularfelder. Fehlende Callback-Unterstützung ist ein gezielter offener Test, kein Anlass für einen öffentlichen Tunnel. [W2–W4, W8]
+Die aktuelle Vorbereitung und die vorgesehenen Eingabewerte stehen in [withings-official-demo.md](v2-app/docs/withings-official-demo.md). Diese Anleitung ersetzt die historischen Callback-Kandidaten dieses Entwurfs. Öffentlich dokumentierte Anbieterbedingungen, ungeprüfte Portal-Pflichtfelder und noch nicht bereitgestellte Endpunkte sind ausdrücklich unterschieden. Ohne gesonderte Freigabe keine Registrierung oder echte Kontoverknüpfung.
 
 ## 11. Teststrategie und nächste Implementierungsfolge
 

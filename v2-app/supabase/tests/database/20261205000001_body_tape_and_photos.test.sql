@@ -1,0 +1,30 @@
+begin;
+select no_plan();
+insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+values ('adadadad-1111-4111-8111-111111111111','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-tape-a@example.test','synthetic',now(),'{}','{}'),
+       ('adadadad-2222-4222-8222-222222222222','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-tape-b@example.test','synthetic',now(),'{}','{}');
+select ok(not has_table_privilege('authenticated','public.body_tape_entries','UPDATE,INSERT,DELETE,TRUNCATE'),'Tape entry writes must use the RPC');
+select ok(not has_function_privilege('anon','public.health_os_v2_save_tape_entry(uuid,int,date,numeric,text,uuid,text)','execute'),'Anonymous save denied');
+select ok((select not public and file_size_limit=524288 and allowed_mime_types=array['image/jpeg'] from storage.buckets where id='body-progress-photos'),'Private size- and MIME-limited bucket');
+set local role authenticated;
+set local request.jwt.claim.sub='adadadad-1111-4111-8111-111111111111';
+select lives_ok($$insert into public.body_tape_points(label) values ('Synthetischer Punkt')$$,'Own custom point created');
+select set_config('test.tape_point',(select id::text from public.body_tape_points where label='Synthetischer Punkt'),true);
+select lives_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',0,'2026-11-01',21.1,null,current_setting('test.tape_point')::uuid,'Europe/Berlin')$$,'Own measure created');
+select lives_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',0,'2026-11-01',21.1,null,current_setting('test.tape_point')::uuid,'Europe/Berlin')$$,'Exact creation retry is idempotent');
+select throws_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',1,'2026-11-01',21.11,null,current_setting('test.tape_point')::uuid,'UTC')$$,'23514',null,'Excess precision rejected');
+select lives_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',1,'2026-11-01',22.2,null,current_setting('test.tape_point')::uuid,'UTC')$$,'Correction accepted');
+select is((select timezone from public.body_tape_entries limit 1),'Europe/Berlin','Correction preserves original timezone');
+select throws_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',1,'2026-11-01',23,null,current_setting('test.tape_point')::uuid,'UTC')$$,'40001',null,'Stale edit rejected');
+select set_config('test.tape_routine',public.health_os_v2_create_tape_routine(3::smallint)::text,true);
+select is((select routine_id::text from public.body_tape_routines),current_setting('test.tape_routine'),'Routine already linked after creation');
+select is(public.health_os_v2_create_tape_routine(20::smallint),(select routine_id from public.body_tape_routines),'Retry returns existing routine');
+select ok(exists(select 1 from public.routine_versions v join public.body_tape_routines m on m.routine_id=v.routine_id where recurrence_kind='monthly' and month_day=3),'Routine Engine monthly rule stored');
+set local request.jwt.claim.sub='adadadad-2222-4222-8222-222222222222';
+select is((select count(*) from public.body_tape_entries),0::bigint,'Other owner cannot read measurements');
+select is((select count(*) from public.body_tape_points),0::bigint,'Other owner cannot read custom labels');
+select throws_ok($$select public.health_os_v2_save_tape_entry('adadadad-3333-4333-8333-333333333333',2,'2026-11-01',24,null,current_setting('test.tape_point')::uuid,'UTC')$$,'40001',null,'Other owner cannot edit measurement');
+select throws_ok($$select public.health_os_v2_save_tape_entry(gen_random_uuid(),0,'2026-11-01',24,null,current_setting('test.tape_point')::uuid,'UTC')$$,'23503',null,'Other owner cannot attach to custom point');
+reset role;
+select * from finish();
+rollback;

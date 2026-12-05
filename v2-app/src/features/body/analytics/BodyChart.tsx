@@ -18,6 +18,7 @@ export type ChartSeries = {
   label: string
   color: string
   points: ChartPoint[]
+  connectPoints?: boolean
   dots?: boolean
   initiallyVisible?: boolean
   dash?: string
@@ -32,6 +33,7 @@ export function BodyChart({
   hasMeasurements = true,
   state = 'ready',
   compact = false,
+  compactCaption = 'Tageswerte · 7-Tage-Trend',
   collapseControls = false,
 }: {
   series: ChartSeries[]
@@ -41,12 +43,21 @@ export function BodyChart({
   hasMeasurements?: boolean
   state?: 'ready' | 'loading' | 'error'
   compact?: boolean
+  compactCaption?: string | null
   collapseControls?: boolean
 }) {
   const descriptionId = useId()
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [selection, setSelection] = useState<number | null>(null)
   const [page, setPage] = useState(0)
+  const figure = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const dismiss = (event: globalThis.PointerEvent) => {
+      if (!figure.current?.contains(event.target as Node)) setSelection(null)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [])
   const svg = useRef<SVGSVGElement>(null)
   const [width, setWidth] = useState(720)
   const shown = useMemo(
@@ -91,14 +102,16 @@ export function BodyChart({
   const selected = selection !== null ? points[Math.min(selection, points.length - 1)] : undefined
   function path(s: ChartSeries) {
     let previous: ChartPoint | undefined
-    return s.points
+    return [...s.points]
+      .sort((a, b) => a.x - b.x)
       .map((p) => {
         const currentX = x(p.x),
           currentY = y(p.value)
-        if (s.dots) return `M${currentX - 2},${currentY}a2,2 0 1,0 4,0a2,2 0 1,0 -4,0`
+        if (s.dots && !s.connectPoints)
+          return `M${currentX - 2},${currentY}a2,2 0 1,0 4,0a2,2 0 1,0 -4,0`
         const move =
           !previous ||
-          dayNumber(p.day) - dayNumber(previous.day) > 1 ||
+          (!s.connectPoints && dayNumber(p.day) - dayNumber(previous.day) > 1) ||
           p.segment !== previous.segment
         previous = p
         return `${move ? 'M' : 'L'}${currentX},${currentY}`
@@ -191,9 +204,9 @@ export function BodyChart({
     </fieldset>
   )
   return (
-    <figure className="min-w-0 space-y-3" aria-label={title}>
+    <figure ref={figure} className="min-w-0 space-y-3" aria-label={title}>
       {compact ? (
-        <p className="text-xs text-muted">Tageswerte · 7-Tage-Trend</p>
+        compactCaption && <p className="text-xs text-muted">{compactCaption}</p>
       ) : collapseControls ? (
         <details>
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
@@ -235,6 +248,10 @@ export function BodyChart({
                       ),
               )
             }}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== 'touch') setSelection(null)
+            }}
+            onBlur={() => setSelection(null)}
             onPointerMove={selectAt}
             onPointerDown={(event) => {
               event.currentTarget.focus()
@@ -244,7 +261,9 @@ export function BodyChart({
             <title>{title}</title>
             <desc>
               Kalendertage auf der horizontalen Achse, {unit} auf der vertikalen Achse. Lücken
-              werden nicht verbunden.
+              {series.some((s) => s.connectPoints)
+                ? 'werden bei Umfangsmessungen chronologisch verbunden.'
+                : 'werden nicht verbunden.'}
             </desc>
             {[0, 0.5, 1].map((f) => {
               const value = min - pad + (max - min + 2 * pad) * f
@@ -277,12 +296,17 @@ export function BodyChart({
                 <path
                   data-series={s.id}
                   d={path(s)}
-                  fill={s.dots ? s.color : 'none'}
+                  fill={s.dots && !s.connectPoints ? s.color : 'none'}
                   stroke={s.color}
-                  strokeWidth={s.dots ? 0 : (s.width ?? 2.5)}
+                  strokeWidth={s.dots && !s.connectPoints ? 0 : (s.width ?? 2.5)}
                   strokeDasharray={s.dash ?? (s.id === 'target' ? '5 5' : undefined)}
                 />
+                {s.connectPoints &&
+                  s.points.map((p, i) => (
+                    <circle key={i} cx={x(p.x)} cy={y(p.value)} r={4} fill={s.color} />
+                  ))}
                 {!s.dots &&
+                  !s.connectPoints &&
                   isolated(s).map((p, i) =>
                     s.id === 'target' ? (
                       <path

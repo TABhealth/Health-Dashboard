@@ -18,28 +18,30 @@ const api = createClient(local.API_URL, key, { auth: { persistSession: false } }
 const email = `synthetic-body-ui-${randomUUID()}@example.test`,
   password = `Synthetic-${randomUUID()}-9a!`
 assert.ifError((await api.auth.signUp({ email, password })).error)
-const server = spawn(
-  process.execPath,
-  [
-    'node_modules/vite/bin/vite.js',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '5173',
-    '--strictPort',
-    '--bypass-lock',
-  ],
-  {
-    env: {
-      ...process.env,
-      VITE_APP_ENV: 'local',
-      VITE_SUPABASE_URL: local.API_URL,
-      VITE_SUPABASE_PUBLISHABLE_KEY: key,
-      VITE_APP_ORIGIN: 'http://127.0.0.1:5173',
-    },
-    stdio: 'ignore',
-  },
-)
+const server = process.argv.includes('--reuse-local-vite')
+  ? undefined
+  : spawn(
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        '5173',
+        '--strictPort',
+        '--bypass-lock',
+      ],
+      {
+        env: {
+          ...process.env,
+          VITE_APP_ENV: 'local',
+          VITE_SUPABASE_URL: local.API_URL,
+          VITE_SUPABASE_PUBLISHABLE_KEY: key,
+          VITE_APP_ORIGIN: 'http://127.0.0.1:5173',
+        },
+        stdio: 'ignore',
+      },
+    )
 let browser
 try {
   for (let i = 0; i < 50; i++) {
@@ -48,7 +50,7 @@ try {
     } catch {}
     await new Promise((r) => setTimeout(r, 200))
   }
-  assert.equal(server.exitCode, null)
+  assert.equal(server?.exitCode ?? null, null)
   browser = await chromium.launch({
     executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
@@ -201,5 +203,5 @@ try {
   )
 } finally {
   await browser?.close()
-  server.kill()
+  server?.kill()
 }

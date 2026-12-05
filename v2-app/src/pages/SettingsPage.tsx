@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
 import { useTheme, type ThemePreference } from '../features/theme/ThemeContext'
+import { WithingsConnection } from '../features/imports/WithingsConnection'
 
 type Values = {
   locale: string
@@ -198,6 +199,7 @@ export function SettingsPage() {
         </button>
         <p role="status">{status}</p>
       </form>
+      <WithingsConnection key={userId} />
     </section>
   )
 }

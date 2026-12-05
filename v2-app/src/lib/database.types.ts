@@ -183,6 +183,94 @@ export type Database = {
           },
         ]
       }
+      body_tape_entries: {
+        Row: {
+          cm: number
+          id: string
+          local_date: string
+          point_id: string | null
+          preset: string | null
+          revision: number
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cm: number
+          id: string
+          local_date: string
+          point_id?: string | null
+          preset?: string | null
+          revision?: number
+          timezone: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cm?: number
+          id?: string
+          local_date?: string
+          point_id?: string | null
+          preset?: string | null
+          revision?: number
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'body_tape_entries_point_id_user_id_fkey'
+            columns: ['point_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'body_tape_points'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      body_tape_points: {
+        Row: {
+          id: string
+          label: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          user_id?: string
+        }
+        Update: {
+          id?: string
+          label?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      body_tape_routines: {
+        Row: {
+          routine_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          routine_id: string
+          user_id?: string
+        }
+        Update: {
+          routine_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'body_tape_routines_routine_id_user_id_fkey'
+            columns: ['routine_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'routine_definitions'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -650,6 +738,17 @@ export type Database = {
         Args: { p_end: string; p_kind: string; p_routine_ids: string[]; p_start: string }
         Returns: number
       }
+      health_os_v2_create_tape_routine: { Args: { p_month_day: number }; Returns: string }
+      health_os_v2_demo_oauth: {
+        Args: {
+          p_data: Json
+          p_op: string
+          p_registration: string
+          p_session: string
+          p_user: string
+        }
+        Returns: Json
+      }
       health_os_v2_import_claim: { Args: { p_job_id: string; p_lease: string }; Returns: Json }
       health_os_v2_import_connect_mock: {
         Args: { p_provider_user_id: string; p_user_id: string }
@@ -702,6 +801,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      health_os_v2_oauth: {
+        Args: { p_data?: Json; p_op: string; p_session: string; p_user: string }
+        Returns: Json
       }
       health_os_v2_plan_snapshot: { Args: { p_end: string; p_start: string }; Returns: Json }
       health_os_v2_record_weekly_completion: {
@@ -789,6 +892,18 @@ export type Database = {
           p_volume_unit: string
           p_week_starts_on: number
           p_weight_unit: string
+        }
+        Returns: undefined
+      }
+      health_os_v2_save_tape_entry: {
+        Args: {
+          p_cm: number
+          p_date: string
+          p_id: string
+          p_point: string
+          p_preset: string
+          p_revision: number
+          p_timezone: string
         }
         Returns: undefined
       }

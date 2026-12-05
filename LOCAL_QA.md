@@ -1,5 +1,13 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+## Modul 1.3.3a – Protokollvorbereitung ohne Aktivierung
+
+Am 4. Dezember 2026 Modul 1.3.3 durch den Nutzer manuell abgenommen (Verknüpfung, Neuladen, Trennung, Wiederverknüpfung, Datenbewahrung). Neu ausschließlich inaktive offizielle Demo-Protokolle/Adapter mit injiziertem synthetischem Transport getestet: 179 Frontend-/Unit-Tests und unverändert 250 DB-/RLS-Tests sowie bestehende lokale Import- und Auth-/API-Integrationen bestanden. Kein neuer Browser-/Recovery-/Cloud-Testlauf; bestehende manuelle Vite-/OAuth-Prozesse auf 5173/54328 blieben laufen, aktive UI/Handler unverändert. Format, Typecheck, Lint und Build bestanden. Weiterhin 34 Migrationen, keine Typenänderung und kein Reset. Details, Eingabewerte und tatsächliche Nachweisgrenzen: [withings-official-demo.md](v2-app/docs/withings-official-demo.md).
+
+## Modul 1.3.3 – lokale OAuth-Prüfung
+
+Neue Befehle im Ordner `v2-app`: `npm.cmd run dev:oauth` (nur lokaler Mock/Edge, Strg+C stoppt), `npm.cmd run test:oauth` (echte lokale API-/React-Browserprüfung). Vor Browserprüfungen eigenen Vite-Server stoppen und Tests sequenziell ausführen: gemeinsame Vite-Caches können sonst HTTP-504-Modulfehler verursachen. 157 Frontend-/Unit-Tests, 250 DB-/RLS-Tests und 16 OAuth-Szenariogruppen bestanden. Keine vorhandene Demo zurückgesetzt. Der rollback-only Replay aller 34 Migrationen unter restriktiven Defaults besteht nach ausdrücklich freigegebener Korrektur der neuen Migration 33. Ursache, Freigabe und tatsächliche Regressionsergebnisse stehen in [local-oauth.md](v2-app/docs/local-oauth.md). Keine echte Withings- oder Cloudprüfung.
+
 ## Modul 1.3.2 – lokale Importgrundlage
 
 Aktueller Stand: **32 lokale Migrationen, 221 DB-/RLS- und 145 Frontendtests**. Ausschließlich vorwärts migriert und rollback-only mit restriktiven Defaults geprüft; **kein Reset** und keine bestehende Demo gelöscht. HTTP-Mock, Import-RPCs, Parallelität, Rollback/Checkpoints, Retry/Wiederanlauf, A/B/anonym und bestehende Analysen im tatsächlichen lokalen API-/Browserablauf bestanden. Bestehende Routine-/Auth-/Recovery-/Browserregressionen erneut bestanden. Neue Befehle: `npm.cmd run test:imports`, `npm.cmd run test:imports:browser`, `npm.cmd run demo:imports`, `npm.cmd run db:types`. Der Demo-Befehl erstellt jedes Mal ein separates synthetisches Konto, überschreibt kein bestehendes. Tabellen/Rechte, vollständiger Nachweis und sichere manuelle Anmeldung: [local-import-foundation.md](v2-app/docs/local-import-foundation.md). Keine echte API, OAuth-Verbindung, Cloud-Änderung oder Bereitstellung. Frühere Resetbeschreibungen darunter sind Anleitungen, keine Freigabe zur Wiederholung in diesem Auftrag.
