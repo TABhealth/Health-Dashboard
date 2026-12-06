@@ -246,3 +246,9 @@ Die lokale Migration `20261201000007_routine_version_integrity.sql` prüft chron
 ## Routine Engine Teil 2A ? Stand nach den Transaktionsmigrationen
 
 Die Beschreibungen weiter oben zum direkten Einf?gen von Instanzen/Ereignissen und zu fehlender Statuskonfliktpr?fung sind durch diesen Abschnitt ersetzt: Die Migrationen `20261201000008` bis `20261201000013` entziehen direkte Schreibrechte und erg?nzen transaktionale Funktionen f?r Materialisierung und Status?nderungen. Die Statushistorie hat eindeutige Revisionen je Aktivit?t und speichert die erwartete Vorg?ngerversion. Fremde und anonyme Zugriffe werden durch Identit?tspr?fung und RLS abgewiesen. Sicherheitsmodell, Konfliktregeln, Migrationseinschr?nkungen und die tats?chlichen Paralleltests sind in [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md) beschrieben. Historische Ausnahmen und abgeschlossene Wochen bleiben ausdr?cklich offen.
+
+## Ernährung
+
+Die lokalen Migrationen 20261205000002 und 20261205000003 führen `nutrition_records` und `nutrition_goals` ein. Ein Datensatz speichert die Zutaten einer Mahlzeit gemeinsam als validierte Momentaufnahme. Spätere Änderungen an Vorlagen verändern frühere Mahlzeiten dadurch nicht. Werte in g/ml beziehen sich auf 100 g/ml, geschätzte Portionen auf die gesamte Mahlzeit. Unbekannte Nährstoffmengen bleiben NULL. Für übernommene externe Produkte werden Produktcode und Übernahmezeit gespeichert.
+
+RLS beschränkt Tagebuch, Bibliothek und Ziele auf die angemeldete Person. Der Besitzer wird über die Sitzung bestimmt und ist über die API nicht schreibbar. Mengeneingaben und Tagesziele unterliegen Datenbankgrenzen. Änderungen an Einträgen vergleichen die geladene Revision, Zieländerungen die zuvor geladenen Werte.

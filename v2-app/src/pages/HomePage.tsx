@@ -1,3 +1,4 @@
+import { NutritionSummary } from './NutritionPage'
 import { useState } from 'react'
 import { Activity, HeartPulse, Moon, Scale } from 'lucide-react'
 import { Badge, Card, EmptyState } from '../components/ui'
@@ -104,7 +105,8 @@ export function HomePage() {
             <h2 className="font-semibold">Ernährungsübersicht</h2>
             <p className="mt-1 text-sm text-muted">Tageswerte und Mahlzeiten</p>
             <div className="mt-7 border-t border-line pt-5">
-              <EmptyState>Noch keine Mahlzeiten erfasst.</EmptyState>
+              <a href="/ernaehrung">Tagebuch öffnen</a>
+              {!preview && <NutritionSummary zone={timezone} />}
             </div>
           </Card>
           <Card>

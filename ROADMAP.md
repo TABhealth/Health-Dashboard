@@ -195,3 +195,13 @@ Wiederholungsberechnung und erste serverseitige Integritätsregeln sind lokal er
 ## Routine Engine Teil 2A ? lokaler Entwicklungsstand
 
 Transaktionale Materialisierung und Status?nderungen mit wiederholbaren Anfragen, Konfliktmeldung und echten API-Paralleltests sind lokal implementiert. Die Gesamt-Routine-Engine bleibt nicht freigegeben: Historische Ausnahmen, Wochenhistorie und die sp?tere Service-Schicht geh?ren zu weiteren Arbeitspaketen. Der fr?here Hinweis auf fehlende Teil-2A-Statuskonflikte und Materialisierung ist durch diesen Abschnitt ersetzt. Die erneute vollst?ndige Reset-Reproduzierbarkeit ist nicht nachgewiesen; siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
+
+## Modul 2 – Ernährung und Flüssigkeitsaufnahme
+
+Am 06.12.2026 vom Nutzer funktional manuell abgenommen, lokal unter `/ernaehrung`. Tagebuch, eigene Lebensmittel, Rezepte, Mahlzeitenvorlagen, Favoriten, bestätigte Schätzungen, Trinkmengen und persönliche Ziele sind angebunden. Der Verlauf stellt die erfassten Tagessummen dem repräsentativen Gewicht des jeweiligen Tages gegenüber. Die Barcode-Kamera bleibt zurückgestellt. Der externe Produktdienst wurde im Modulabschluss nicht live geprüft.
+
+Manuelle Abnahme mit synthetischem Konto: 250 ml Wasser buchen, ein Getränk mit Nährwerten hinzufügen und die Mengen auf dem Dashboard vergleichen. Eine geschätzte Mahlzeit vor dem Bestätigen prüfen. Ein Rezept aus zwei Zutaten anlegen und als Favorit wiederverwenden. Einen Eintrag kopieren, ändern und löschen. Persönliche Ziele speichern und die Wochen- und Monatsansicht einschließlich eines leeren Tages kontrollieren.
+
+Die optische Abnahme von Modul 2 bleibt offen und ist f?r die abschlie?ende modul?bergreifende Designphase in UI_BACKLOG.md erfasst. Commit, Push, die beiden Ern?hrungsmigrationen und V2-Testdeployment sind vom Nutzer am 06.12.2026 freigegeben. Durchf?hrung und Cloud-Nachweis sind noch offen. Ausschlie?lich synthetischer V2-Testbetrieb.
+
+Bereitstellungsvorpr?fung am 06.12.2026: Branch health-os-v2 best?tigt, verkn?pftes Projekt xdldkdhzybggvtvkvedt gepr?ft. Erfolgreicher Cloud-Dry-Run plant ausschlie?lich 20261205000002_nutrition.sql und 20261205000003_nutrition_sources.sql. Typecheck, Lint, Build und CSP-Pr?fung erneut bestanden. Bekannte Bundle-Warnung besteht weiter. Die gezielte Secret-Musterpr?fung der ge?nderten und neuen Dateien ergab keinen Treffer. Tats?chlicher Cloud-Push und Hosting-Nachweis stehen weiterhin aus.

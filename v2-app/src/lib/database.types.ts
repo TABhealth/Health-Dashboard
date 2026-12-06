@@ -271,6 +271,83 @@ export type Database = {
           },
         ]
       }
+      nutrition_goals: {
+        Row: {
+          carbs: number | null
+          fat: number | null
+          fibre: number | null
+          kcal: number | null
+          ml: number | null
+          protein: number | null
+          sugar: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          carbs?: number | null
+          fat?: number | null
+          fibre?: number | null
+          kcal?: number | null
+          ml?: number | null
+          protein?: number | null
+          sugar?: number | null
+          user_id?: string
+        }
+        Update: {
+          carbs?: number | null
+          fat?: number | null
+          fibre?: number | null
+          kcal?: number | null
+          ml?: number | null
+          protein?: number | null
+          sugar?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nutrition_records: {
+        Row: {
+          category: string
+          created_at: string
+          favorite: boolean
+          id: string
+          items: NonNullable<Json>
+          kind: string
+          local_date: string
+          revision: string
+          timezone: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          favorite?: boolean
+          id: string
+          items: NonNullable<Json>
+          kind: string
+          local_date: string
+          revision?: string
+          timezone: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          favorite?: boolean
+          id?: string
+          items?: NonNullable<Json>
+          kind?: string
+          local_date?: string
+          revision?: string
+          timezone?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -907,6 +984,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      health_os_v2_valid_food_items: { Args: { items: Json }; Returns: boolean }
+      health_os_v2_valid_food_values: { Args: { items: Json }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -29,3 +29,7 @@ Der Nutzer hat den manuellen Cloud-Praxistest auf Windows-PC, iPhone und iPad er
 4. Änderungen erst nach gesonderter Freigabe umsetzen und erneut abnehmen lassen.
 
 Keine neue Designbibliothek, Gesundheitsmodule, Fortschrittsberechnung oder Datenbankänderung aus diesem Backlog ableiten. Die Punkte verhindern den abgeschlossenen synthetischen Cloud-Testbetrieb nicht. Produktive Sicherheit, E-Mail-Zustellung, Datensicherung und Wiederherstellung sind davon getrennte offene Freigabethemen: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md).
+
+## Ern?hrung ? manuelle Abnahme am 06.12.2026
+
+Die funktionale manuelle Abnahme von Modul 2 ist erfolgreich abgeschlossen. Die optische Darstellung entspricht noch nicht den Vorstellungen des Nutzers. Nach Fertigstellung s?mtlicher Funktionen die Ern?hrungs?bersicht in die grundlegende modul?bergreifende Design- und UX-Optimierung einbeziehen. Informationsdichte, Hierarchie, Formulare und kompakte mobile Eingabe gemeinsam pr?fen. Die funktionale Abnahme ist keine visuelle Abnahme. Konkrete Einzel?nderungen werden in der sp?teren Designphase festgelegt.
