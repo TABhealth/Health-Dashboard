@@ -252,3 +252,7 @@ Die Beschreibungen weiter oben zum direkten Einf?gen von Instanzen/Ereignissen u
 Die lokalen Migrationen 20261205000002 und 20261205000003 führen `nutrition_records` und `nutrition_goals` ein. Ein Datensatz speichert die Zutaten einer Mahlzeit gemeinsam als validierte Momentaufnahme. Spätere Änderungen an Vorlagen verändern frühere Mahlzeiten dadurch nicht. Werte in g/ml beziehen sich auf 100 g/ml, geschätzte Portionen auf die gesamte Mahlzeit. Unbekannte Nährstoffmengen bleiben NULL. Für übernommene externe Produkte werden Produktcode und Übernahmezeit gespeichert.
 
 RLS beschränkt Tagebuch, Bibliothek und Ziele auf die angemeldete Person. Der Besitzer wird über die Sitzung bestimmt und ist über die API nicht schreibbar. Mengeneingaben und Tagesziele unterliegen Datenbankgrenzen. Änderungen an Einträgen vergleichen die geladene Revision, Zieländerungen die zuvor geladenen Werte.
+
+## Krafttraining – Zuordnung und Reihenfolge
+
+Migration 20261206000004 ergänzt die RLS-geschützte Tabelle strength_routine_links. Eine abgeschlossene Einheit und eine Routineinstanz können jeweils höchstens einmal zugeordnet werden. Ein Trigger prüft Eigentümer und lokalen Tag und verwendet die vorhandene revisionierte Statusfunktion in derselben Transaktion. Bei Konflikten werden Link und Statusänderung gemeinsam zurückgerollt. strength_reorder sperrt Training und betroffene Sätze, vergleicht die bisherige Reihenfolge und akzeptiert eine vollständige Permutation. Die Trainingsanalyse liest die vorhandenen Körper- und Ernährungseinträge ohne zusätzliche fachliche Kopie.

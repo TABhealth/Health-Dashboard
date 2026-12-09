@@ -53,3 +53,7 @@ Drag-and-drop-Anordnung. Mobile Safe Areas und reduzierte Bewegung werden berüc
 Der optionale Beispieldatenmodus lebt ausschließlich im React-Arbeitsspeicher; die Werte sind klar
 als synthetisch gekennzeichnet. Die Datumsausgabe verwendet die gespeicherte Profilzeitzone, nach
 Ladefehlern vorübergehend die Browserzeitzone.
+
+## Verbindliche grafische Modulreferenz
+
+Körperentwicklung ist die grafische Referenz für alle zukünftigen Module. Vor Oberflächenänderungen die tatsächlichen Komponenten, Layoutklassen und Tokens in BodyPage und BodyAnalytics prüfen. PageHeader, Card, Reiternavigation, Inhaltsbreite, Typografie, Abstände und Formularbausteine wiederverwenden. Light/Dark und mobile Ansichten mit Körperentwicklung anhand synthetischer Screenshots vergleichen. Fachlich erforderliche Bedienmuster innerhalb dieses gemeinsamen Designs erhalten.

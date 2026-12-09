@@ -1,0 +1,31 @@
+begin;
+select no_plan();
+insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+values ('adadadad-1111-4111-8111-111111111111','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-tape-a@example.test','synthetic',now(),'{}','{}'),
+       ('adadadad-2222-4222-8222-222222222222','00000000-0000-0000-0000-000000000001','authenticated','authenticated','synthetic-tape-b@example.test','synthetic',now(),'{}','{}');
+select ok(not has_table_privilege('anon','public.strength_sets','select'),'anonymous sets hidden');
+set local role authenticated;
+set local request.jwt.claim.sub='adadadad-1111-4111-8111-111111111111';
+insert into public.strength_sessions(title,timezone) values ('Synthetic','UTC');
+insert into public.strength_sets(session_id,exercise,position) select id,'Synthetic',0 from public.strength_sessions;
+select public.strength_check_set(session_id,id,true,1) from public.strength_sets;
+select ok((select done from public.strength_sets),'set checked');
+select ok((select revision=2 and rest_until>now() from public.strength_sessions),'timer and revision committed');
+set local request.jwt.claim.sub='adadadad-2222-4222-8222-222222222222';
+select is((select count(*) from public.strength_sets),0::bigint,'foreign sets hidden');
+delete from public.strength_sets;
+set local request.jwt.claim.sub='adadadad-1111-4111-8111-111111111111';
+select is((select count(*) from public.strength_sets),1::bigint,'foreign delete ineffective');
+insert into public.strength_sets(session_id,exercise,position) select id,'Second',1 from public.strength_sessions;
+select public.strength_reorder(session_id,array_agg(id order by position),array_agg(id order by position desc)) from public.strength_sets group by session_id;
+select is((select exercise from public.strength_sets order by position limit 1),'Second','whole order reversed');
+select throws_ok($$select public.strength_reorder(session_id,array_agg(id order by position desc),array_agg(id order by position)) from public.strength_sets group by session_id$$,'40001',null,'stale order rejected');
+select public.health_os_v2_create_routine(current_date,'Synthetic training','Training','daily');
+select public.health_os_v2_materialize_routine(routine_id,id,current_date,'UTC',1::smallint) from public.routine_versions;
+update public.strength_sessions set state='completed',running_since=null;
+select lives_ok($$insert into public.strength_routine_links(session_id,instance_id) select s.id,i.id from public.strength_sessions s cross join public.routine_instances i$$,'completed training matches one planned routine');
+select is((select count(*) from public.routine_status_events where status='completed'),1::bigint,'one completion');
+select throws_ok($$insert into public.strength_routine_links(session_id,instance_id) select s.id,i.id from public.strength_sessions s cross join public.routine_instances i$$,'P0001',null,'repeat rejected');
+select is((select count(*) from public.routine_status_events where status='completed'),1::bigint,'repeat does not add completion');
+select * from finish();
+rollback;

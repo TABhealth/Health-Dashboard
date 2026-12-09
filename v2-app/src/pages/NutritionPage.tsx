@@ -1,3 +1,4 @@
+import { itemsOf, valuesOf, type Item } from '../features/nutrition/snapshot'
 import { useContext } from 'react'
 import { AuthContext } from '../features/auth/AuthContext'
 import { createBodyService } from '../features/body/service'
@@ -10,7 +11,6 @@ import {
   amounts,
   nutrientKeys,
   nutrients,
-  portion,
   summarize,
   type Amounts,
 } from '../features/nutrition/model'
@@ -18,14 +18,6 @@ import type { Database } from '../lib/database.types'
 import { Button } from '../components/ui'
 
 type Row = Database['public']['Tables']['nutrition_records']['Row']
-type Item = Amounts & {
-  name: string
-  quantity: number
-  unit: 'g' | 'ml' | 'portion'
-  externalCode?: string
-  importedAt?: string
-  preparation: string
-}
 const categories = {
   breakfast: 'Frühstück',
   lunch: 'Mittagessen',
@@ -40,8 +32,6 @@ const kinds = {
   recipe: 'Rezept',
   template: 'Gespeicherte Mahlzeit',
 }
-const itemsOf = (r: Row) => r.items as unknown as Item[]
-const valuesOf = (item: Item) => portion(item, item.unit === 'portion' ? 100 : item.quantity)
 const format = (n: number | null) =>
   n === null ? '–' : n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
 const field = 'rounded border px-2 py-2 min-w-0 w-full'

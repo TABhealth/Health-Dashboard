@@ -3,6 +3,8 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { AuthContext } from './AuthContext'
 import type { Database } from '../../lib/database.types'
 
+import { clearForeignDrafts } from '../strength/drafts'
+
 export function AuthProvider({
   client,
   children,
@@ -19,6 +21,7 @@ export function AuthProvider({
     const { data } = client.auth.onAuthStateChange((event, next) => {
       changed = true
       if (active) {
+        clearForeignDrafts(next?.user.id)
         setSession(next)
         if (event === 'PASSWORD_RECOVERY') setRecovery(true)
         if (event === 'SIGNED_OUT' || !next) setRecovery(false)
@@ -29,6 +32,7 @@ export function AuthProvider({
       .getSession()
       .then(({ data: result }) => {
         if (active && !changed) {
+          clearForeignDrafts(result.session?.user.id)
           setSession(result.session)
           setLoading(false)
         }

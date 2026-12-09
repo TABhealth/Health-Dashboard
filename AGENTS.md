@@ -98,3 +98,7 @@ Keine Behauptungen über aktuelle Anbieter-APIs, Preise, Free-Limits oder Integr
 ## Commit-Standard
 
 Vor einem Commit: `git status`, Diff auf sensible Daten prüfen, Tests ausführen. Kleine Commit-Nachrichten im Imperativ, zum Beispiel `docs: add Health OS planning documents` oder `feat(nutrition): add meal entry validation`. Erst danach `git add` gezielt die gewünschten Dateien und committen. Kein `git add .`, wenn unklare oder fremde Änderungen vorhanden sind.
+
+## Verbindliche grafische Modulreferenz
+
+Körperentwicklung ist die grafische Referenz für alle zukünftigen Module. Vor Oberflächenänderungen die tatsächlichen Komponenten, Layoutklassen und Tokens in BodyPage und BodyAnalytics prüfen. PageHeader, Card, Reiternavigation, Inhaltsbreite, Typografie, Abstände und Formularbausteine wiederverwenden. Light/Dark und mobile Ansichten mit Körperentwicklung anhand synthetischer Screenshots vergleichen. Fachlich erforderliche Bedienmuster innerhalb dieses gemeinsamen Designs erhalten.

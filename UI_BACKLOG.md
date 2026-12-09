@@ -33,3 +33,7 @@ Keine neue Designbibliothek, Gesundheitsmodule, Fortschrittsberechnung oder Date
 ## Ern?hrung ? manuelle Abnahme am 06.12.2026
 
 Die funktionale manuelle Abnahme von Modul 2 ist erfolgreich abgeschlossen. Die optische Darstellung entspricht noch nicht den Vorstellungen des Nutzers. Nach Fertigstellung s?mtlicher Funktionen die Ern?hrungs?bersicht in die grundlegende modul?bergreifende Design- und UX-Optimierung einbeziehen. Informationsdichte, Hierarchie, Formulare und kompakte mobile Eingabe gemeinsam pr?fen. Die funktionale Abnahme ist keine visuelle Abnahme. Konkrete Einzel?nderungen werden in der sp?teren Designphase festgelegt.
+
+## Krafttraining – vorläufige Gestaltung akzeptiert, 9. Dezember 2026
+
+Der Nutzer akzeptiert die aktuelle Gestaltung vorläufig. Weitere optische Verbesserungen werden in der globalen Designphase bearbeitet. Insbesondere interaktive Diagramme, Langzeitachsen, die Darstellung sekundärer Muskelgruppen und die visuelle Verdichtung der Bibliothek prüfen. Die manuelle funktionale Gesamtabnahme ist durch diese optische Akzeptanz nicht ersetzt. Abschlussprüfung und Bereitstellungsfreigabe getrennt dokumentieren.

@@ -11,6 +11,7 @@ import { navigationGroups } from '../config/navigation'
 import { PlaceholderPage } from '../pages/PlaceholderPage'
 import { RoutinesPage } from '../pages/RoutinesPage'
 import { BodyPage } from '../pages/BodyPage'
+import { StrengthPage } from '../pages/StrengthPage'
 import { NutritionPage } from '../pages/NutritionPage'
 
 export const router = createBrowserRouter([
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
           { path: 'wochenplan', element: <RoutinesPage mode="week" /> },
           { path: 'routinen', element: <RoutinesPage mode="manage" /> },
           { path: 'koerper', element: <BodyPage /> },
+          { path: 'krafttraining', element: <StrengthPage /> },
           { path: 'ernaehrung', element: <NutritionPage /> },
           ...navigationGroups.flatMap((group) =>
             group.items
@@ -45,6 +47,7 @@ export const router = createBrowserRouter([
                     '/routinen',
                     '/koerper',
                     '/ernaehrung',
+                    '/krafttraining',
                   ].includes(path),
               )
               .map(([title, path]) => ({

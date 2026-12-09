@@ -54,3 +54,9 @@ createRoot(rootElement).render(
     </AppErrorBoundary>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/strength-worker.js').catch(() => {
+    // Online use remains available if browser storage is disabled.
+  })
+}

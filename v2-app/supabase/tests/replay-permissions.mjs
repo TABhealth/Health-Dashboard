@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 38)
+assert.equal(files.length, 43)
 const sql = `begin;
 grant health_os_routine_rpc to postgres;
 grant health_os_body_rpc to postgres;
@@ -32,10 +32,9 @@ alter default privileges for role postgres revoke execute on functions from publ
 alter default privileges for role postgres in schema public revoke execute on functions from public,anon,authenticated,service_role;
 ${files
   .map((f) =>
-    readFileSync('supabase/migrations/' + f, 'utf8').replaceAll(
-      'body-progress-photos',
-      'body-progress-photos-replay',
-    ),
+    readFileSync('supabase/migrations/' + f, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .replaceAll('body-progress-photos', 'body-progress-photos-replay'),
   )
   .join('\n')}
 do $$ begin
@@ -67,7 +66,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '38 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '43 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

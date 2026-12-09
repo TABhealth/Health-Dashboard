@@ -1,3 +1,4 @@
+import { StrengthStats } from '../features/strength/StrengthStats'
 import { NutritionSummary } from './NutritionPage'
 import { useState } from 'react'
 import { Activity, HeartPulse, Moon, Scale } from 'lucide-react'
@@ -106,6 +107,7 @@ export function HomePage() {
             <p className="mt-1 text-sm text-muted">Tageswerte und Mahlzeiten</p>
             <div className="mt-7 border-t border-line pt-5">
               <a href="/ernaehrung">Tagebuch öffnen</a>
+              {!preview && <StrengthStats compact />}
               {!preview && <NutritionSummary zone={timezone} />}
             </div>
           </Card>

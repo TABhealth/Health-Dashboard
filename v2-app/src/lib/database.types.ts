@@ -704,6 +704,196 @@ export type Database = {
           },
         ]
       }
+      strength_exercises: {
+        Row: {
+          device: string
+          modality: string
+          name: string
+          primary_muscle: string | null
+          secondary_muscle: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device?: string
+          modality: string
+          name: string
+          primary_muscle?: string | null
+          secondary_muscle?: string | null
+          user_id?: string
+        }
+        Update: {
+          device?: string
+          modality?: string
+          name?: string
+          primary_muscle?: string | null
+          secondary_muscle?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      strength_goals: {
+        Row: {
+          user_id: string
+          weekly: number | null
+          yearly: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          user_id?: string
+          weekly?: number | null
+          yearly?: number | null
+        }
+        Update: {
+          user_id?: string
+          weekly?: number | null
+          yearly?: number | null
+        }
+        Relationships: []
+      }
+      strength_routine_links: {
+        Row: {
+          instance_id: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          instance_id: string
+          session_id: string
+          user_id?: string
+        }
+        Update: {
+          instance_id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'strength_routine_links_instance_id_fkey'
+            columns: ['instance_id']
+            isOneToOne: true
+            referencedRelation: 'routine_instances'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'strength_routine_links_user_id_session_id_fkey'
+            columns: ['user_id', 'session_id']
+            isOneToOne: false
+            referencedRelation: 'strength_sessions'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      strength_sessions: {
+        Row: {
+          elapsed_seconds: number
+          id: string
+          rest_seconds: number
+          rest_until: string | null
+          revision: number
+          running_since: string | null
+          started_at: string
+          state: string
+          template_name: string | null
+          timezone: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          elapsed_seconds?: number
+          id?: string
+          rest_seconds?: number
+          rest_until?: string | null
+          revision?: number
+          running_since?: string | null
+          started_at?: string
+          state?: string
+          template_name?: string | null
+          timezone: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          elapsed_seconds?: number
+          id?: string
+          rest_seconds?: number
+          rest_until?: string | null
+          revision?: number
+          running_since?: string | null
+          started_at?: string
+          state?: string
+          template_name?: string | null
+          timezone?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      strength_sets: {
+        Row: {
+          done: boolean
+          exercise: string
+          id: string
+          kg: number | null
+          kind: string
+          notes: string | null
+          position: number
+          reps: number | null
+          request_id: string
+          rir: number | null
+          rpe: number | null
+          seconds: number | null
+          session_id: string
+          side: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          done?: boolean
+          exercise: string
+          id?: string
+          kg?: number | null
+          kind?: string
+          notes?: string | null
+          position: number
+          reps?: number | null
+          request_id?: string
+          rir?: number | null
+          rpe?: number | null
+          seconds?: number | null
+          session_id: string
+          side?: string | null
+          user_id?: string
+        }
+        Update: {
+          done?: boolean
+          exercise?: string
+          id?: string
+          kg?: number | null
+          kind?: string
+          notes?: string | null
+          position?: number
+          reps?: number | null
+          request_id?: string
+          rir?: number | null
+          rpe?: number | null
+          seconds?: number | null
+          session_id?: string
+          side?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'strength_sets_user_id_session_id_fkey'
+            columns: ['user_id', 'session_id']
+            isOneToOne: false
+            referencedRelation: 'strength_sessions'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       user_settings: {
         Row: {
           created_at: string
@@ -986,6 +1176,15 @@ export type Database = {
       }
       health_os_v2_valid_food_items: { Args: { items: Json }; Returns: boolean }
       health_os_v2_valid_food_values: { Args: { items: Json }; Returns: boolean }
+      strength_check_set: {
+        Args: { p_done: boolean; p_revision: number; p_session: string; p_set: string }
+        Returns: undefined
+      }
+      strength_reorder: {
+        Args: { p_after: string[]; p_before: string[]; p_session: string }
+        Returns: undefined
+      }
+      strength_start_template: { Args: { p_source: string; p_zone: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
