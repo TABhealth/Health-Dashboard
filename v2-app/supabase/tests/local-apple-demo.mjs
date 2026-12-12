@@ -143,6 +143,7 @@ if (mode === 'info') {
   const token = generateImportToken(),
     source = 'Synthetische Demo-Watch'
   const grant = await user.rpc('hae_issue', {
+    p_scopes: ['activity', 'steps', 'workouts', 'fitness', 'body', 'vitals', 'sleep'],
     p_digest: await tokenHash(token),
     p_source: source,
     p_zone: zone,

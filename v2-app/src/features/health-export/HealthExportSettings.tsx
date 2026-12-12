@@ -1,12 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Button, Card } from '../../components/ui'
 import { generateImportToken, tokenHash } from './handler'
+const groups: Record<string, string> = {
+  steps: 'Schritte',
+  activity: 'Aktivität',
+  vitals: 'Vitalwerte',
+  fitness: 'VO₂max',
+  sleep: 'Schlaf',
+  workouts: 'Trainings',
+  body: 'Körpermessungen',
+}
 type Status = {
   tokens: {
     id: string
     source: string
     active: boolean
+    scopes: string[]
+    expires: string
+    version: number
+    zone: string
+    kind: string
     failed_at: string | null
     failed_status: number | null
   }[]
@@ -18,12 +32,34 @@ export function HealthExportSettings({ zone }: { zone: string }) {
     [source, setSource] = useState(''),
     [kind, setKind] = useState('sample'),
     [version, setVersion] = useState(2)
+  const [scopes, setScopes] = useState<string[]>(['steps'])
   const [secret, setSecret] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
+  async function issue(previous?: Status['tokens'][number]) {
+    setSecret('')
+    const token = generateImportToken()
+    const result = await client.rpc('hae_issue', {
+      p_digest: await tokenHash(token),
+      p_source: previous?.source ?? source.trim(),
+      p_zone: previous?.zone ?? zone,
+      p_kind: previous?.kind ?? kind,
+      p_version: previous?.version ?? version,
+      p_scopes: previous?.scopes ?? scopes,
+      p_replace: previous?.id,
+    })
+    if (result.error) throw Error()
+    setSecret(token)
+  }
+  const [checkedAt, setCheckedAt] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setCheckedAt(Date.now()), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
   async function refresh() {
     const result = await client.rpc('hae_status')
     if (result.error) throw Error()
+
     setData(result.data as unknown as Status)
   }
   async function run(action?: () => Promise<void>) {
@@ -33,6 +69,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
       await action?.()
       await refresh()
     } catch {
+      setSecret('')
       setData(null)
       setError('Importstatus oder Änderung konnte nicht bestätigt werden.')
     } finally {
@@ -53,8 +90,32 @@ export function HealthExportSettings({ zone }: { zone: string }) {
           <>
             <h3>Importzugänge</h3>
             {data.tokens.map((t) => (
-              <p key={t.id}>
+              <div className="space-y-2 break-words" key={t.id}>
                 {t.source} · {t.active ? 'Aktiv' : 'Inaktiv'}{' '}
+                <p>
+                  {t.scopes.map((id) => groups[id]).join(', ')} ·{' '}
+                  {new Date(t.expires).toLocaleDateString('de-DE', { dateStyle: 'medium' })}{' '}
+                  (Ablauf)
+                </p>
+                {t.active && Date.parse(t.expires) - checkedAt <= 10 * 86400000 && (
+                  <p role="status">Zugang läuft in höchstens zehn Tagen ab.</p>
+                )}
+                {t.active && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          'Alten Token sofort sperren und ersetzen? Danach den Header auf dem iPhone aktualisieren.',
+                        )
+                      )
+                        void run(() => issue(t))
+                    }}
+                  >
+                    Token ersetzen
+                  </Button>
+                )}
                 {t.failed_at && (
                   <span>
                     {' '}
@@ -84,7 +145,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                     Widerrufen
                   </Button>
                 )}
-              </p>
+              </div>
             ))}
             <label>
               Quellname
@@ -108,39 +169,50 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                 <option value="aggregate:month">Monatswerte</option>
               </select>
             </label>
+            <fieldset>
+              <legend>Messwertgruppen</legend>
+              <div className="grid gap-1 sm:grid-cols-2">
+                {Object.entries(groups).map(([id, label]) => (
+                  <label key={id} className="flex min-h-11 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={scopes.includes(id)}
+                      onChange={(e) =>
+                        setScopes(
+                          e.target.checked ? [...scopes, id] : scopes.filter((v) => v !== id),
+                        )
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <Button
-              disabled={busy || !source.trim()}
-              onClick={() =>
-                void run(async () => {
-                  setSecret('')
-                  const token = generateImportToken()
-                  const r = await client.rpc('hae_issue', {
-                    p_digest: await tokenHash(token),
-                    p_source: source.trim(),
-                    p_zone: zone,
-                    p_kind: kind,
-                    p_version: version,
-                  })
-                  if (r.error) throw Error()
-                  setSecret(token)
-                })
-              }
+              disabled={busy || !source.trim() || !scopes.length}
+              onClick={() => void run(() => issue())}
             >
               Import-Token erstellen
             </Button>
             {secret && (
               <label>
                 Einmalig sichtbarer Import-Token
-                <input readOnly value={secret} onFocus={(e) => e.target.select()} />
+                <input
+                  className="block w-full"
+                  autoComplete="off"
+                  readOnly
+                  value={secret}
+                  onFocus={(e) => e.target.select()}
+                />
               </label>
             )}
             <h3>Letzte Importe</h3>
             {!data.runs.length && <p>Noch kein Import.</p>}
             {data.runs.map((r, i) => (
-              <p key={i}>
+              <div key={i}>
                 {new Date(r.at).toLocaleString('de-DE')} · {r.added} neu · {r.corrected} korrigiert
                 · {r.repeated} unverändert
-              </p>
+              </div>
             ))}
             <Button disabled={busy} onClick={() => void run()}>
               Aktualisieren

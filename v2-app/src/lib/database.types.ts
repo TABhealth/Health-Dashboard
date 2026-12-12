@@ -1037,6 +1037,8 @@ export type Database = {
         Args: {
           p_digest: string
           p_kind: string
+          p_replace?: string
+          p_scopes: string[]
           p_source: string
           p_version: number
           p_zone: string
@@ -1047,6 +1049,7 @@ export type Database = {
       hae_rejection: { Args: { p_digest: string; p_status: number }; Returns: undefined }
       hae_revoke: { Args: { p_id: string }; Returns: undefined }
       hae_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      health_os_mfa_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       health_os_v2_change_routine_status: {
         Args: {
           p_client_request_id: string

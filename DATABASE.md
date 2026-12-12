@@ -1,5 +1,11 @@
 # Health OS 2027 – Datenbankdesign
 
+## Lokale Sicherheitsmigrationen vom 12.12.2026
+
+- `20261212000001_health_mfa.sql` prüft über eine abgeschirmte Sicht auf bestätigte Faktoren den AAL-Wert der Sitzung. Restriktive Richtlinien ergänzen vorhandene RLS-Regeln in public und storage.objects. Die gemeinsame Aufruferfunktion prüft auch privilegierte Anwendungs-RPCs. Bei neuen Tabellen die zusätzliche Richtlinie ausdrücklich ergänzen. Keine Änderung verwalteter Auth-Tabellen.
+- `20261212000002_hae_access.sql` ersetzt die bisherige Tokenausgabe. Keine implizite Gruppenzuteilung. Bei nicht widerrufenen Alttokens bricht die Migration ab. Erst Bestand prüfen und Widerruf separat klären. `hae_private.requests` hält je Konto und für unbekannte Tokens jeweils nur ein Minutenfenster. Zugriff ausschließlich über die bestehende Worker-Rolle. Fremde Ersetzung und abweichende Gruppen scheitern, Import prüft jede normalisierte Zeile transaktional. Neue Typen lokal generiert.
+- [Betrieb und Grenzen](SECURITY_OPERATIONS.md). Stand 53 lokal und im bestätigten V2-Testprojekt, 26 zusätzliche restriktive Richtlinien in der Cloud.
+
 **Cloud-Teststand vom 5. Dezember 2026:** Nach ausdrücklicher Freigabe alle elf ausstehenden Migrationen ausschließlich im V2-Projekt `xdldkdhzybggvtvkvedt` angewendet; lokal und Cloud jetzt 36 Migrationen. Privater JPEG-Fotobucket, Eigentümer-Policies, RLS und effektive ACLs lesend sowie mit normalen A/B-/anonymen API-Sitzungen geprüft. Zwei neue synthetische Cloud-Testkonten und deren Testdaten wurden anschließend entfernt. Withings-Strukturen bleiben leer/inaktiv, keine Edge Functions und kein Scheduler. Ältere Angaben zu 25 Cloud-Migrationen und ausschließlich lokalen Modulen sind historische Zwischenstände. [Ausführung und Prüfgrenzen](CLOUD_TEST_DEPLOYMENT.md)
 
 **Module 1.4 und 1.5:** Migration `20261205000001_body_tape_and_photos.sql` ergänzt private Messpunkte, revisionsgeschützte Umfangswerte, eine Routinezuordnung pro Konto und den privaten Bucket `body-progress-photos`. Die Fotodatei ist der einzige persistente Fotodatensatz. Die Regeln gelten pro Eigentümer und validiertem Monat/Perspektivenpfad. Speicher- und Löschgrenzen stehen in [body-tape-photos.md](v2-app/docs/body-tape-photos.md).

@@ -320,7 +320,7 @@ try {
   assert.equal((await call(make(), 'status')).status, 400)
   ok('Anonymous and invalid session rejected')
   // Full React navigation, not a simulated handler.
-  if (!reuseServers) {
+  if (!reuseServers && !process.argv.includes('--reuse-local-vite')) {
     vite = spawn(
       process.execPath,
       [
@@ -365,6 +365,21 @@ try {
       : route.abort(),
   )
   page = await context.newPage()
+  // Retired component mounted only inside the isolated local browser test.
+  await page.route('http://127.0.0.1:5173/src/pages/SettingsPage.tsx*', async (route) => {
+    const response = await route.fetch()
+    const body = await response.text()
+    assert.ok(body.includes('_jsxDEV(MfaSettings,'))
+    await route.fulfill({
+      response,
+      body:
+        'import { WithingsConnection } from "/src/features/imports/WithingsConnection.tsx";\n' +
+        body.replace(
+          '_jsxDEV(MfaSettings,',
+          '_jsxDEV(WithingsConnection, {}, "mock"), _jsxDEV(MfaSettings,',
+        ),
+    })
+  })
   page.on('pageerror', () => errors.push('runtime'))
   await page.goto('http://127.0.0.1:5173/login')
   await page.getByLabel('E-Mail', { exact: true }).fill(email)

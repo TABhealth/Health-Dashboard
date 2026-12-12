@@ -8,6 +8,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   assert.ok(
     !(
       await a.client.rpc('hae_issue', {
+        p_scopes: ['activity', 'vitals', 'fitness', 'workouts', 'sleep'],
         p_digest: await tokenHash(token),
         p_zone: 'Europe/Berlin',
         p_source: source,

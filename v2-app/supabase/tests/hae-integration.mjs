@@ -33,6 +33,7 @@ try {
     token = generateImportToken(),
     source = 'Synthetic Watch'
   const grant = await a.client.rpc('hae_issue', {
+    p_scopes: ['body', 'steps'],
     p_digest: await tokenHash(token),
     p_zone: 'Europe/Berlin',
     p_source: source,
@@ -173,6 +174,7 @@ try {
   assert.ok(
     !(
       await a.client.rpc('hae_issue', {
+        p_scopes: ['body', 'steps'],
         p_digest: await tokenHash(extra),
         p_zone: 'Europe/Berlin',
         p_source: source,
@@ -200,7 +202,40 @@ try {
   conflict.data.metrics[0].units = 'kg'
   assert.equal(await send(conflict, extra), 409)
   if (process.argv.includes('--modules')) await verifyAppleModules({ a, b, page, send, source })
-  console.log('Browser confirmed persistent history and imported body weight.')
+  const daily = structuredClone(aggregate)
+  daily.data.metrics[0].data[0].date = '2024-01-05 00:00:00 +0100'
+  const issueDay = async (client, value, replace, scopes = ['steps']) =>
+    client.rpc('hae_issue', {
+      p_digest: await tokenHash(value),
+      p_source: source,
+      p_zone: 'Europe/Berlin',
+      p_version: 2,
+      p_kind: 'aggregate',
+      p_scopes: scopes,
+      p_replace: replace,
+    })
+  const first = generateImportToken()
+  const original = await issueDay(b.client, first)
+  assert.ok(original.data)
+  assert.ok((await issueDay(a.client, generateImportToken(), original.data)).error)
+  assert.ok((await issueDay(b.client, generateImportToken(), original.data, ['body'])).error)
+  const denied = structuredClone(daily)
+  denied.data.metrics[0].name = 'weight'
+  denied.data.metrics[0].units = 'kg'
+  denied.data.metrics[0].data[0].qty = 71
+  assert.equal(await send(denied, first), 403)
+  assert.equal(await send(daily, first), 204)
+  const choices = [generateImportToken(), generateImportToken()]
+  const attempts = await Promise.all(choices.map((k) => issueDay(b.client, k, original.data)))
+  assert.equal(attempts.filter((r) => r.data).length, 1)
+  const fresh = choices[attempts.findIndex((r) => r.data)]
+  assert.equal(await send(daily, first), 401)
+  assert.equal(await send(daily, fresh), 204)
+  const revised = structuredClone(daily)
+  revised.data.metrics[0].data[0].qty = 620
+  assert.equal(await send(revised, fresh), 204)
+  assert.equal(await send(daily, fresh), 409)
+  console.log('PASS scoped rotation, concurrent replacement, daily replay and stale correction')
 } finally {
   await browser?.close()
   server.close()

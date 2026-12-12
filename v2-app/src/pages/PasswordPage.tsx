@@ -1,3 +1,4 @@
+import { MfaGate } from '../features/auth/Mfa'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
@@ -33,23 +34,25 @@ export function PasswordPage() {
       {loading ? (
         <p role="status">Link wird geprüft …</p>
       ) : session && recovery ? (
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block">
-            Neues Passwort
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 w-full rounded border p-3"
-            />
-          </label>
-          <button disabled={busy} className="rounded bg-primary px-4 py-3 text-on-primary">
-            Passwort speichern
-          </button>
-        </form>
+        <MfaGate>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <label className="block">
+              Neues Passwort
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-2 w-full rounded border p-3"
+              />
+            </label>
+            <button disabled={busy} className="rounded bg-primary px-4 py-3 text-on-primary">
+              Passwort speichern
+            </button>
+          </form>
+        </MfaGate>
       ) : (
         <p className="mt-4">
           Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen Link an.

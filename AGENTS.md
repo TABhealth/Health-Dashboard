@@ -18,7 +18,7 @@ Seit 5. Dezember 2026 gilt der beschleunigte Entwicklungsmodus mit dem Ziel eine
 | Design, Textmenge und Barrierefreiheit | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md); spätere Wünsche in [UI_BACKLOG.md](UI_BACKLOG.md)                                              |
 | Routinen und Kalender                  | [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md)                                                                                               |
 | Körpermessungen und Analysen           | [BODY_MODULE.md](BODY_MODULE.md), [BODY_ANALYTICS.md](BODY_ANALYTICS.md)                                                             |
-| Importe und Anbietergrenzen            | [WITHINGS_INTEGRATION.md](WITHINGS_INTEGRATION.md)                                                                                   |
+| Importe und Anbietergrenzen | [HEALTH_AUTO_EXPORT.md](HEALTH_AUTO_EXPORT.md), [SECURITY_OPERATIONS.md](SECURITY_OPERATIONS.md). Withings ausschließlich über Apple Health. Direkte API dauerhaft außer Umfang, Altcode deaktiviert erhalten. |
 | Lokaler Betrieb und Prüfungen          | [LOCAL_QA.md](LOCAL_QA.md), README und Modul-Prüfberichte                                                                            |
 | Cloud-/Hostinggrenzen                  | [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md), [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md), [VERCEL_SETUP.md](VERCEL_SETUP.md) |
 

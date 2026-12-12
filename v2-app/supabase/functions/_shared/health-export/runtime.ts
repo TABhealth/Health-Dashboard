@@ -13,6 +13,7 @@ export function importRuntime(base: string, key: string) {
       },
       body: JSON.stringify(args),
     })
+    if (res.status === 403) throw Error('SCOPE_DENIED')
     if (res.status === 409) throw Error('IMPORT_CONFLICT')
     if (!res.ok) throw Error('Importtransaktion fehlgeschlagen.')
     return name === 'hae_lookup' ? res.json() : null
@@ -22,6 +23,7 @@ export function importRuntime(base: string, key: string) {
       rejection: (digest, status) => rpc('hae_rejection', { p_digest: digest, p_status: status }),
       authorize: async (digest) => {
         const grant = await rpc('hae_lookup', { p_digest: digest })
+        if (grant?.limited) throw Error('RATE_LIMIT')
         return grant && { ...grant, revoked: false }
       },
       commit: (_owner, rows, digest) => rpc('hae_commit', { p_digest: digest, p_rows: rows }),

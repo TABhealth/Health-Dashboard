@@ -3,7 +3,7 @@ import { HealthExportSettings } from '../features/health-export/HealthExportSett
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
 import { useTheme, type ThemePreference } from '../features/theme/ThemeContext'
-import { WithingsConnection } from '../features/imports/WithingsConnection'
+import { MfaSettings } from '../features/auth/Mfa'
 
 type Values = {
   locale: string
@@ -201,7 +201,7 @@ export function SettingsPage() {
         </button>
         <p role="status">{status}</p>
       </form>
-      <WithingsConnection key={userId} />
+      <MfaSettings key={userId} />
       {(((import.meta.env.VITE_APP_ENV || 'local') === 'local' &&
         import.meta.env.VITE_SUPABASE_URL === 'http://127.0.0.1:54321') ||
         (import.meta.env.VITE_APP_ENV === 'cloud-test' &&

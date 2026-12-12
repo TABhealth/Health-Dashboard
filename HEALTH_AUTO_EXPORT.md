@@ -6,25 +6,77 @@ Im Ordner `v2-app` den bestehenden lokalen Supabase-Stack und mit `npm.cmd run d
 
 ## Einrichtung auf dem iPhone 15 Pro Max
 
-Die folgenden Einstellungen sind für einen später freigegebenen Geräteversuch vorgesehen. Der lokale Server ist ausschließlich auf dem PC erreichbar. Auf dem iPhone zeigt 127.0.0.1 auf das iPhone selbst. Vor Aktivierung wird eine vom Gerät erreichbare HTTPS-Adresse mit gültiger Vertrauenskette und geprüfter Protokollierung benötigt. Die lokale Abnahme benötigt weder eine Freigabe im Heimnetz noch den Zugriff auf Apple Health.
+**Stand 12.12.2026 · Für echte Daten gesperrt.** Der veröffentlichte Endpunkt gehört zum synthetischen Testprojekt. Diese Anleitung ist ein Plan. Keine Health-Berechtigungen erteilen, keine Verknüpfung herstellen, keinen Token erzeugen und weder Run Now noch Manual Upload auslösen, solange der jeweilige Versuch nicht freigegeben ist. Auch eine deaktivierte Automation kann manuell senden. Für eine spätere Produktionsumgebung Zieladresse und Konto erneut bestätigen.
 
-1. In Health OS unter **Einstellungen → Health Auto Export** den exakten Namen der exportierenden Quelle eintragen. JSON-Version und Datenart auswählen. Die im Profil gespeicherte IANA-Zeitzone muss zum Export passen. Token erstellen und den einmalig angezeigten Wert direkt in die Automation übertragen. Der Zugang gilt 90 Tage und ist unter **Widerrufen** sofort sperrbar.
-2. In Health Auto Export unter **Automations → New Automation** eine REST-API-Automation anlegen. Einen neutralen Namen wählen. Als Format JSON und als Ziel die erst nach Bereitstellung geprüfte V2-Adresse mit dem Pfad `/functions/v1/health-export` wählen. Die Adresse enthält weder Token noch Kontokennung.
-3. Unter **HTTP Headers** den Schlüssel `Authorization` setzen. Der Wert besteht aus `Bearer`, einem Leerzeichen und dem persönlichen Import-Token. Die App setzt für JSON den Content-Type. Zugangsdaten ausschließlich auf dem Gerät hinterlegen.
-4. **Health Metrics** wählen. Nur benötigte Messwerte freigeben. In den Quellenpräferenzen genau die zum Token passende Quelle auswählen, andere Quellen ausschließen. Für einen anderen Quellnamen eine separate Automation und einen eigenen Token verwenden. Pro Messwertfamilie gilt der bei der ersten Speicherung festgelegte Datenstrom.
-5. Exportversion 2 wählen. **Summarize Data** für Einzelmessungen und Schlafintervalle ausschalten. Für aggregierte Exporte einen Token mit passender Gruppierung verwenden (Minute, Stunde, Tag, Woche oder Monat). Die Einstellung für bereits importierte Metriken beibehalten. Einheitenlokalisierung ausschalten. Für die Körperanalyse Einzelmessungen verwenden.
-6. Für **Workouts** eine getrennte Automation anlegen, Version 2 und Einzelwerte wählen. Routen und freie Metadaten abwählen. Für sparsamen Betrieb Workout-Messreihen deaktivieren oder minutengenau exportieren. Daten ohne Quellnamen lassen sich nur unter der expliziten Herkunft `Health Auto Export (ohne Quellenangabe)` importieren. Dies setzt eine überprüfte Quellenauswahl am Gerät voraus.
-7. **Batch Requests** aktivieren. Historische Daten über **Manual Upload → Start/End → Begin Export** in kleinen Abschnitten übertragen. Maximal 1 MiB und 10.000 normalisierte Werte je Anfrage. Bei HTTP 413 kleinere Zeiträume wählen. Bei 422 Quelle, Version, Einheiten und Gruppierung prüfen. Bei 409 einen konkurrierenden Datenstrom oder eine überholte Korrektur prüfen. Bei 401 Token erneuern. Nach bestätigter Speicherung antwortet der Endpunkt mit 204.
-8. Nach der späteren Gerätefreigabe zunächst einen einzelnen synthetischen Testzeitraum kontrollieren. Unter **Letzte Importe** Zeitpunkt und Zähler prüfen. Erneut senden und die Anzahl unveränderter Werte vergleichen. Erst danach die gewünschte Sync-Frequenz setzen. Hintergrundläufe hängen von iOS und der Verfügbarkeit geschützter Daten ab.
+### 1. Voraussetzungen vor dem ersten Versand
 
-[REST-Automation und historische Übertragung](https://help.healthyapps.dev/en/health-auto-export/automations/rest-api/)
+1. Erst die [Freigabekriterien](#produktive-teilfreigabe) erfüllen. Für einen reinen Gerätetest ein separates Gerät bzw. eine isolierte Health-Datenbasis mit ausschließlich synthetischen Daten verwenden. Ein synthetisches Health-OS-Konto allein schützt nicht vor dem Export echter iPhone-Daten. Keine synthetischen Werte in die persönliche Health-Historie schreiben.
+2. Auf dem iPhone in Health Auto Export den aktiven Premium-Status und **Export → Automated → New Automation** prüfen. Premium umfasst REST-Automationen laut [Tarifübersicht](https://help.healthyapps.dev/en/health-auto-export/purchases/pricing/). Die konkrete Installation wurde nicht eingesehen.
+3. Erst nach Freigabe in der Health-App über das Profil unter Apps und Dienste → Health Auto Export ausschließlich Lesezugriff für die unten gewählten Datenarten zulassen. Keine Schreibrechte, Standorte, Trainingsrouten, Herzschlagserien, EKG, Medikations- oder Gesundheitsakten freigeben. Andere Exportziele, Auto Sync und automatische iCloud-Backups für diesen Versuch ausgeschaltet lassen. Vorhandene persönliche Einstellungen nicht ungeprüft ändern. [Datenschutz des Anbieters](https://www.healthyapps.dev/health-auto-export/privacy-policy/)
+4. In Health je Messwert die verfügbaren Quellen prüfen. Für jeden Datenstrom genau eine Quelle festlegen. Bei einem genehmigten lokalen Probeexport das JSON ausschließlich auf einem geschützten Gerät prüfen. Maßgeblich sind der exakte Text von `source` bzw. bei Workouts `source.name`, Datum mit UTC-Offset, Maßeinheit und Datenart. Keine Dateien oder Header in Chat, Support oder Online-Validatoren kopieren. Fehlt die Quelle, vorerst stoppen. Keine Gerätenamen raten. Ein möglicher Personenname im Quelltext wird mitgespeichert.
+5. In Health OS die Profilzeitzone prüfen, für Deutschland `Europe/Berlin`. Unter **Einstellungen → Health Auto Export** den exakten Quellnamen, **Exportversion 2** und die passende **Datenart** aus der Tabelle wählen. Pro Automation einen separaten Zugang über **Import-Token erstellen** erzeugen. Den Wert nur einmal direkt in das Headerfeld der zugehörigen Automation übertragen. Keine Screenshots, Notizen oder geteilten Zwischenablagen. Nach dem Übertragen Zwischenablage überschreiben. Nur der Token selbst ist geheim, niemals das Health-OS-Passwort oder Supabase-Schlüssel eintragen.
+
+### 2. Gemeinsame Eingaben in Health Auto Export
+
+| Einstellung | Wert |
+| --- | --- |
+| Name | Neutral, z. B. HOS-01, HOS-02. Keine Namen oder Messwerte. |
+| Ziel und Format | REST API → JSON → Continue, Export Version 2 |
+| URL des **Testprojekts** | `https://xdldkdhzybggvtvkvedt.supabase.co/functions/v1/health-export` |
+| Methode | POST, falls auswählbar. Kein zusätzlicher Schrägstrich, keine URL-Parameter. |
+| HTTP Headers → Key | `Authorization` |
+| HTTP Headers → Value | `Bearer <IMPORT-TOKEN>` – Platzhalter samt Klammern durch den kompletten Token ersetzen, genau ein Leerzeichen nach Bearer, keine Anführungszeichen. |
+| Content-Type | `application/json` setzt die App bei JSON selbst. Keinen zweiten Eintrag anlegen. Kein apikey-Header. |
+| Request Timeout | 30 Sekunden als Startwert, falls einstellbar. Bei Zeitüberschreitung Importstatus prüfen und Paket verkleinern. |
+| Batch Requests | Ein. Jedes Paket ist eine eigene Transaktion. |
+| Preferred Sources | Pro Messwert nur die geprüfte Quelle. Nicht All. Excluded Sources hat Vorrang. Bei anderer Quelle eigene Automation und eigener Token. |
+| Einheiten | Metrisch, Energie möglichst kcal. Einheitenlokalisierung aus, sofern angeboten. Keine Kompression aktivieren. |
+| Date Range | Default für heute und gestern. Für einen begrenzten Ersttest ausschließlich Manual Upload mit kontrollierten Tagen. |
+| Enabled / Erinnerungen / Benachrichtigungen | Zunächst alles aus. Save speichert die Einrichtung. Run Now kann auch bei Enabled aus sofort senden. |
+
+[Offizielle REST-Anleitung](https://help.healthyapps.dev/en/health-auto-export/automations/rest-api/) · [Messwertliste](https://help.healthyapps.dev/en/health-auto-export/getting-started/supported-data/)
+
+### 3. Auswahl je Automation
+
+Die englischen Bezeichnungen sind die Referenz. Verfügbarkeit und deutsche Übersetzung hängen von Gerät, App und Datenquelle ab. Alle nicht genannten Messwerte abwählen.
+
+| Name | Data Type und Messwerte | Health OS / Summarize Data / Time Grouping | Späterer Startwert für Sync Frequency |
+| --- | --- | --- | --- |
+| HOS-01 | Health Metrics → Step Count, Walking + Running Distance, Active Energy, Apple Exercise Time, Apple Stand Hour | Tageswerte / ein / Tag | 6 Hours |
+| HOS-02 | Health Metrics → Heart Rate, Resting Heart Rate, Heart Rate Variability (SDNN), Respiratory Rate, Blood Oxygen Saturation | Tageswerte / ein / Tag | 12 Hours |
+| HOS-03 | Health Metrics → Sleep Analysis | Einzelwerte / aus / keine Gruppierung | 12 Hours |
+| HOS-04 | Health Metrics → VO2 Max | Einzelwerte / aus | 1 Day |
+| HOS-05 | Workouts → zunächst nur die gewünschten Ausdauersportarten, wenn filterbar | Einzelwerte / Include Route Data aus / Include Workout Metrics aus / keine optionalen Metadaten | 1 Day |
+| HOS-06 | Health Metrics → Weight & Body Mass, danach ggf. Body Fat Percentage und separat bestätigte Lean Body Mass | Einzelwerte / aus | 1 Day |
+
+**Erster Pilot nur mit Step Count.** Erst nach Freigabe und Bereitstellung des Sicherheitspakets für HOS-01 ausschließlich **Schritte** freigeben. In Health Auto Export nur Step Count, eine bestätigte Quelle, Tageswerte (Summarize Data an, Time Grouping Day), Export Version 2 und einen abgeschlossenen Tag wählen. Kein Workout und keine Automatik. Tag mit Apple Health vergleichen und exakt wiederholen. Die Tagessumme muss unverändert bleiben, die Historie muss eine Wiederholung statt eines neuen Werts zeigen. Bei fehlendem source, verschobener Tagesgrenze oder Abweichung stoppen. Echte Gerätedaten dürfen nicht an die Testadresse.
+
+Später für das vollständige HOS-01 Schritte und Aktivität, HOS-02 Vitalwerte, HOS-03 Schlaf, HOS-04 VO₂max, HOS-05 Trainings und HOS-06 Körpermessungen auswählen. Bei neuer Gruppenauswahl einen neuen Zugang erstellen und den vorherigen widerrufen. MFA schützt das Anlegen in Health OS, der Import selbst braucht nur seinen Bearer-Header. Der Token umfasst jeweils die gesamte Gruppe, keine einzelne Geräteidentität.
+
+### 4. Erstimport und laufender Betrieb nach Freigabe
+
+1. **Enabled aus lassen.** Im genehmigten Datenbestand einen abgeschlossenen Tag mit genau einer Quelle wählen. Automation → Manual Upload → Start und End → Begin Export. Zuerst sicherstellen, dass die App tatsächlich nur diesen Tag umfasst. Kein pauschales Run Now.
+2. In Health OS → Einstellungen → Health Auto Export → Aktualisieren den neuen Lauf und die Zähler prüfen. Wert, Datum, Einheit und Quelle mit Health vergleichen. Denselben abgeschlossenen Zeitraum erneut senden. Erwartet werden nur unveränderte Einträge, keine weiteren Messungen. Bei wechselnden Tageswerten einen unveränderten abgeschlossenen Tag nehmen.
+3. Nach Freigabe des historischen Umfangs die ältesten gewünschten Tage zuerst in 7-Tage-Blöcken übertragen, bei Schlaf und Workouts zunächst nur 1–3 Tage. Zeitgrenzen und letztes erfolgreich geprüftes Datum getrennt von Gesundheitswerten notieren. Bei Schlaf je eine Nacht überlappen lassen und die Phasen auf beiden Seiten von Mitternacht prüfen. In der Sommerzeitumstellung Dauer und UTC-Offset vergleichen. Dann in Richtung gestern fortfahren. Nach dem ersten Monat Speicherzuwachs prüfen, erst danach längere Zeiträume. Nur die letzten 100 erfolgreichen Pakete bleiben im Status.
+4. Jedes Paket einzeln kontrollieren. Bei Teilfehlern keine Gesamterfolgsmeldung annehmen. Identische Pakete können erneut gesendet werden. Abweichende ältere Werte können als Konflikt abgewiesen werden. Ein geänderter Zeitstempel ohne stabile Anbieter-ID kann eine neue Messung erzeugen. Fehlende Einträge löschen keine früheren Messungen. Keine parallelen historischen und automatischen Läufe.
+5. Für die spätere Automatik erst mit gesonderter Freigabe Enabled einschalten und Update wählen. Unter iOS Einstellungen → Allgemein → Hintergrundaktualisierung die App erlauben, Stromsparmodus ausschalten und regelmäßig entsperren. iOS garantiert keinen Takt. Default schließt gestern ein. Bei mehrtägiger Lücke oder verspäteten Korrekturen gezielt per Manual Upload nachladen. Änderungen von Quelle, Gruppierung oder Zeitzone nicht durch einen neuen Token erzwingen.
+6. Token laufen nach 90 Tagen ab. Beim Öffnen des Status erscheint ab zehn Tagen Restlaufzeit ein Hinweis. Zusätzlich lokale Erinnerung für Tag 80 setzen. Automation pausieren und in Health OS **Token ersetzen** bestätigen. Der alte Zugang wird in derselben Transaktion gesperrt. Gleiche Quelle, Zeitzone, Gruppierung, Version und Gruppen bleiben erhalten. Header auf dem iPhone ersetzen und abgeschlossenen Tag nochmals prüfen. Bei Verbindungsverlust zuerst den aktuellen Status prüfen, gegebenenfalls erneut ersetzen. Geheimnis ist nicht nachlesbar. Bei Verlust sofort widerrufen. Messungen bleiben erhalten.
+7. **Fehler** – 204 gespeichert, 400 Adresse oder Transport prüfen, 401 Token ungültig oder abgelaufen, 403 unzulässige Messwertgruppe (gesamtes Paket abgewiesen), 429 Minutenlimit (mindestens eine Minute warten, dann einzeln fortsetzen), 405 falsche Methode, 409 Quellenkonflikt oder überholte Korrektur, 413 über 1 MiB, 415 falsches Format, 422 ungültige Daten oder mehr als 10.000 normalisierte Werte, 503 Verarbeitung fehlgeschlagen. Bei 413/422 zunächst das Paket verkleinern. Keine weiteren Importe bei unerklärten Duplikaten, Datenverlust oder Fehlern. Keine Protokolle mit Tokens oder Nutzdaten teilen.
+
+### 5. Withings über Apple Health
+
+Erst in Health prüfen, ob Gewicht und Körperfett bereits aus Withings vorliegen und bis zu welchem Datum. Ist das der Fall, genügt HOS-06 ohne neue Verbindung. Sonst erst nach ausdrücklicher Freigabe in der Withings-App Profil → Zahnrad → Export health data to Apple Health → Next → nur Gewicht und Körperfett auswählen → Allow → Done. Kein Rückimport in Withings erforderlich. Withings öffnen, Health öffnen, zu Withings zurückkehren und auf der Startseite nach unten ziehen. Älteste und jüngste Messung erneut kontrollieren. Ein vollständiger rückwirkender Abgleich ist nicht zugesichert.
+
+Das im März 2026 angelegte Konto liegt vor dem von Withings genannten Stichtag 13.10.2026. Kostenfreiheit für diesen Übertragungsweg ist daher zu erwarten, am Konto noch zu bestätigen. Bei einer Zahlungsaufforderung stoppen. Fettfreie Masse nur als explizit vorhandene Lean Body Mass übernehmen. Muskelmasse, Wasser und Knochenmasse nicht umdeuten. Bestehende manuelle Werte bleiben eigenständig. Überlappungen mit früheren manuellen oder direkten Importen vorab abgleichen und ausschließen. Der direkte Withings-Adapter bleibt deaktiviert.
+
+[Withings-Anleitung](https://support.withings.com/hc/en-us/articles/46746224229777-Partner-Apps-Apple-Health-Exporting-Withings-data-into-Apple-Health) · [Datenkategorien](https://support.withings.com/hc/en-us/articles/203934573-Partner-Apps-What-is-Apple-Health)
 
 ## Importvertrag
 
 - Vitalwerte umfassen Herzfrequenz mit Minimum/Mittel/Maximum, Ruhe- und Gehherzfrequenz, HRV, Erholungspuls, Blutdruck, Atemfrequenz, Sauerstoffsättigung, Temperatur und unterstützte weitere Vitalwerte. Schlafsegmente behalten Start, Ende und Stadium. Tagessummen bleiben getrennt nach Stadium, Bettzeit und Gesamtschlaf.
 - Aktivität umfasst unter anderem Schritte, Stockwerke, Energie, Distanzen, Geschwindigkeit, Leistung, Kadenz und Bewegungszeiten. Workout-Version 2 verwendet die Workout-ID. Bei Version 1 dient der Startzeitpunkt als Ersatzidentität. Ohne exportierte aktive Dauer wird die Zeitspanne als verstrichene Zeit gekennzeichnet. Distanz, Energie, verfügbare Serien und Erholungspuls haben eigene Identitäten innerhalb des Workouts.
 - Gewicht, Fettanteil und fettfreie Masse erscheinen bei Einzelmessungen als Apple-Health-Revisionen im bestehenden Körpermodul. BMI, Größe und Umfang bleiben Importwerte. Manuelle Messungen sowie die Ziele des Körpermoduls werden unabhängig geführt. Gesundheitsmetriken und Workout-Serien dürfen für Tagesbilanzen nicht addiert werden.
-- Die vollständige ausführbare Liste der unterstützten Namen, Einheiten und Umrechnungen steht im [Parser](v2-app/src/features/health-export/parser.ts). GPS, freie Workout-Metadaten, EKG, Beat-to-beat-Rohdaten, medizinische Akten und nicht modellierte Zusatzfelder gehören nicht zum Importvertrag. Unbekannte Metrikgruppen und ungültige Einheiten werden abgelehnt. Fehlende optionale Werte bleiben fehlend.
+- Die vollständige ausführbare Liste der unterstützten Namen, Einheiten und Umrechnungen steht im [Parser](v2-app/supabase/functions/_shared/health-export/parser.ts). GPS, freie Workout-Metadaten, EKG, Beat-to-beat-Rohdaten, medizinische Akten und nicht modellierte Zusatzfelder gehören nicht zum Importvertrag. Unbekannte Metrikgruppen und ungültige Einheiten werden abgelehnt. Fehlende optionale Werte bleiben fehlend.
 - Messwerte ohne Anbieter-ID werden innerhalb einer Quelle anhand Metrik und UTC-Zeit identifiziert. Mehrdeutige Einträge innerhalb eines Batches werden abgewiesen. Änderungen des Ursprungszeitpunkts lassen sich ohne stabile ID nicht zuverlässig als Korrektur erkennen. Bereits abgelöste Werte werden bei erneutem Empfang als Konflikt zurückgewiesen. Das Fehlen einer früheren Messung in einem späteren Export löst keine Löschung aus.
 
 [Gesundheitsmetriken](https://help.healthyapps.dev/en/health-auto-export/export-format/health-metrics/) · [Workout-Formate](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/)
@@ -33,7 +85,50 @@ Die folgenden Einstellungen sind für einen später freigegebenen Geräteversuch
 
 Die fünf lokalen Vorwärtsmigrationen vom 10. Dezember 2026 richten das private Schema, explizite Funktionsrechte, Quellenbindung, Korrekturschutz, Gruppierung und Fehlerstatus ein. RLS gilt auch für Tokens und Metadaten. Konten erhalten nur die eigenen Statusdaten sowie Funktionen zur Erstellung und Sperrung von Zugängen. Der Server erhält den Besitzer aus der Tokenprüfung. SHA-256-Digests schützen die zufälligen 256-Bit-Tokens. Derselbe Datenbankcommit umfasst Messungen, Körperrevisionen und Erfolgszähler. Kontobezogene Sperren serialisieren Parallelimporte. Die letzte klassifizierte Ablehnung je Token und die letzten 100 erfolgreichen Batches je Konto bleiben sichtbar. Die Datenbank speichert keine vollständigen Anfragekörper.
 
-Die Messung mit [hae-storage.sql](v2-app/supabase/tests/hae-storage.sql) belegte für 100.000 synthetische Schrittwerte einschließlich der zugehörigen Tabellenindizes **29.556.736 Byte**. Die temporäre Tabelle wurde zurückgerollt. Für fünf Jahre zu 365 Tagen ergeben sich bei 50 Werten pro Tag ca. 27 MB, bei 300 ca. 162 MB, bei 1.440 ca. 777 MB. Das sind Hochrechnungen der Messtabelle. Körperrevisionen, Korrekturhistorie, sonstige Tabellen und freier Platz für PostgreSQL kommen hinzu. Das Free-Limit beträgt 500 MB pro Projekt. Hochfrequente Mehrjahresimporte überschreiten es bereits mit einem einzelnen Minutenwert. [Supabase-Kontingente](https://supabase.com/docs/guides/platform/billing-on-supabase)
+### Speicherplanung am 12.12.2026
+
+Lesende Momentaufnahme im V2-Testprojekt: 14.694.067 Byte Datenbank, davon 253.952 Byte private HAE-Tabellen einschließlich Indizes. [Supabase Free](https://supabase.com/docs/guides/platform/billing-on-supabase) nennt 500 MB pro Projekt. Das interne Planungsbudget von 250 MB für Importe ist keine technische Sperre.
+
+Die erneute lokale [Messung](v2-app/supabase/tests/hae-storage.sql) einschließlich aktuellem Kalenderindex ergab 30.572.544 Byte für 100.000 synthetische Schrittwerte, rund 306 Byte je Zeile. Die temporäre Tabelle wurde zurückgerollt. Hochrechnung mit 365 Tagen pro Jahr und dezimalen MB:
+
+| Normalisierte Zeilen pro Tag | Ein Jahr | Fünf Jahre |
+| ---: | ---: | ---: |
+| 50 | 5,6 MB | 27,9 MB |
+| 100 | 11,2 MB | 55,8 MB |
+| 300 | 33,5 MB | 167,4 MB |
+| 1.440 | 160,7 MB | 803,4 MB |
+
+Ein Minutenwert rund um die Uhr sprengt das Budget in ungefähr 19 Monaten, drei Herzfrequenzwerte je Minute in rund sechs Monaten. Zeilenlängen, Workout-IDs, Schlafsegmente, Revisionen, Körperprojektionen und sonstige Tabellen verändern den Verbrauch. Eine geringere Sendefrequenz reduziert dieselben Einzelmessungen nicht. Die Gruppierung entscheidet. Planungsziel zunächst höchstens 300 Zeilen täglich im Mittel. Die vorgeschlagenen sechs Automationen ergeben nominell elf Läufe pro Tag vor Batching und Aufteilung nach Quellen. Nach dem Pilot, nach 30 Tagen und danach monatlich Tabellen- und Projektgröße prüfen. Bei 200 MB Importanteil oder 400 MB Gesamtgröße vor weiteren historischen Importen neu planen. Keine automatische Löschung.
+
+## Produktive Teilfreigabe
+
+**Sicherheitsstand vom 12.12.2026.** [Windows-Sicherung, Wiederherstellung, MFA und Datenschutz](SECURITY_OPERATIONS.md) gelten zusätzlich. Die folgende Tabelle beschreibt den früheren Cloud-Stand. Inzwischen sind Gruppen, atomarer Austausch, Kontolimits, Tageswiederholungen, Widerruf, Nutzertrennung und Wiederherstellung mit synthetischen Konten im V2-Projekt geprüft. Keine Gerätefreigabe.
+
+**Entscheidung am 12.12.2026: synthetischer Testbetrieb bestätigt, echte Daten noch gesperrt.** Das V2-Testprojekt ist keine isolierte Produktivumgebung.
+
+| Prüfpunkt | Ergebnis und Grenze |
+| --- | --- |
+| HTTPS und Zugriff | Version 2 aktiv. GET 405, POST ohne Token 401, jeweils leer, no-store und HSTS. Gateway-JWT-Prüfung für diese Function aus, Prüfung durch eigenen Bearer-Handler. Anonyme Anmeldung und öffentliche Registrierung laut Auth-Einstellungen deaktiviert. |
+| Datenbank | Lesend bestätigt: RLS in allen privaten HAE-Tabellen, kein privater Schemazugriff oder direkter Commit für angemeldete Clients, keine Tokenausgabe für anonyme Clients. Cloud-Zwei-Konten- und Widerrufstests siehe unten. Erneut lokal getestet mit realem HTTPS, synthetischen Konten, Wiederholungen und Browser. |
+| Zugangsrisiko | Ein Token ist an Konto, Quellenbezeichnung, Format und Gruppierung gebunden. Die Quelle ist eine übermittelte Zeichenkette, kein Gerätebeweis. Es gibt keine Token-Beschränkung auf einzelne Metriken. Mit einem entwendeten Zugang sind zusätzliche unterstützte Werte und Korrekturen möglich. Keine eigene Kontoquote oder belegte Begrenzung der Anfragen pro Zeitfenster. Der Server verwendet einen weitreichenden privilegierten Schlüssel. |
+| Protokolle | Neue Stichprobe von 22 verfügbaren Function-Aufrufen im letzten Stundenfenster inklusive früherer Prüfungen. Keine Treffer für Importtoken- oder Secret-Key-Muster, Authorization- oder Body-Felder. Netzwerkmetadaten vorhanden. Schon vor der Ablehnung können Pfade beim Gateway erscheinen. Keine Geheimnisse oder Messwerte in URLs, Namen oder benutzerdefinierten Zusatzheadern. Kein Nachweis über interne Anbieterarchive, iOS-Zwischenablage, iPhone-App-Protokolle oder Sicherungen. |
+| Übertragung | Offizielles REST-JSON und geprüfte synthetische Formate passen grundsätzlich. Offen sind die tatsächlich ausgegebenen Quellen, Einheiten, Tagesgrenzen, Intervalle, App-Reaktion auf HTTP 204, Wiederholungsverhalten und Hintergrundläufe auf dem iPhone. |
+| Wiederherstellung | Lokaler synthetischer PostgreSQL-Test bestanden. Keine unabhängige produktive Kopie, keine vollständige Wiederherstellung einer gehosteten Instanz nachgewiesen. |
+
+### Wiederherstellungsprobe und Sicherungsplan
+
+Im Ordner `v2-app` mit lokalem Docker Desktop und laufendem V2-Stack: `node supabase/tests/hae-restore-drill.mjs`. Der [Test](v2-app/supabase/tests/hae-restore-drill.mjs) akzeptiert nur den lokalen Windows-Docker-Endpunkt und den V2-Datenbankcontainer. Er kopiert Schema und den allgemeinen Metrikkatalog, keine bestehenden Benutzerzeilen. In einer eigenen leeren Datenbank legt er zwei künstliche Identitäten, Zielhistorie, Importwerte, Gewichtskorrektur und einen widerrufenen Zugang an. Ein PostgreSQL-Archiv wird im Arbeitsspeicher mit AES-256-GCM verschlüsselt. Eine absichtlich beschädigte Kopie scheitert. Nach Entschlüsselung und SHA-256-Abgleich erfolgt pg_restore in die zweite Testdatenbank. Prüfsummen von neun Tabellen, Revisionen, Sperrstatus, Berichtsabruf, effektive Rechte und Nutzertrennung stimmen. Beide Testdatenbanken wurden anschließend entfernt.
+
+Die Probe teilt sich Server, PostgreSQL-Rollen und Infrastruktur mit der Testquelle. Schlüssel und Archiv werden nicht aufbewahrt. Sie beweist weder einen unabhängigen Datenbestand noch die Wiederherstellung von Passwörtern, aktiven Sitzungen, Storage-Dateien, Secrets oder der gesamten Plattform.
+
+**Vor einer produktiven Nutzung noch einzurichten und nachzuweisen**
+
+1. Eigene Produktionsgrenze festlegen. Testkonten und Testimporte nicht übernehmen. Administratorzugänge mit MFA, Wiederherstellungswegen und minimalen Rechten absichern. Passwortwiederherstellung des Benutzerkontos praktisch prüfen. Zugangsumfang für den Pilot, Missbrauchsschutz, Tokenrotation und Warnung bei ungewöhnlichem Wachstum umsetzen oder gleichwertig absichern.
+2. Speicherorte, Aufbewahrung, Protokollzugriff, Datenflüsse einschließlich Edge-Region, Auth, Hosting, Geräte-Backups und Löschung klären. Datenbankregion allein belegt keine ausschließliche Verarbeitung in der EU. Individuelle Datenlöschung einschließlich Historien, Kopien und Wiederherstellungen erproben.
+3. Vorschlag für die Freigabe: täglich konsistente verschlüsselte Sicherung, zusätzlich vor historischen Importen und Migrationen. Unabhängiges, versioniertes und zugriffsgeschütztes Ziel außerhalb des Supabase-Kontos, mindestens eine getrennte Offline-Kopie, Schlüssel separat wiederherstellbar. Zielwerte höchstens 24 Stunden Datenverlust und Wiederanlauf innerhalb eines Tages. Aufbewahrung und Löschfristen vorab festlegen. Erfolgs- und Altersprüfung ohne Dateninhalte. Kein Speichern im Repository.
+4. Daten, private Schemas, Auth-Zuordnung, Rollen, RLS, Funktionen, Zielhistorien, Migrationen und Konfiguration inventarisieren. Storage-Dateien einschließlich privater Fotos separat sichern und mit Prüfsummen abgleichen. [Supabase-Backups](https://supabase.com/docs/guides/platform/backups) enthalten keine Storage-Dateien. Der Anbieter empfiehlt eigene externe Sicherungen für Free-Projekte.
+5. Mit der unabhängig aufbewahrten Kopie auf einem getrennten, isolierten Ziel wiederherstellen und Zeit messen. Ausgehende Dienste sperren. Alte Sitzungen und Importzugänge vor Öffnung ungültig machen, damit eine ältere Sicherung keinen widerrufenen Zugang reaktiviert. Referenzdaten, Korrekturen, Login, fehlende Fremdzugriffe, Fotozugriff und Wiederholungsimporte testen. Nachweis vor Erstbetrieb und regelmäßig wiederholen.
+6. Erst nach dokumentierter Sicherheitsentscheidung und ausdrücklicher Freigabe ein eng begrenzter Geräteversuch. Danach getrennte Entscheidung über Historie, weitere Messwerte und Dauerbetrieb. Bei Unsicherheit Automation aus, Zugang widerrufen und Ursache klären.
 
 ## Frühere Prüfergebnisse der Importgrundlage
 

@@ -74,6 +74,8 @@ export function createImportHandler(
       return reply(204)
     } catch (error) {
       if (error instanceof Error && error.message === 'IMPORT_CONFLICT') return reply(409)
+      if (error instanceof Error && error.message === 'RATE_LIMIT') return reply(429)
+      if (error instanceof Error && error.message === 'SCOPE_DENIED') return reply(403)
       return reply(503)
     }
   }
