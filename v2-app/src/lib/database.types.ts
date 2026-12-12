@@ -3,6 +3,84 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      apple_health_goals: {
+        Row: {
+          daily_steps: number | null
+          exercise_minutes: number | null
+          move_kcal: number | null
+          revision: number
+          sleep_minutes: number | null
+          stand_hours: number | null
+          user_id: string
+          weekly_minutes: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          daily_steps?: number | null
+          exercise_minutes?: number | null
+          move_kcal?: number | null
+          revision?: number
+          sleep_minutes?: number | null
+          stand_hours?: number | null
+          user_id?: string
+          weekly_minutes?: number | null
+        }
+        Update: {
+          daily_steps?: number | null
+          exercise_minutes?: number | null
+          move_kcal?: number | null
+          revision?: number
+          sleep_minutes?: number | null
+          stand_hours?: number | null
+          user_id?: string
+          weekly_minutes?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'apple_health_goals_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: true
+            referencedRelation: 'user_settings'
+            referencedColumns: ['user_id']
+          },
+        ]
+      }
+      apple_ring_history: {
+        Row: {
+          changed_at: string
+          exercise_minutes: number | null
+          move_kcal: number | null
+          revision: number
+          stand_hours: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          exercise_minutes?: number | null
+          move_kcal?: number | null
+          revision: number
+          stand_hours?: number | null
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          exercise_minutes?: number | null
+          move_kcal?: number | null
+          revision?: number
+          stand_hours?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'apple_ring_history_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'apple_health_goals'
+            referencedColumns: ['user_id']
+          },
+        ]
+      }
       body_measurement_values: {
         Row: {
           metric_code: string
@@ -953,6 +1031,22 @@ export type Database = {
       }
     }
     Functions: {
+      apple_health_report: { Args: { p_from: string; p_to: string }; Returns: Json }
+      hae_commit: { Args: { p_digest: string; p_rows: Json }; Returns: undefined }
+      hae_issue: {
+        Args: {
+          p_digest: string
+          p_kind: string
+          p_source: string
+          p_version: number
+          p_zone: string
+        }
+        Returns: string
+      }
+      hae_lookup: { Args: { p_digest: string }; Returns: Json }
+      hae_rejection: { Args: { p_digest: string; p_status: number }; Returns: undefined }
+      hae_revoke: { Args: { p_id: string }; Returns: undefined }
+      hae_status: { Args: Record<PropertyKey, never>; Returns: Json }
       health_os_v2_change_routine_status: {
         Args: {
           p_client_request_id: string
@@ -1176,6 +1270,22 @@ export type Database = {
       }
       health_os_v2_valid_food_items: { Args: { items: Json }; Returns: boolean }
       health_os_v2_valid_food_values: { Args: { items: Json }; Returns: boolean }
+      save_apple_goals: {
+        Args: { p_minutes: number; p_revision: number; p_sleep: number; p_steps: number }
+        Returns: undefined
+      }
+      save_apple_targets: {
+        Args: {
+          p_exercise: number
+          p_minutes: number
+          p_move: number
+          p_revision: number
+          p_sleep: number
+          p_stand: number
+          p_steps: number
+        }
+        Returns: undefined
+      }
       strength_check_set: {
         Args: { p_done: boolean; p_revision: number; p_session: string; p_set: string }
         Returns: undefined

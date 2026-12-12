@@ -231,3 +231,18 @@ Lokale Abschlussprüfung am 09.12.2026: 195 Frontendtests, 302 pgTAP-Tests und r
 
 Abschluss 09.12.2026: Die drei offenen Browserprüfungen sind bestanden. Vorlage speichern/starten erzeugt alle vorbereiteten offenen Sätze; Offline-Löschung synchronisiert; konkurrierende Änderung bleibt erhalten und ist explizit auflösbar. Fehlende Vorlagen-Speicheraktion wiederhergestellt. Fünf Migrationen nach erfolgreichem Dry-Run im bestätigten V2-Projekt angewendet. Hosting und Cloud-Abnahme folgen.
 Cloud-Abschluss 09.12.2026: Commit 94d69862f5de459074b425764f81d15607b2f79c unter https://health-os-v2.vercel.app veröffentlicht. Deployment dpl_HAMuutrpvWuSG4fMPajM4vSGCJy2 READY und Production-Slot bestätigt. Alle fünf Krafttrainingsmigrationen angewendet. Echte Cloudtests mit zwei neuen synthetischen Konten bestanden: anonymer und fremder Zugriff abgelehnt, Training, Dezimalgewicht, Vorlagenstart mit zehn vorbereiteten Sätzen, direkte SPA-Route, Header/CSP und responsive Ansichten. Beide neu angelegten Konten anschließend erfolgreich über Admin-API gelöscht, Trainingsdaten kaskadierend entfernt. Bestehende Konten nicht geändert. Remote-main weiterhin 4ceee9c17a5886cf27e3c5a5f4ed8f15607dff98. Körperentwicklung verbindlich in AGENTS.md und DESIGN_SYSTEM.md als grafische Modulreferenz verankert. Physische Geräteabnahme, produktive Sicherheitsfreigabe, Cloud-E-Mail und Backup-/Restore-Nachweise weiterhin separat offen.
+Modul 4.1 lokal mit synthetischem HTTPS-Import, PostgreSQL, Wiederholungsimport und Browseranzeige geprüft. 202 Unit-/Frontendtests und 323 Datenbanktests bestanden. Geräteabnahme und externer Betrieb offen. [Anleitung und Grenzen](HEALTH_AUTO_EXPORT.md).
+
+Module 4.2–4.4 lokal implementiert. Vitalwerte, Schlaf und Ausdauer verwenden die Daten aus 4.1, die Diagrammkomponente der Körperentwicklung und private persönliche Ziele. Manuell abgenommen am 12.12.2026. [Fachregeln, Quellenbeschränkungen und Prüfanleitung](HEALTH_AUTO_EXPORT.md).
+
+Für die nächste gemeinsame Abnahme wurden die Moduloberflächen 4.2–4.4 geschlossen überarbeitet. Maßgeblich sind der aktuelle Oberflächenabschnitt und die Prüfschritte in [HEALTH_AUTO_EXPORT.md](HEALTH_AUTO_EXPORT.md). Grafische Referenz bleibt Körperentwicklung. Die optische Abnahme liegt beim Nutzer; neue QA-Screenshots werden nur auf ausdrücklichen Auftrag erstellt.
+
+Abschlussprüfung der Modul-4-Oberflächen bestanden mit 207 Frontend-/Unit- und 327 Datenbanktests, 50 Migrationen im restriktiven Rollback-Replay und vollständigem lokalen Integrationslauf einschließlich Routine-Service. Die drei Module sind funktional lokal abnahmebereit. Damals noch vor der manuellen Abnahme, siehe [Nachweise und verbleibende Grenzen](HEALTH_AUTO_EXPORT.md).
+
+11.12.2026 · Modul 4 lokal angepasst. Unabhängige Siebentageskarten, vereinfachte Schlafübersicht und historisierte Ringziele im bestehenden Demokonto. Schlafscore im Export nicht bestätigt, Schlafdauerverlauf bleibt bestehen. Keine Herzfrequenzzonen vorgesehen. Am 12.12.2026 durch den Nutzer abgenommen.
+
+### 12.12.2026 – Modul 4 lokal abgenommen
+
+Der Nutzer hat die manuelle Abnahme bestätigt. Lokale Abschlussprüfung einschließlich der neuen Edge Function, HTTPS-Import, Browser, Offline-Build und restriktivem Migrations-Replay bestanden. 207 Frontend-/Unit- und 332 Datenbanktests. Das lokale Demokonto bleibt erhalten.
+
+Nach ausdrücklicher Bestätigung der acht ausstehenden Migrationen wurden diese ausschließlich im V2-Testprojekt angewendet (51 insgesamt). Edge Function health-export für synthetische Tests bereitgestellt. Erste Zwei-Konten-Prüfung mit Protokollkontrolle und Bereinigung bestanden. [Prüfdetails und Grenzen](HEALTH_AUTO_EXPORT.md#abschlussprüfung-12122026).

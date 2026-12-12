@@ -1,0 +1,12 @@
+begin;
+select no_plan();
+select ok(not has_schema_privilege('authenticated','hae_private','usage'),'client has no private schema access');
+select ok(not has_schema_privilege('anon','hae_private','usage'),'anonymous has no private schema access');
+select ok(c.relrowsecurity,'RLS enabled on '||c.relname) from pg_class c where relnamespace='hae_private'::regnamespace and relkind='r';
+select ok(not has_table_privilege('authenticated',c.oid,'select,insert,update,delete,truncate,references,trigger'),'no client grants on '||c.relname) from pg_class c where relnamespace='hae_private'::regnamespace and relkind='r';
+select ok(not has_function_privilege('anon',p.oid,'execute'),'anonymous denied '||p.proname) from pg_proc p where pronamespace='public'::regnamespace and starts_with(proname,'hae_');
+select ok(not has_function_privilege('authenticated','public.hae_lookup(text)','execute'),'token lookup server only');
+select ok(not has_function_privilege('authenticated','public.hae_commit(text,jsonb)','execute'),'commit server only');
+select ok(not rolbypassrls and not rolsuper and not rolcanlogin,'worker is restricted') from pg_roles where rolname='health_os_hae';
+select * from finish();
+rollback;

@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 // Real React, local Storage and PostgreSQL. All files and users are synthetic.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'

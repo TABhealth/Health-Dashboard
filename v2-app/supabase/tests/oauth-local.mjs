@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 // Real local Edge + Auth + PostgreSQL + React browser. No remote destination accepted.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'

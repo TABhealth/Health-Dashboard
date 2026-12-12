@@ -256,3 +256,13 @@ RLS beschränkt Tagebuch, Bibliothek und Ziele auf die angemeldete Person. Der B
 ## Krafttraining – Zuordnung und Reihenfolge
 
 Migration 20261206000004 ergänzt die RLS-geschützte Tabelle strength_routine_links. Eine abgeschlossene Einheit und eine Routineinstanz können jeweils höchstens einmal zugeordnet werden. Ein Trigger prüft Eigentümer und lokalen Tag und verwendet die vorhandene revisionierte Statusfunktion in derselben Transaktion. Bei Konflikten werden Link und Statusänderung gemeinsam zurückgerollt. strength_reorder sperrt Training und betroffene Sätze, vergleicht die bisherige Reihenfolge und akzeptiert eine vollständige Permutation. Die Trainingsanalyse liest die vorhandenen Körper- und Ernährungseinträge ohne zusätzliche fachliche Kopie.
+
+### Vitalwerte, Schlaf und Ausdauer (4.2–4.4)
+
+Migration 20261210000006 ergänzt einen Kalenderindex auf den Importwerten und eine normalisierte, optionale Erweiterung von user_settings für Schlafminuten je Nacht, Schritte je Tag und Trainingsminuten je Woche. Ein leerer Zielwert bleibt NULL. Die Revision verhindert das Überschreiben zwischen Geräten. Authentifizierte Konten lesen ausschließlich die eigenen Ziele per RLS und schreiben über save_apple_goals. apple_health_report ermittelt das Konto serverseitig, begrenzt das Datumsfenster und liefert Tagesaggregate, Schlafintervalle, Trainingshistorie, letzten erfolgreichen Import und projektweite Speicherbelegung. Es werden keine Importmessungen in neue Tabellen kopiert. Rechenregeln und manuelle Prüfung stehen in [HEALTH_AUTO_EXPORT.md](HEALTH_AUTO_EXPORT.md).
+
+Die lokale Migration 20261210000007 erweitert apple_health_report um die externe Workout-Identität, verfügbare Distanz, Energie, Höhenmeter, Geschwindigkeit und exportierte Herzfrequenz-Gruppenmittel. Die bisherige Identitätsprüfung, RLS und Ausführungsberechtigungen bleiben wirksam. Die Projektion liest ausschließlich vorhandene Importwerte derselben Person und Workout-Identität.
+
+### Persönliche Aktivitätsringe
+
+Migration 20261211000001 ergänzt drei optionale Tagesziele in `apple_health_goals`. Die authentifizierte Funktion `save_apple_targets` prüft die bestehende Revision über `save_apple_goals` und schreibt geänderte Ringziele einschließlich Löschungen atomar in `apple_ring_history`. Der Schlüssel besteht aus Konto und Revision, der Zeitstempel gibt den Änderungszeitpunkt an. Alte Aufrufe lassen die Ringziele unverändert. Kein Backfill. Nur eigene Historie ist über RLS lesbar, direkte API-Schreibrechte fehlen. Kontolöschung entfernt die abhängige Historie.

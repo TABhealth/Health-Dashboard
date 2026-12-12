@@ -1,5 +1,6 @@
 {
   "functions": {
+    "health-export": { "verify_jwt": false, "import_map": "./functions/health-export/deno.json" },
     "withings-oauth": { "verify_jwt": false },
     "withings-demo": { "verify_jwt": false, "import_map": "./functions/withings-demo/deno.json" },
   },

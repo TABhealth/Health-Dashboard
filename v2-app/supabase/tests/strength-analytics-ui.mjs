@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 import { mkdir } from 'node:fs/promises'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'

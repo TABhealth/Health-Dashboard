@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 // Read-only review of the existing local synthetic demo. Never changes its password or body data.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'

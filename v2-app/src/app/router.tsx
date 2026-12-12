@@ -1,3 +1,4 @@
+import { ApplePage } from '../features/apple-health/ApplePage'
 import { createBrowserRouter } from 'react-router-dom'
 import { RootLayout } from '../layouts/RootLayout'
 import { AppErrorPage } from '../pages/AppErrorPage'
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
           { path: 'koerper', element: <BodyPage /> },
           { path: 'krafttraining', element: <StrengthPage /> },
           { path: 'ernaehrung', element: <NutritionPage /> },
+          ...(['vitalwerte', 'schlaf', 'aktivitaet'] as const).map((section) => ({
+            path: section,
+            element: <ApplePage section={section} />,
+          })),
           ...navigationGroups.flatMap((group) =>
             group.items
               .filter(
@@ -48,6 +53,9 @@ export const router = createBrowserRouter([
                     '/koerper',
                     '/ernaehrung',
                     '/krafttraining',
+                    '/vitalwerte',
+                    '/schlaf',
+                    '/aktivitaet',
                   ].includes(path),
               )
               .map(([title, path]) => ({

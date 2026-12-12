@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -180,7 +181,11 @@ try {
     0,
     `React-/Browser-Laufzeitfehler: ${runtimeErrors.join('; ')}`,
   )
-  assert.deepEqual(failedRequests, [], 'Fehlgeschlagene API-Anfragen festgestellt')
+  assert.deepEqual(
+    failedRequests,
+    [],
+    'Fehlgeschlagene API-Anfragen: ' + JSON.stringify(failedRequests),
+  )
   console.log(
     'Einstellungen: Sidebar, Konto, Mobil, Direktaufruf, atomare Speicherung und erneutes Laden erfolgreich; keine Konsolen- oder API-Fehler',
   )

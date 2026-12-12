@@ -1,3 +1,6 @@
+import { useAppleReport } from '../features/apple-health/useAppleReport'
+import { nights, dailyRows, num } from '../features/apple-health/model'
+import { addDays, dayInZone } from '../features/body/analytics/prepare'
 import { StrengthStats } from '../features/strength/StrengthStats'
 import { NutritionSummary } from './NutritionPage'
 import { useState } from 'react'
@@ -20,6 +23,20 @@ const widgets = [
 export function HomePage() {
   const [preview, setPreview] = useState(false)
   const timezone = useProfileTimezone()
+  const today = dayInZone(
+    new Date().toISOString(),
+    timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+  )
+  const apple = useAppleReport(addDays(today, -6), today, 0, !preview)
+  const appleReport = apple?.report
+  const night = appleReport && nights(appleReport).at(-1)
+  const pulse = appleReport && dailyRows(appleReport, 'resting_heart_rate').at(-1)
+  const variability = appleReport && dailyRows(appleReport, 'heart_rate_variability').at(-1)
+  const live: Record<string, { value: string; day?: string }> = {
+    sleep: { value: num(night?.minutes, 'min'), day: night?.day },
+    'resting-heart-rate': { value: num(pulse?.latest, 'bpm'), day: pulse?.day },
+    hrv: { value: num(variability?.latest, 'ms'), day: variability?.day },
+  }
   const hour = Number(
     new Intl.DateTimeFormat('de-DE', {
       hour: 'numeric',
@@ -75,10 +92,17 @@ export function HomePage() {
                     </span>
                   </div>
                   <p className="mt-2 text-xl font-semibold sm:mt-5 sm:text-2xl">
-                    {preview ? demo : '—'}
+                    {preview ? demo : (live[id]?.value ?? '—')}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    {preview ? 'Beispielwert' : 'Keine Angabe'}
+                    {preview
+                      ? 'Beispielwert'
+                      : (live[id]?.day ??
+                        (apple?.error
+                          ? 'Laden fehlgeschlagen'
+                          : appleReport
+                            ? 'Keine Angabe'
+                            : 'Wird geladen …'))}
                   </p>
                 </Card>
               ),
@@ -118,15 +142,28 @@ export function HomePage() {
               <EmptyState>Du hast noch keine Ziele eingerichtet.</EmptyState>
             </div>
           </Card>
+          {!preview && appleReport && (
+            <Card>
+              <h2 className="font-semibold">Aktivität heute</h2>
+              <a href="/aktivitaet">
+                {num(dailyRows(appleReport, 'step_count').find((r) => r.day === today)?.total)}{' '}
+                Schritte
+              </a>
+            </Card>
+          )}
           <Card className="xl:col-span-3">
             <div className="flex flex-wrap justify-between gap-3">
               <div>
                 <h2 className="font-semibold">Datenquellenstatus</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Manuelle Eingaben und spätere Integrationen
+                  {preview
+                    ? 'Beispieldaten'
+                    : appleReport?.synced
+                      ? 'Apple Health · ' + new Date(appleReport.synced).toLocaleString('de-DE')
+                      : 'Apple Health'}
                 </p>
               </div>
-              <Badge>In Vorbereitung</Badge>
+              <Badge>{preview ? 'Vorschau' : appleReport?.synced ? 'Synchronisiert' : '—'}</Badge>
             </div>
           </Card>
         </div>

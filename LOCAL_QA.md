@@ -89,3 +89,7 @@ Die Prüfung ist keine formelle Sicherheitszertifizierung. Die lokalen Ports 543
 8. Lokale Entwicklung, Cloud-Testbetrieb und späteren Produktivbetrieb ausdrücklich trennen. Vor echten Daten gesonderte Sicherheits-, Backup-, Wiederherstellungs- und Datenschutzabnahme durchführen.
 
 Es wurde keine Cloud-Verbindung, kein Deployment, Commit oder Push ausgeführt.
+
+## QA-Screenshots und funktionale Browserprüfungen
+
+Seit der aktuellen Modul-4-Überarbeitung übernimmt der Nutzer die optische Abnahme. QA-Screenshot-Dateien werden standardmäßig unterdrückt. Die vorhandenen Browserskripte laden dafür browser-policy.mjs; die Regel gilt auch für persistente Browserprofile und Elementaufnahmen mit Dateipfad. Eine spätere ausdrücklich beauftragte Aufnahme benötigt HEALTH_OS_QA_SCREENSHOTS=1. Bestehende reine Pixelvergleiche zur funktionalen Zeichenprüfung laufen im Arbeitsspeicher. Responsive Prüfungen, Tastaturbedienung, Diagrammfunktion und leere/gefüllte Ansichten bleiben Bestandteil der Tests.

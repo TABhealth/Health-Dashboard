@@ -1,3 +1,4 @@
+import './browser-policy.mjs'
 // Real local browser/API test. Never loads cloud env files or records credentials.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'

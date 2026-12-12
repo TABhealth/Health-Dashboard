@@ -1,0 +1,211 @@
+import './browser-policy.mjs'
+import { verifyAppleModules } from './apple-modules.mjs'
+import { randomUUID } from 'node:crypto'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { request } from 'node:https'
+import { createClient } from '@supabase/supabase-js'
+import { chromium, expect } from '@playwright/test'
+import {
+  localStatus,
+  base,
+  localCertificate,
+  importServer,
+} from '../../server/health-auto-export.mjs'
+import { generateImportToken, tokenHash } from '../../src/features/health-export/handler.ts'
+const state = localStatus(),
+  tls = localCertificate(),
+  server = importServer(state, tls)
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const clients = [],
+  admin = createClient(base, state.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+let browser
+try {
+  for (let i = 0; i < 2; i++) {
+    const email = 'hae-synthetic-' + randomUUID() + '@example.test',
+      password = 'Test-' + randomUUID()
+    const client = createClient(base, state.ANON_KEY, { auth: { persistSession: false } })
+    const { data, error } = await client.auth.signUp({ email, password })
+    assert.ok(!error && data.session, 'synthetic signup')
+    clients.push({ client, email, password, id: data.user.id })
+  }
+  const [a, b] = clients,
+    token = generateImportToken(),
+    source = 'Synthetic Watch'
+  const grant = await a.client.rpc('hae_issue', {
+    p_digest: await tokenHash(token),
+    p_zone: 'Europe/Berlin',
+    p_source: source,
+    p_version: 2,
+    p_kind: 'sample',
+  })
+  assert.ok(
+    !grant.error,
+    'issue ' +
+      grant.error?.code +
+      ' ' +
+      grant.error?.message?.replace(/[0-9a-f]{32,}/gi, '[redacted]'),
+  )
+  const payload = (qty) => ({
+    data: {
+      metrics: [
+        {
+          name: 'weight',
+          units: 'kg',
+          data: [{ date: new Date().toISOString().slice(0, 10) + ' 08:00:00 +0100', qty, source }],
+        },
+      ],
+    },
+  })
+  function send(body, credential = token) {
+    if (process.argv.includes('--edge'))
+      return fetch(base + '/functions/v1/health-export', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then((r) => r.status)
+    return new Promise((resolve, reject) => {
+      const req = request(
+        {
+          hostname: '127.0.0.1',
+          port: server.address().port,
+          path: '/import',
+          method: 'POST',
+          ca: tls.cert,
+          headers: { authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+        },
+        (res) => {
+          res.resume()
+          resolve(res.statusCode)
+        },
+      )
+      req.on('error', reject)
+      req.end(JSON.stringify(body))
+    })
+  }
+  assert.equal(await send(payload(78.25), generateImportToken()), 401)
+  assert.deepEqual(await Promise.all([send(payload(78.25)), send(payload(78.25))]), [204, 204])
+  assert.equal(await send(payload(78.5)), 204)
+  assert.equal(await send(payload(-2)), 422)
+  const stale = payload(78.25)
+  stale.data.metrics.unshift({
+    name: 'step_count',
+    units: 'count',
+    data: [{ ...stale.data.metrics[0].data[0], qty: 10 }],
+  })
+  assert.equal(await send(stale), 409)
+  assert.equal(await send(payload(78.25)), 409)
+  const own = await a.client
+    .from('body_measurement_versions')
+    .select('measurement_id,revision')
+    .eq('source', 'apple_health')
+  assert.equal(own.data.length, 2)
+  assert.equal(new Set(own.data.map((x) => x.measurement_id)).size, 1)
+  assert.equal(
+    (await b.client.from('body_measurement_versions').select('id').eq('user_id', a.id)).data.length,
+    0,
+  )
+  const history = await a.client.rpc('hae_status')
+  assert.deepEqual(
+    history.data.runs.map((r) => [r.added, r.corrected, r.repeated]),
+    [
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 0, 0],
+    ],
+  )
+  assert.equal(history.data.tokens[0].failed_status, 409)
+  assert.deepEqual((await b.client.rpc('hae_status')).data, { tokens: [], runs: [] })
+  assert.ok((await b.client.rpc('hae_revoke', { p_id: grant.data })).error)
+  assert.ok(
+    (await a.client.rpc('hae_commit', { p_digest: await tokenHash(token), p_rows: [] })).error,
+  )
+  assert.ok(!(await a.client.rpc('hae_revoke', { p_id: grant.data })).error)
+  assert.equal(await send(payload(78.5)), 401)
+  console.log(
+    'Import, concurrent repeat, correction, authorization, body revisions and revocation passed.',
+  )
+  browser = await chromium.launch({
+    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: true,
+  })
+  const page = await browser.newPage()
+  await page.route('**/*', (route) =>
+    ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)
+      ? route.continue()
+      : route.abort(),
+  )
+  await page.goto('http://127.0.0.1:5173/login')
+  await page.getByLabel('E-Mail').fill(a.email)
+  await page.getByLabel('Passwort', { exact: true }).fill(a.password)
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  await page.waitForURL('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5173/einstellungen')
+  await page.getByText('Health Auto Export', { exact: true }).click()
+  await expect(page.getByText(/1 korrigiert/)).toBeVisible()
+  await page.getByLabel('Quellname').fill('Synthetic Tablet')
+  await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
+  const tokenField = page.getByLabel('Einmalig sichtbarer Import-Token')
+  await expect(tokenField).toBeVisible()
+  const disposable = await tokenField.inputValue()
+  await page.getByRole('button', { name: 'Widerrufen' }).click()
+  await expect(tokenField).toHaveCount(0)
+  assert.equal(await send(payload(78.5), disposable), 401)
+  mkdirSync('.tmp/hae-qa', { recursive: true })
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const mode of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: mode })
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'horizontal overflow',
+      )
+      await page
+        .getByText('Health Auto Export', { exact: true })
+        .locator('..')
+        .screenshot({ path: '.tmp/hae-qa/settings-' + width + '-' + mode + '.png' })
+    }
+  }
+  await page.goto('http://127.0.0.1:5173/koerper')
+  await expect(page.getByText(/78[,.]50?/).first()).toBeVisible()
+  const extra = generateImportToken()
+  assert.ok(
+    !(
+      await a.client.rpc('hae_issue', {
+        p_digest: await tokenHash(extra),
+        p_zone: 'Europe/Berlin',
+        p_source: source,
+        p_version: 2,
+        p_kind: 'aggregate:hour',
+      })
+    ).error,
+  )
+  const aggregate = {
+    data: {
+      metrics: [
+        {
+          name: 'step_count',
+          units: 'count',
+          data: [{ date: '2026-03-29 03:00:00 +0200', source, qty: 400 }],
+        },
+      ],
+    },
+  }
+  assert.equal(await send(aggregate, extra), 204)
+  assert.equal(await send(aggregate, extra), 204)
+  assert.equal((await a.client.rpc('hae_status')).data.runs[1].added, 1)
+  const conflict = structuredClone(aggregate)
+  conflict.data.metrics[0].name = 'weight'
+  conflict.data.metrics[0].units = 'kg'
+  assert.equal(await send(conflict, extra), 409)
+  if (process.argv.includes('--modules')) await verifyAppleModules({ a, b, page, send, source })
+  console.log('Browser confirmed persistent history and imported body weight.')
+} finally {
+  await browser?.close()
+  server.close()
+  for (const account of clients) {
+    const result = await admin.auth.admin.deleteUser(account.id)
+    assert.ok(!result.error, 'cleanup')
+  }
+}

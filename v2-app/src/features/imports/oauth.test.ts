@@ -34,7 +34,10 @@ describe('Local OAuth cryptographic and request boundaries', () => {
     await expect(
       unseal(
         config,
-        { ...first, ciphertext: '00' + first.ciphertext.slice(2) },
+        {
+          ...first,
+          ciphertext: (first.ciphertext[0] === '0' ? '1' : '0') + first.ciphertext.slice(1),
+        },
         'owner-a',
         'attempt-a',
       ),

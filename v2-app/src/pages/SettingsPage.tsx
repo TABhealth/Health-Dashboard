@@ -1,3 +1,5 @@
+import { APPROVED_CLOUD_PROJECT_REF } from '../lib/environment'
+import { HealthExportSettings } from '../features/health-export/HealthExportSettings'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
 import { useTheme, type ThemePreference } from '../features/theme/ThemeContext'
@@ -200,6 +202,13 @@ export function SettingsPage() {
         <p role="status">{status}</p>
       </form>
       <WithingsConnection key={userId} />
+      {(((import.meta.env.VITE_APP_ENV || 'local') === 'local' &&
+        import.meta.env.VITE_SUPABASE_URL === 'http://127.0.0.1:54321') ||
+        (import.meta.env.VITE_APP_ENV === 'cloud-test' &&
+          import.meta.env.VITE_SUPABASE_URL ===
+            'https://' + APPROVED_CLOUD_PROJECT_REF + '.supabase.co')) && (
+        <HealthExportSettings key={userId + '-hae'} zone={values.timezone} />
+      )}
     </section>
   )
 }
