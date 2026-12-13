@@ -1,5 +1,7 @@
 # Erstes Vercel-Cloud-Testdeployment – Abnahmebericht
 
+**13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
+
 ## Körpermodul: Cloud-Testbereitstellung erfolgreich abgeschlossen
 
 Am 5. Dezember 2026 erfolgreich veröffentlicht unter **https://health-os-v2.vercel.app**:

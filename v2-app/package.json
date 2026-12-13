@@ -7,6 +7,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
+    "backup": "node server/windows-backup.mjs --run",
     "dev": "vite",
     "dev:health-export": "node server/health-auto-export.mjs",
     "test:health-export": "node supabase/tests/hae-integration.mjs",
@@ -18,7 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:hosting": "node hosting/check-csp.mjs",
-    "db:test": "npx --no-install supabase test db supabase/tests/database --local --network-id health-os-v2-local",
+    "db:test": "node supabase/tests/local-db.mjs",
     "test:integration": "node supabase/tests/auth-api.mjs",
     "test:routines": "node supabase/tests/routine-concurrency.mjs",
     "test:service": "node supabase/tests/routine-service.mjs",

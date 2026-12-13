@@ -204,7 +204,7 @@ export function SettingsPage() {
       <MfaSettings key={userId} />
       {(((import.meta.env.VITE_APP_ENV || 'local') === 'local' &&
         import.meta.env.VITE_SUPABASE_URL === 'http://127.0.0.1:54321') ||
-        (import.meta.env.VITE_APP_ENV === 'cloud-test' &&
+        (import.meta.env.VITE_APP_ENV === 'production' &&
           import.meta.env.VITE_SUPABASE_URL ===
             'https://' + APPROVED_CLOUD_PROJECT_REF + '.supabase.co')) && (
         <HealthExportSettings key={userId + '-hae'} zone={values.timezone} />

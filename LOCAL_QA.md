@@ -1,5 +1,7 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+**13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
+
 ## Modul 1.3.3a – Protokollvorbereitung ohne Aktivierung
 
 Am 4. Dezember 2026 Modul 1.3.3 durch den Nutzer manuell abgenommen (Verknüpfung, Neuladen, Trennung, Wiederverknüpfung, Datenbewahrung). Neu ausschließlich inaktive offizielle Demo-Protokolle/Adapter mit injiziertem synthetischem Transport getestet: 179 Frontend-/Unit-Tests und unverändert 250 DB-/RLS-Tests sowie bestehende lokale Import- und Auth-/API-Integrationen bestanden. Kein neuer Browser-/Recovery-/Cloud-Testlauf; bestehende manuelle Vite-/OAuth-Prozesse auf 5173/54328 blieben laufen, aktive UI/Handler unverändert. Format, Typecheck, Lint und Build bestanden. Weiterhin 34 Migrationen, keine Typenänderung und kein Reset. Details, Eingabewerte und tatsächliche Nachweisgrenzen: [withings-official-demo.md](v2-app/docs/withings-official-demo.md).

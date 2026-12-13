@@ -1,3 +1,4 @@
+import '../../server/block-cloud-tests.mjs'
 // Explicit V2-only cloud test. No database reset, migration or secret persistence.
 // Reuses exactly two synthetic accounts and rotates their random test passwords.
 import assert from 'node:assert/strict'

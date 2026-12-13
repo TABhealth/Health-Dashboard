@@ -1,5 +1,15 @@
 # Health OS 2027 – Roadmap
 
+## 13.12.2026 – V2-Produktivumstellung
+
+Bestehendes Projekt auf persönlichen Betrieb umgestellt. [Sicherung und Bereinigung](CLOUD_DEPLOYMENT.md) abgeschlossen, keine Testkonten in der Cloud. Nächste Schritte sind persönliche Kontoeinrichtung, MFA, E-Mail-Wiederherstellung und erst nach weiterer Freigabe der [Ein-Tages-Pilot](HEALTH_AUTO_EXPORT.md#produktive-teilfreigabe). Frühere Planungsstände darunter sind historisch.
+
+**13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) lokal vorbereitet.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
+
+## 13. Dezember 2026 – vereinfachter Betrieb
+
+[Manuelle Sicherung](SECURITY_OPERATIONS.md) alle 3–7 Tage, fünf geprüfte Stände. Externe Monatskopie empfohlen, Zeitsteuerung optional. [Persönliches Konto und Schritte-Pilot](HEALTH_AUTO_EXPORT.md#produktive-teilfreigabe) vorbereitet. Vor einer Übertragung bleiben Zielumgebung und ausdrückliche Freigabe offen.
+
 ## 12. Dezember 2026 – Sicherheit vor Gerätebetrieb
 
 Sicherheitspaket lokal und im V2-Testprojekt geprüft. 53 Migrationen, geschützte Importfunktion, TOTP mit administrativer Notfallprobe, isolierte Wiederherstellung einschließlich einer privaten Testdatei, bereinigte Sicherung und Cloud-Protokollstichprobe. 207 Frontendtests, 345 Datenbanktests sowie die früher zurückgestellten lokalen Mock-Import-, Browser- und OAuth-Prüfungen bestanden. [Betrieb, Windows-Aufgabe und Grenzen](SECURITY_OPERATIONS.md) · [iPhone-Pilot](HEALTH_AUTO_EXPORT.md). Echte Daten, Geräteautomation und produktive Freigabe bleiben gesperrt.

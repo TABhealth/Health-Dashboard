@@ -317,6 +317,11 @@ async function create(master) {
   verify(master, stamp, dir)
   renameSync(dir, join(root, stamp))
   console.log('OK', stamp, entries.length - 1, 'Dateien')
+  if (completed().length > 5)
+    console.log(
+      'Mehr als fünf Stände. Vor dem Aussortieren prüfen: node server/security-backup.mjs retention ' +
+        source,
+    )
 }
 function verify(master, stamp, dir = join(root, stamp)) {
   stage = 'Integrität'
@@ -333,6 +338,13 @@ function verify(master, stamp, dir = join(root, stamp)) {
   return { ...m, read }
 }
 const valid = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z$/
+function completed() {
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && valid.test(entry.name))
+    .map((entry) => entry.name)
+    .sort()
+    .reverse()
+}
 function drill(m) {
   stage = 'Isolierte Umgebung'
   const image = docker('inspect', '--format', '{{.Image}}', db)
@@ -443,24 +455,9 @@ try {
     check(master.length === 32)
     if (mode === 'create' || (mode === 'create-cli' && !local)) await create(master)
     else if (mode === 'retention') {
-      const keep = new Set()
-      for (const stamp of readdirSync(root)
-        .filter((s) => valid.test(s))
-        .sort()
-        .reverse()) {
-        verify(master, stamp)
-        const age = (Date.now() - Date.parse(stamp.slice(0, 10))) / 86400000
-        const group =
-          age < 14
-            ? stamp.slice(0, 10)
-            : age < 56
-              ? 'W' + Math.floor(age / 7)
-              : age < 366
-                ? stamp.slice(0, 7)
-                : null
-        console.log(stamp, group && !keep.has(group) ? 'behalten' : 'Aussonderung prüfen')
-        keep.add(group)
-      }
+      const stamps = completed()
+      for (const stamp of stamps) verify(master, stamp)
+      stamps.forEach((stamp, i) => console.log(stamp, i < 5 ? 'behalten' : 'Aussonderung prüfen'))
     } else {
       check(['verify', 'drill'].includes(mode))
       const m = verify(master, id)

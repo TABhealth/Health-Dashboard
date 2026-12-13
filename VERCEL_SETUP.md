@@ -1,5 +1,7 @@
 # Vercel-Projektanlage ohne Deployment
 
+**13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
+
 **Aktueller Hostingstand vom 5. Dezember 2026:** Körpermodul erfolgreich mit Anwendungscommit `7a41ea7` bereitgestellt, Deployment `dpl_8epPGiAox3nDEMGMzHzp74J791jb` READY und der festen Domain zugewiesen. Cloud-Testmodus, ausschließlich V2, Withings inaktiv und automatische Git-Deployments weiterhin deaktiviert. Online-Abnahme und verbleibende Grenzen stehen in [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md). Die nachstehenden früheren Anlage-/Deploymentstände sind historisch.
 
 Stand: 2. Dezember 2026. Branch `health-os-v2`. Dieser Ablauf erstellt kein GitHub-Repository und verändert weder GitHub Pages noch main oder V1. Datenbank und Migrationen bleiben unberührt.

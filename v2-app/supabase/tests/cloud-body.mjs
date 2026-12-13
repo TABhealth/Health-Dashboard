@@ -1,4 +1,5 @@
-﻿import assert from 'node:assert/strict'
+import '../../server/block-cloud-tests.mjs'
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'

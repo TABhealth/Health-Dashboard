@@ -1,5 +1,7 @@
 # Health OS 2027 – Architektur
 
+**13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
+
 ## Modul 1.3.3a – inaktive offizielle Demo-Vorbereitung
 
 Nach manueller Abnahme des lokalen OAuth-Moduls ist ein nicht angeschlossener serverseitiger Protokolladapter vorbereitet. Feste Withings-Endpunkte, obligatorisch injizierter Transport, Demo-Modus/Identitätspin und Typ-/Antwortvalidierung; die bestehende Mapping-/Analyseschicht bleibt unverändert. Kein aktiver Einstiegspunkt importiert dieses Modul. Der vorhandene Mock bleibt ausschließlich lokal; ein künftiger Cloud-Demo-Einstiegspunkt benötigt eigene Umgebungs-/Daten-/Schlüsselgrenzen und sichere HTTPS-/CSP-/Logging-Nachweise. Details und noch nicht ausgeführte Schritte: [withings-official-demo.md](v2-app/docs/withings-official-demo.md).

@@ -6,7 +6,7 @@ Im Ordner `v2-app` den bestehenden lokalen Supabase-Stack und mit `npm.cmd run d
 
 ## Einrichtung auf dem iPhone 15 Pro Max
 
-**Stand 12.12.2026 · Für echte Daten gesperrt.** Der veröffentlichte Endpunkt gehört zum synthetischen Testprojekt. Diese Anleitung ist ein Plan. Keine Health-Berechtigungen erteilen, keine Verknüpfung herstellen, keinen Token erzeugen und weder Run Now noch Manual Upload auslösen, solange der jeweilige Versuch nicht freigegeben ist. Auch eine deaktivierte Automation kann manuell senden. Für eine spätere Produktionsumgebung Zieladresse und Konto erneut bestätigen.
+**13.12.2026 · Produktionsziel V2 festgelegt.** Die Adresse bleibt gleich. Bis zur separaten Pilotfreigabe weder Leserechte erteilen noch Tokens anlegen oder Daten senden. Auch bei deaktivierter Automation ist manueller Versand möglich.
 
 ### 1. Voraussetzungen vor dem ersten Versand
 
@@ -22,7 +22,7 @@ Im Ordner `v2-app` den bestehenden lokalen Supabase-Stack und mit `npm.cmd run d
 | --- | --- |
 | Name | Neutral, z. B. HOS-01, HOS-02. Keine Namen oder Messwerte. |
 | Ziel und Format | REST API → JSON → Continue, Export Version 2 |
-| URL des **Testprojekts** | `https://xdldkdhzybggvtvkvedt.supabase.co/functions/v1/health-export` |
+| URL nach **Pilotfreigabe** | `https://xdldkdhzybggvtvkvedt.supabase.co/functions/v1/health-export` |
 | Methode | POST, falls auswählbar. Kein zusätzlicher Schrägstrich, keine URL-Parameter. |
 | HTTP Headers → Key | `Authorization` |
 | HTTP Headers → Value | `Bearer <IMPORT-TOKEN>` – Platzhalter samt Klammern durch den kompletten Token ersetzen, genau ein Leerzeichen nach Bearer, keine Anführungszeichen. |
@@ -49,7 +49,7 @@ Die englischen Bezeichnungen sind die Referenz. Verfügbarkeit und deutsche Übe
 | HOS-05 | Workouts → zunächst nur die gewünschten Ausdauersportarten, wenn filterbar | Einzelwerte / Include Route Data aus / Include Workout Metrics aus / keine optionalen Metadaten | 1 Day |
 | HOS-06 | Health Metrics → Weight & Body Mass, danach ggf. Body Fat Percentage und separat bestätigte Lean Body Mass | Einzelwerte / aus | 1 Day |
 
-**Erster Pilot nur mit Step Count.** Erst nach Freigabe und Bereitstellung des Sicherheitspakets für HOS-01 ausschließlich **Schritte** freigeben. In Health Auto Export nur Step Count, eine bestätigte Quelle, Tageswerte (Summarize Data an, Time Grouping Day), Export Version 2 und einen abgeschlossenen Tag wählen. Kein Workout und keine Automatik. Tag mit Apple Health vergleichen und exakt wiederholen. Die Tagessumme muss unverändert bleiben, die Historie muss eine Wiederholung statt eines neuen Werts zeigen. Bei fehlendem source, verschobener Tagesgrenze oder Abweichung stoppen. Echte Gerätedaten dürfen nicht an die Testadresse.
+**Erster Pilot nur mit Step Count.** Erst nach Freigabe und Bereitstellung des Sicherheitspakets für HOS-01 ausschließlich **Schritte** freigeben. In Health Auto Export nur Step Count, eine bestätigte Quelle, Tageswerte (Summarize Data an, Time Grouping Day), Export Version 2 und einen abgeschlossenen Tag wählen. Kein Workout und keine Automatik. Tag mit Apple Health vergleichen und exakt wiederholen. Die Tagessumme muss unverändert bleiben, die Historie muss eine Wiederholung statt eines neuen Werts zeigen. Bei fehlendem source, verschobener Tagesgrenze oder Abweichung stoppen. Bis zur Freigabe kein Geräteversand.
 
 Später für das vollständige HOS-01 Schritte und Aktivität, HOS-02 Vitalwerte, HOS-03 Schlaf, HOS-04 VO₂max, HOS-05 Trainings und HOS-06 Körpermessungen auswählen. Bei neuer Gruppenauswahl einen neuen Zugang erstellen und den vorherigen widerrufen. MFA schützt das Anlegen in Health OS, der Import selbst braucht nur seinen Bearer-Header. Der Token umfasst jeweils die gesamte Gruppe, keine einzelne Geräteidentität.
 
@@ -102,33 +102,15 @@ Ein Minutenwert rund um die Uhr sprengt das Budget in ungefähr 19 Monaten, drei
 
 ## Produktive Teilfreigabe
 
-**Sicherheitsstand vom 12.12.2026.** [Windows-Sicherung, Wiederherstellung, MFA und Datenschutz](SECURITY_OPERATIONS.md) gelten zusätzlich. Die folgende Tabelle beschreibt den früheren Cloud-Stand. Inzwischen sind Gruppen, atomarer Austausch, Kontolimits, Tageswiederholungen, Widerruf, Nutzertrennung und Wiederherstellung mit synthetischen Konten im V2-Projekt geprüft. Keine Gerätefreigabe.
+**13.12.2026 – kein Echtimport freigegeben.** Das bestehende V2-Projekt ist das einzige künftige Produktionsziel. [Umstellungsplan](CLOUD_DEPLOYMENT.md) und [Datenschutz](SECURITY_OPERATIONS.md) beachten.
 
-**Entscheidung am 12.12.2026: synthetischer Testbetrieb bestätigt, echte Daten noch gesperrt.** Das V2-Testprojekt ist keine isolierte Produktivumgebung.
+### Persönliches Konto und Reihenfolge vor dem Pilot
 
-| Prüfpunkt | Ergebnis und Grenze |
-| --- | --- |
-| HTTPS und Zugriff | Version 2 aktiv. GET 405, POST ohne Token 401, jeweils leer, no-store und HSTS. Gateway-JWT-Prüfung für diese Function aus, Prüfung durch eigenen Bearer-Handler. Anonyme Anmeldung und öffentliche Registrierung laut Auth-Einstellungen deaktiviert. |
-| Datenbank | Lesend bestätigt: RLS in allen privaten HAE-Tabellen, kein privater Schemazugriff oder direkter Commit für angemeldete Clients, keine Tokenausgabe für anonyme Clients. Cloud-Zwei-Konten- und Widerrufstests siehe unten. Erneut lokal getestet mit realem HTTPS, synthetischen Konten, Wiederholungen und Browser. |
-| Zugangsrisiko | Ein Token ist an Konto, Quellenbezeichnung, Format und Gruppierung gebunden. Die Quelle ist eine übermittelte Zeichenkette, kein Gerätebeweis. Es gibt keine Token-Beschränkung auf einzelne Metriken. Mit einem entwendeten Zugang sind zusätzliche unterstützte Werte und Korrekturen möglich. Keine eigene Kontoquote oder belegte Begrenzung der Anfragen pro Zeitfenster. Der Server verwendet einen weitreichenden privilegierten Schlüssel. |
-| Protokolle | Neue Stichprobe von 22 verfügbaren Function-Aufrufen im letzten Stundenfenster inklusive früherer Prüfungen. Keine Treffer für Importtoken- oder Secret-Key-Muster, Authorization- oder Body-Felder. Netzwerkmetadaten vorhanden. Schon vor der Ablehnung können Pfade beim Gateway erscheinen. Keine Geheimnisse oder Messwerte in URLs, Namen oder benutzerdefinierten Zusatzheadern. Kein Nachweis über interne Anbieterarchive, iOS-Zwischenablage, iPhone-App-Protokolle oder Sicherungen. |
-| Übertragung | Offizielles REST-JSON und geprüfte synthetische Formate passen grundsätzlich. Offen sind die tatsächlich ausgegebenen Quellen, Einheiten, Tagesgrenzen, Intervalle, App-Reaktion auf HTTP 204, Wiederholungsverhalten und Hintergrundläufe auf dem iPhone. |
-| Wiederherstellung | Lokaler synthetischer PostgreSQL-Test bestanden. Keine unabhängige produktive Kopie, keine vollständige Wiederherstellung einer gehosteten Instanz nachgewiesen. |
-
-### Wiederherstellungsprobe und Sicherungsplan
-
-Im Ordner `v2-app` mit lokalem Docker Desktop und laufendem V2-Stack: `node supabase/tests/hae-restore-drill.mjs`. Der [Test](v2-app/supabase/tests/hae-restore-drill.mjs) akzeptiert nur den lokalen Windows-Docker-Endpunkt und den V2-Datenbankcontainer. Er kopiert Schema und den allgemeinen Metrikkatalog, keine bestehenden Benutzerzeilen. In einer eigenen leeren Datenbank legt er zwei künstliche Identitäten, Zielhistorie, Importwerte, Gewichtskorrektur und einen widerrufenen Zugang an. Ein PostgreSQL-Archiv wird im Arbeitsspeicher mit AES-256-GCM verschlüsselt. Eine absichtlich beschädigte Kopie scheitert. Nach Entschlüsselung und SHA-256-Abgleich erfolgt pg_restore in die zweite Testdatenbank. Prüfsummen von neun Tabellen, Revisionen, Sperrstatus, Berichtsabruf, effektive Rechte und Nutzertrennung stimmen. Beide Testdatenbanken wurden anschließend entfernt.
-
-Die Probe teilt sich Server, PostgreSQL-Rollen und Infrastruktur mit der Testquelle. Schlüssel und Archiv werden nicht aufbewahrt. Sie beweist weder einen unabhängigen Datenbestand noch die Wiederherstellung von Passwörtern, aktiven Sitzungen, Storage-Dateien, Secrets oder der gesamten Plattform.
-
-**Vor einer produktiven Nutzung noch einzurichten und nachzuweisen**
-
-1. Eigene Produktionsgrenze festlegen. Testkonten und Testimporte nicht übernehmen. Administratorzugänge mit MFA, Wiederherstellungswegen und minimalen Rechten absichern. Passwortwiederherstellung des Benutzerkontos praktisch prüfen. Zugangsumfang für den Pilot, Missbrauchsschutz, Tokenrotation und Warnung bei ungewöhnlichem Wachstum umsetzen oder gleichwertig absichern.
-2. Speicherorte, Aufbewahrung, Protokollzugriff, Datenflüsse einschließlich Edge-Region, Auth, Hosting, Geräte-Backups und Löschung klären. Datenbankregion allein belegt keine ausschließliche Verarbeitung in der EU. Individuelle Datenlöschung einschließlich Historien, Kopien und Wiederherstellungen erproben.
-3. Vorschlag für die Freigabe: täglich konsistente verschlüsselte Sicherung, zusätzlich vor historischen Importen und Migrationen. Unabhängiges, versioniertes und zugriffsgeschütztes Ziel außerhalb des Supabase-Kontos, mindestens eine getrennte Offline-Kopie, Schlüssel separat wiederherstellbar. Zielwerte höchstens 24 Stunden Datenverlust und Wiederanlauf innerhalb eines Tages. Aufbewahrung und Löschfristen vorab festlegen. Erfolgs- und Altersprüfung ohne Dateninhalte. Kein Speichern im Repository.
-4. Daten, private Schemas, Auth-Zuordnung, Rollen, RLS, Funktionen, Zielhistorien, Migrationen und Konfiguration inventarisieren. Storage-Dateien einschließlich privater Fotos separat sichern und mit Prüfsummen abgleichen. [Supabase-Backups](https://supabase.com/docs/guides/platform/backups) enthalten keine Storage-Dateien. Der Anbieter empfiehlt eigene externe Sicherungen für Free-Projekte.
-5. Mit der unabhängig aufbewahrten Kopie auf einem getrennten, isolierten Ziel wiederherstellen und Zeit messen. Ausgehende Dienste sperren. Alte Sitzungen und Importzugänge vor Öffnung ungültig machen, damit eine ältere Sicherung keinen widerrufenen Zugang reaktiviert. Referenzdaten, Korrekturen, Login, fehlende Fremdzugriffe, Fotozugriff und Wiederholungsimporte testen. Nachweis vor Erstbetrieb und regelmäßig wiederholen.
-6. Erst nach dokumentierter Sicherheitsentscheidung und ausdrücklicher Freigabe ein eng begrenzter Geräteversuch. Danach getrennte Entscheidung über Historie, weitere Messwerte und Dauerbetrieb. Bei Unsicherheit Automation aus, Zugang widerrufen und Ursache klären.
+1. Erst nach geprüfter Umstellung, Bereinigung und Sicherung des bestehenden Projekts beginnen. Keine synthetischen Konten umbenennen.
+2. Im bestätigten Projekt unter Authentication → Users → Add user → Create new user die eigene E-Mail-Adresse und ein im Passwortmanager erzeugtes Passwort selbst eintragen. Öffentliche Registrierung geschlossen lassen. Kontoinhaber und E-Mail-Zustellung prüfen. Keine Passwörter oder Links an Codex senden. Passwortwiederherstellung über die App am leeren Konto testen. Der Passwortdialog erwartet einen Recovery-Link. Bei falscher Weiterleitung oder fehlender Zustellung stoppen.
+3. In Health OS unter Einstellungen den zweiten Faktor einrichten, Schlüssel getrennt sichern, abmelden und erneut mit Code anmelden. Administrativen Notfallzugang unabhängig vorhalten. Zeitzone Europe/Berlin und Einheiten prüfen. Sicherstellen, dass keine Testmessungen sichtbar sind.
+4. Eine geprüfte Sicherung und Wiederherstellung der Zielumgebung bestätigen. Danach gesonderte Freigabe für genau einen abgeschlossenen Tag, eine Quelle und ausschließlich Schritte einholen. Erst jetzt die Anleitung oben ab Abschnitt 1 ausführen. Für den Pilot nur Schritte lesen lassen. Bei fehlender Quelle oder abweichender Summierung stoppen. Nach der Wiederholung Token widerrufen, solange kein Folgebetrieb freigegeben ist.
+5. Historie erst nach eigener Freigabe wie in Abschnitt 4 importieren. Automatik anschließend getrennt freigeben. Für Withings ausschließlich bereits in Apple Health verfügbare und eindeutig zugeordnete Daten nach Abschnitt 5 berücksichtigen. Keine direkte API-Verbindung.
 
 ## Frühere Prüfergebnisse der Importgrundlage
 

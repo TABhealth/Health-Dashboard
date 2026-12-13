@@ -1,3 +1,4 @@
+import '../server/block-cloud-tests.mjs'
 // Interactive administrative password setup for the existing synthetic A account.
 // No password argument, environment variable, file, or credential output.
 import assert from 'node:assert/strict'

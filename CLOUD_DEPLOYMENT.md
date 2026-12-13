@@ -1,4 +1,39 @@
-# Cloud-Testbetrieb vorbereiten – Health OS V2
+# Health OS V2 – kontrollierter Produktionswechsel
+
+**Produktionskonfiguration vom 13.12.2026.** Nur zwei Umgebungen. Entwicklung und sämtliche synthetischen Tests ausschließlich lokal. Das bisherige V2-Projekt bleibt bestehen und ist für die Produktion reserviert. Keine zusätzliche Cloud. Dieser Abschnitt ersetzt ältere Bereitstellungsanweisungen einschließlich historischer Testskripte.
+
+**Umstellungsnachweis.** Live-IDs und Kontozuordnung mit der wiederhergestellten Testkopie abgeglichen. Die einzige geänderte Anwendungstabelle war der anonyme Minutenbegrenzer (drei ungültige Anfragen im letzten Testzeitfenster). Sicherungen vor und nach der Bereinigung erfolgreich isoliert wiederhergestellt. Ausschließlich A und B entfernt. Danach keine Benutzer, Sitzungen, Profile, Einstellungen, Routinen, Ernährungseinträge, privaten Dateien, Importmessungen oder offenen Importzugänge. 53 Migrationen erhalten. Signup und anonyme Anmeldung gesperrt, E-Mail-Anmeldung und TOTP aktiv. Lokale Weiterleitungen nur im lokalen Stack. Der aktuelle Stand enthält keine Freigabe für echte Messwerte. Die folgenden Umstellungsschritte dienen als Nachweis, keine erneute Bereinigung durchführen.
+
+## Vor dem Wechsel
+
+1. Freigabe einholen. Unmittelbar vorher Ziel Health OS, Frankfurt, `xdldkdhzybggvtvkvedt`, Branch health-os-v2 und aktuellen veröffentlichten Stand erneut abgleichen. Schreibpause vereinbaren. Keine Änderungen an V1 oder main.
+2. Live zunächst nur lesend prüfen. Die isolierte Sicherung vom 12.12.2026 um 19:19 UTC enthält genau ein synthetisches Konto A und B nach dem Muster `synthetic-cloud-[ab]-<UUID>@example.test`, keine weiteren Konten und keine privaten Dateien. Gefunden wurden je zwei Profile/Einstellungen, neun Routinen mit neun Versionen, acht Instanzen, zwölf Statusereignisse, drei Ausnahmen und ein Ernährungseintrag. Keine Doppelzählung der Ausnahmensicht. Die Bereinigung in der temporären Wiederherstellung wurde zurückgerollt. Kein Live-Nachweis.
+3. IDs der Live-Konten mit der verschlüsselten Kopie und Entstehung aus dem Testskript abgleichen. Kein Löschen allein nach E-Mail-Muster. Alle privaten Buckets, Fremdschlüssel, kontobezogenen Tabellen, aktiven Tokens und Sitzungen prüfen. Bei unklaren Besitzern, abweichendem Bestand, neuen Dateien oder unklarer Datenherkunft stoppen. Referenzdaten, Migrationen und Rollen erhalten.
+4. Vor der Bereinigung `npm.cmd run backup` aus v2-app ausführen und isoliert wiederherstellen. Nach ausdrücklicher Freigabe nur die zwei bestätigten IDs abmelden, Importzugänge sperren, Auth-Konten einzeln administrativ entfernen und abhängige Daten nachprüfen. Kein Reset, TRUNCATE oder pauschales Löschen. Bei Teilfehler sofort stoppen. Leeren Anwendungsbestand erneut sichern. Frühere Testkopien nicht in den laufenden Betrieb zurückspielen.
+5. Alte Testanmeldungen auf jedem Gerät abmelden. Ungesicherte Offline-Entwürfe prüfen, danach nur für die Health-OS-Domain alte Browserdaten und Service Worker entfernen. Bei aktiven JWTs deren Restlaufzeit abwarten. Öffentliches Signup und anonyme Anmeldung gesperrt lassen. TOTP, E-Mail-Zustellung, Site URL und ausschließlich benötigte Weiterleitungen prüfen. Für Produktion nur `https://health-os-v2.vercel.app/passwort` als zusätzlichen Recovery-Pfad, keine lokalen oder Wildcard-Ziele.
+
+## Vercel nach Freigabe
+
+Nur Projekt health-os-v2 im Bereich tab-f44a, bestehendes Repository TABhealth/Health-Dashboard. Automatische Git-Deployments aus. Nur Production-Slot, keine Preview-Schlüssel. Vite, Root v2-app, Node 26.x, npm ci, npm run build, dist. Entferne VITE_CLOUD_TEST_ACK und VITE_CLOUD_TEST_LOCAL_UI. Keine lokale Cloud-Umgebungsdatei verwenden.
+
+| Variable | Wert |
+|---|---|
+| VITE_APP_ENV | production |
+| VITE_PRODUCTION_ACK | health-os-v2 |
+| VITE_APP_ORIGIN | https://health-os-v2.vercel.app |
+| VITE_SUPABASE_PROJECT_REF | xdldkdhzybggvtvkvedt |
+| VITE_SUPABASE_URL | https://xdldkdhzybggvtvkvedt.supabase.co |
+| VITE_SUPABASE_PUBLISHABLE_KEY | Öffentlicher Publishable Key genau dieses Projekts, nur im Dashboard hinterlegen |
+
+Die Bestätigung ist kein Geheimnis. Der Build akzeptiert nur die festgelegte Origin. Der Sitzungsname wechselt. Alte Bundles und abweichende Domains vor Produktionsstart sperren bzw. außer Betrieb nehmen. Keine neue Migration oder Änderung der Edge Function geplant. Nach dem Deployment Commit, Alias, HTTPS, CSP, geschützte Routen und tatsächliches API-Ziel prüfen. Keine Cloud-Testkonten. Erst danach [persönliche Einrichtung](HEALTH_AUTO_EXPORT.md#produktive-teilfreigabe). Keine echten Messungen vor separater Pilotfreigabe.
+
+## Künftige Änderungen
+
+- Entwicklung auf health-os-v2, nur lokaler Stack, `npm.cmd run dev`. Testkonten und Fixtures nur dort. Tests, lokale Migrationen und vollständige Regression vor Veröffentlichung. `npm.cmd run db:test` akzeptiert keine zusätzlichen Argumente. Cloud-Testskripte brechen ab. Kein Default-Reset oder produktiver Reset. Lokaler Neuaufbau ausschließlich nach separater Datenfreigabe und Zielprüfung gemäß LOCAL_QA.md.
+- Die CLI-Verknüpfung bleibt für die Sicherung erhalten. Direkte Adminbefehle und Dashboard-Aktionen umgehen die Projektskripte. Keine CLI-Zugangsdaten in Entwicklungs- oder CI-Variablen. Keine freien Remote-SQL-Befehle, keine automatische Migration. Bei Änderungen zuerst explizite Zielprüfung, aktuelle Sicherung, Dry-Run und Prüfung der exakten Liste. Nur freigegebene Vorwärtsmigrationen. Bei Fehlern stoppen, keine automatische Rücksicherung.
+- Veröffentlichung nur nach Freigabe auf exakt geprüftem Commit. Nachkontrolle lesend ohne synthetische Schreibtests. Bei Fehlern letzten produktionskompatiblen Stand einsetzen oder Zugriff pausieren. Keine Rückkehr zum Cloud-Testmodus. [Sicherung und Notfallverfahren](SECURITY_OPERATIONS.md).
+
+## Historischer Cloud-Testbetrieb
 
 **Cloud-Testinfrastruktur abgeschlossen:** https://health-os-v2.vercel.app, Anwendungscommit `7a5e962`. Zusätzlich zu den Online-Prüfungen bestätigt der Nutzer am 2. Dezember 2026 den erfolgreichen manuellen Praxistest auf Windows-PC, iPhone und iPad einschließlich Anmeldung, Darstellung, Routineverwaltung und geräteübergreifender Datensynchronisierung. Ausschließlich synthetischer Cloud-Testbetrieb; automatische Git-Deployments bleiben deaktiviert. Produktive Sicherheitsfreigabe, vollständige E-Mail-Zustellung sowie nachgewiesene Datensicherung und Wiederherstellung bleiben offen. Aktuelle Abnahme: [CLOUD_TEST_DEPLOYMENT.md](CLOUD_TEST_DEPLOYMENT.md); spätere optische Verbesserungen: [UI_BACKLOG.md](UI_BACKLOG.md). Die folgenden Phasenberichte sind historisch.
 **CLI-Projekteinrichtung abgeschlossen:** Das bestätigte Projekt `health-os-v2` ist im Hobby-Bereich `tab-f44a` ohne Git-Verknüpfung angelegt. Die tatsächliche Domain ist `https://health-os-v2.vercel.app`; alle sechs Cloud-Test-Variablen sind für den Hosting-Slot Production gespeichert und durch Rücklesen verifiziert. Bestätigte Buildparameter, Node `26.x`, deaktivierte Git-Deployments und null Deployments. Die App ist noch nicht veröffentlicht. Aktueller Stand und offene Git-/Auth-Redirect-Schritte: [VERCEL_SETUP.md](VERCEL_SETUP.md). Sicherheitsbewertung der CLI: [CLI_SECURITY_REVIEW.md](CLI_SECURITY_REVIEW.md). Keine Änderung an Supabase oder V1.

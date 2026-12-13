@@ -4,21 +4,20 @@ export type EnvironmentInput = {
   key?: string
   projectRef?: string
   appOrigin?: string
-  cloudTestAck?: string
+  productionAck?: string
+  legacyCloudFlags?: boolean
   pageOrigin?: string
-  localCloudUi?: string
 }
 // Public project identifier from the existing V1 source. This is a deny-list,
 // never a connection target or a credential.
 export const LEGACY_PROJECT_REF = 'fbloupbbyyfecgxognrt'
-// Public identifier of the only approved cloud-test project, never a credential.
+// Public identifier of the only approved production project, never a credential.
 export const APPROVED_CLOUD_PROJECT_REF = 'xdldkdhzybggvtvkvedt'
 export function resolveEnvironment(input: EnvironmentInput) {
   const environment = input.environment || 'local'
-  if (!['local', 'cloud-test'].includes(environment))
-    throw new Error(
-      'Produktive Nutzung ist noch nicht freigegeben. Erlaubt sind local und cloud-test.',
-    )
+  if (!['local', 'production'].includes(environment))
+    throw new Error('Erlaubt sind ausschließlich local und production.')
+  if (input.legacyCloudFlags) throw new Error('Veraltete Cloud-Testeinstellungen entfernen.')
   let url: URL
   try {
     url = new URL(input.url || '')
@@ -41,12 +40,13 @@ export function resolveEnvironment(input: EnvironmentInput) {
       url.hostname !== `${input.projectRef}.supabase.co`
     )
       throw new Error(
-        'Cloud-Test benötigt eine HTTPS-Supabase-Adresse mit ausdrücklich passender Projektkennung.',
+        'Produktion benötigt eine HTTPS-Supabase-Adresse mit ausdrücklich passender Projektkennung.',
       )
-    if (input.cloudTestAck !== 'synthetic-only')
-      throw new Error(
-        'Cloud-Test muss ausdrücklich für ausschließlich synthetische Daten bestätigt werden.',
-      )
+    if (
+      input.productionAck !== 'health-os-v2' ||
+      input.pageOrigin !== 'https://health-os-v2.vercel.app'
+    )
+      throw new Error('Produktion benötigt die bestätigte V2-Adresse und ausdrückliche Freigabe.')
     project = input.projectRef!
   }
   const key = input.key
@@ -59,7 +59,7 @@ export function resolveEnvironment(input: EnvironmentInput) {
       const pieces = key.split('.')
       if (pieces.length !== 3 || !pieces[2]) throw new Error()
       const payload = JSON.parse(atob(pieces[1].replace(/-/g, '+').replace(/_/g, '/')))
-      if (payload.role !== 'anon' || (environment === 'cloud-test' && payload.ref !== project))
+      if (payload.role !== 'anon' || (environment === 'production' && payload.ref !== project))
         throw new Error()
     } catch {
       throw new Error('Nur ein zum Projekt passender öffentlicher Anon-Schlüssel ist erlaubt.')
@@ -77,19 +77,15 @@ export function resolveEnvironment(input: EnvironmentInput) {
     origin.origin !== rawOrigin ||
     origin.username ||
     origin.password ||
-    (environment === 'cloud-test'
-      ? origin.protocol !== 'https:' &&
-        !(
-          input.localCloudUi === 'synthetic-only' &&
-          ['http://127.0.0.1:5173', 'http://localhost:5173'].includes(rawOrigin)
-        )
+    (environment === 'production'
+      ? rawOrigin !== 'https://health-os-v2.vercel.app'
       : !['http://127.0.0.1:5173', 'http://localhost:5173'].includes(rawOrigin))
   )
     throw new Error('Die Anwendungsadresse muss eine zulässige vollständige Origin ohne Pfad sein.')
   if (input.pageOrigin) {
-    if (environment === 'cloud-test' && input.pageOrigin !== origin.origin)
+    if (environment === 'production' && input.pageOrigin !== origin.origin)
       throw new Error(
-        'Die geöffnete Anwendung stimmt nicht mit der freigegebenen Cloud-Testadresse überein.',
+        'Die geöffnete Anwendung stimmt nicht mit der freigegebenen Produktionsadresse überein.',
       )
     if (
       environment === 'local' &&

@@ -23,9 +23,11 @@ try {
     key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     projectRef: import.meta.env.VITE_SUPABASE_PROJECT_REF,
     appOrigin: import.meta.env.VITE_APP_ORIGIN,
-    cloudTestAck: import.meta.env.VITE_CLOUD_TEST_ACK,
+    productionAck: import.meta.env.PROD ? import.meta.env.VITE_PRODUCTION_ACK : undefined,
     pageOrigin: window.location.origin,
-    localCloudUi: import.meta.env.VITE_CLOUD_TEST_LOCAL_UI,
+    legacyCloudFlags: Boolean(
+      import.meta.env.VITE_CLOUD_TEST_ACK || import.meta.env.VITE_CLOUD_TEST_LOCAL_UI,
+    ),
   })
 } catch (error) {
   configError = error instanceof Error ? error.message : 'Konfiguration ungültig.'
