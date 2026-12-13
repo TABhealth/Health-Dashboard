@@ -11,7 +11,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
         p_scopes: ['activity', 'vitals', 'fitness', 'workouts', 'sleep'],
         p_digest: await tokenHash(token),
         p_zone: 'Europe/Berlin',
-        p_source: source,
+        p_source: 'Synthetic health automation',
         p_version: 2,
         p_kind: 'sample',
       })

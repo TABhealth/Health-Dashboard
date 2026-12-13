@@ -2,6 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Button, Card, Input, Select } from '../../components/ui'
 import { generateImportToken, tokenHash } from './handler'
+import { activityLabels, vitalLabels } from '../apple-health/model'
+const labels: Record<string, string> = {
+  ...activityLabels,
+  ...vitalLabels,
+  heart_rate_min: 'Herzfrequenz (Minimum)',
+  heart_rate_max: 'Herzfrequenz (Maximum)',
+  sleep_analysis: 'Schlaf',
+  workout: 'Trainings',
+  weight: 'Gewicht',
+  body_fat_percentage: 'Körperfett',
+  lean_body_mass: 'Fettfreie Masse',
+  body_mass_index: 'BMI',
+  height: 'Körpergröße',
+  waist_circumference: 'Taillenumfang',
+}
 const kinds: Record<string, string> = {
   aggregate: 'Tageswerte',
   sample: 'Einzelwerte',
@@ -23,7 +38,7 @@ const reasons: Record<string, string> = {
   INVALID_JSON: 'JSON oder UTF-8 ungültig.',
   INVALID_STRUCTURE: 'JSON-Struktur oder Messwertformat prüfen.',
   SOURCE_MISSING: 'Quellenangabe fehlt. Quelle prüfen.',
-  SOURCE_NOT_SELECTED: 'Exportquelle stimmt nicht mit dem Zugang überein.',
+  SOURCE_NOT_SELECTED: 'Quellen stimmen nicht überein.',
   MULTIPLE_SOURCES: 'Mehrere Quellen. Nur eine auswählen.',
   INVALID_TIMESTAMP: 'Datum oder UTC-Offset ungültig.',
   INVALID_AGGREGATE_BOUNDARY: 'Zeitgrenze passt nicht zur Gruppierung oder Zeitzone.',
@@ -37,6 +52,7 @@ const reasons: Record<string, string> = {
 }
 
 type Status = {
+  streams?: { family: string; source: string; kind: string; zone: string }[]
   tokens: {
     id: string
     source: string
@@ -55,7 +71,7 @@ type Status = {
 export function HealthExportSettings({ zone }: { zone: string }) {
   const { client } = useAuth()
   const [data, setData] = useState<Status | null>(null),
-    [source, setSource] = useState(''),
+    [label, setLabel] = useState(''),
     [kind, setKind] = useState('aggregate'),
     [version, setVersion] = useState(2)
   const [scopes, setScopes] = useState<string[]>(['steps'])
@@ -68,7 +84,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
     const token = generateImportToken()
     const result = await client.rpc('hae_issue', {
       p_digest: await tokenHash(token),
-      p_source: previous?.source ?? source.trim(),
+      p_source: previous?.source ?? label.trim(),
       p_zone: previous?.zone ?? zone,
       p_kind: previous?.kind ?? kind,
       p_version: previous?.version ?? version,
@@ -115,6 +131,18 @@ export function HealthExportSettings({ zone }: { zone: string }) {
         <p role="status">{error || (busy ? 'Wird geladen …' : '')}</p>
         {data && (
           <>
+            <details className="space-y-2">
+              <summary>Erkannte Messwertquellen</summary>
+              {!data.streams?.length && <p>Noch keine bestätigte Messreihe.</p>}
+              {data.streams?.map((s) => (
+                <div key={s.family} className="break-words">
+                  <strong>{labels[s.family] ?? s.family}</strong> · <bdi>{s.source}</bdi>
+                  <p className="text-sm text-muted">
+                    {kinds[s.kind]} · {s.zone}
+                  </p>
+                </div>
+              ))}
+            </details>
             <h3>Importzugänge</h3>
             {data.tokens.map((t) => (
               <div className="space-y-2 break-words" key={t.id}>
@@ -167,7 +195,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                     disabled={busy}
                     onClick={() => {
                       setSecret('')
-                      setSource(t.source)
+                      setLabel(t.source)
                       setKind('aggregate')
                       setVersion(2)
                       setScopes(['steps'])
@@ -198,8 +226,13 @@ export function HealthExportSettings({ zone }: { zone: string }) {
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="min-w-0 sm:col-span-2">
-                Quellname
-                <Input value={source} maxLength={200} onChange={(e) => setSource(e.target.value)} />
+                Zugangsname
+                <Input
+                  placeholder="z. B. HOS-01 Aktivität"
+                  value={label}
+                  maxLength={200}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
               </label>
               <label>
                 Exportversion
@@ -249,7 +282,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
               </p>
             )}
             <Button
-              disabled={busy || !source.trim() || !scopes.length}
+              disabled={busy || !label.trim() || !scopes.length}
               onClick={() => void run(() => issue())}
             >
               Import-Token erstellen

@@ -36,7 +36,7 @@ try {
     p_scopes: ['body', 'steps'],
     p_digest: await tokenHash(token),
     p_zone: 'Europe/Berlin',
-    p_source: source,
+    p_source: 'HOS-06',
     p_version: 2,
     p_kind: 'sample',
   })
@@ -99,9 +99,10 @@ try {
   assert.equal(await send(payload(78.25)), 409)
   const own = await a.client
     .from('body_measurement_versions')
-    .select('measurement_id,revision')
+    .select('measurement_id,revision,device')
     .eq('source', 'apple_health')
   assert.equal(own.data.length, 2)
+  assert.ok(own.data.every((r) => r.device === source))
   assert.equal(new Set(own.data.map((x) => x.measurement_id)).size, 1)
   assert.equal(
     (await b.client.from('body_measurement_versions').select('id').eq('user_id', a.id)).data.length,
@@ -117,7 +118,11 @@ try {
     ],
   )
   assert.equal(history.data.tokens[0].failed_status, 409)
-  assert.deepEqual((await b.client.rpc('hae_status')).data, { tokens: [], runs: [] })
+  assert.deepEqual((await b.client.rpc('hae_status')).data, { tokens: [], runs: [], streams: [] })
+  assert.deepEqual(
+    history.data.streams.map((s) => s.family),
+    ['weight'],
+  )
   assert.ok((await b.client.rpc('hae_revoke', { p_id: grant.data })).error)
   assert.ok(
     (await a.client.rpc('hae_commit', { p_digest: await tokenHash(token), p_rows: [] })).error,
@@ -147,7 +152,7 @@ try {
   await expect(page.getByText(/1 korrigiert/)).toBeVisible()
   await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
   await page.getByLabel('Datenart').selectOption('sample')
-  await page.getByLabel('Quellname').fill('Synthetic Tablet')
+  await page.getByLabel('Zugangsname').fill('Synthetic Tablet')
   await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
   const tokenField = page.getByLabel('Einmalig sichtbarer Import-Token')
   await expect(tokenField).toBeVisible()
@@ -174,7 +179,7 @@ try {
   await expect(page.getByText(/413 · Paket/)).toBeVisible()
   await page.getByRole('button', { name: 'Tageszugang für Schritte vorbereiten' }).click()
   await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
-  await expect(page.getByLabel('Quellname')).toHaveValue('Synthetic Tablet')
+  await expect(page.getByLabel('Zugangsname')).toHaveValue('Synthetic Tablet')
   await expect(page.getByLabel('Schritte', { exact: true })).toBeChecked()
   assert.equal((await a.client.rpc('hae_status')).data.runs.length, 3)
   await page.getByRole('button', { name: 'Widerrufen' }).click()
@@ -228,11 +233,13 @@ try {
   assert.equal(await send(conflict, extra), 409)
   if (process.argv.includes('--modules')) await verifyAppleModules({ a, b, page, send, source })
   const daily = structuredClone(aggregate)
+  const label = 'HOS-01'
+  daily.data.metrics[0].data[0].source = 'Apple Watch'
   daily.data.metrics[0].data[0].date = '2024-01-05 00:00:00 +0100'
   const issueDay = async (client, value, replace, scopes = ['steps']) =>
     client.rpc('hae_issue', {
       p_digest: await tokenHash(value),
-      p_source: source,
+      p_source: label,
       p_zone: 'Europe/Berlin',
       p_version: 2,
       p_kind: 'aggregate',
@@ -248,7 +255,7 @@ try {
     await expect(page.getByText('Einstellungen gespeichert.', { exact: true })).toBeVisible()
     await page.reload()
     await page.getByText('Health Auto Export', { exact: true }).click()
-    await page.getByLabel('Quellname').fill(source)
+    await page.getByLabel('Zugangsname').fill(label)
     await page.getByLabel('Datenart').selectOption('sample')
     await page.getByLabel('Datenart').selectOption('aggregate')
     await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
@@ -279,9 +286,13 @@ try {
     ],
     [
       (m) => {
-        m.data[0].source = 'Synthetic Watch 2'
+        m.data.push({
+          ...m.data[0],
+          source: 'Synthetic Watch 2',
+          date: '2024-01-06 00:00:00 +0100',
+        })
       },
-      'SOURCE_NOT_SELECTED',
+      'MULTIPLE_SOURCES',
     ],
     [
       (m) => {
@@ -349,7 +360,43 @@ try {
       }
     }
   }
+  assert.deepEqual((await b.client.rpc('hae_status')).data.streams, [])
   assert.equal(await send(daily, first), 204)
+  const foreign = structuredClone(daily)
+  foreign.data.metrics[0].data[0].source = 'Synthetic Watch 2'
+  assert.equal(await send(foreign, first), 409)
+  foreign.data.metrics[0].data[0].date = '2024-01-06 00:00:00 +0100'
+  assert.equal(await send(foreign, first), 409)
+  assert.deepEqual((await b.client.rpc('hae_status')).data.streams, [
+    { family: 'step_count', source: 'Apple Watch', zone: 'Europe/Berlin', kind: 'aggregate' },
+  ])
+  const second = generateImportToken()
+  const parallelAccess = await b.client.rpc('hae_issue', {
+    p_digest: await tokenHash(second),
+    p_source: 'Another automation',
+    p_zone: 'Europe/Berlin',
+    p_kind: 'aggregate',
+    p_version: 2,
+    p_scopes: ['steps'],
+  })
+  assert.ok(parallelAccess.data)
+  assert.equal(await send(foreign, second), 409)
+  assert.equal(await send(daily, second), 204)
+  const latest = (await b.client.rpc('hae_status')).data.runs[0]
+  assert.deepEqual([latest.added, latest.corrected, latest.repeated], [0, 0, 1])
+  assert.ok(!(await b.client.rpc('hae_revoke', { p_id: parallelAccess.data })).error)
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    await page.getByText('Erkannte Messwertquellen', { exact: true }).click()
+    await expect(page.locator('bdi').filter({ hasText: 'Apple Watch' })).toBeVisible()
+    for (const theme of ['light', 'dark']) {
+      await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
+  }
   const choices = [generateImportToken(), generateImportToken()]
   const attempts = await Promise.all(choices.map((k) => issueDay(b.client, k, original.data)))
   assert.equal(attempts.filter((r) => r.data).length, 1)
@@ -362,11 +409,29 @@ try {
   assert.equal(await send(daily, fresh), 409)
   assert.equal(
     (await b.client.rpc('hae_status')).data.tokens.find(
-      (t) => t.active && t.kind === 'aggregate' && t.source === source,
+      (t) => t.active && t.kind === 'aggregate' && t.source === label,
     ).failed_reason,
     null,
   )
   console.log('PASS scoped rotation, concurrent replacement, daily replay and stale correction')
+  const competing = generateImportToken()
+  assert.ok((await issueDay(b.client, competing, undefined, ['activity'])).data)
+  const packets = ['Watch', 'Phone'].map((source) => ({
+    data: {
+      metrics: [
+        {
+          name: 'active_energy',
+          units: 'kcal',
+          data: [{ source, qty: 400, date: '2024-01-05 00:00:00 +0100' }],
+        },
+      ],
+    },
+  }))
+  assert.deepEqual((await Promise.all(packets.map((p) => send(p, competing)))).sort(), [204, 409])
+  const status = (await b.client.rpc('hae_status')).data
+  assert.equal(status.streams.filter((s) => s.family === 'active_energy').length, 1)
+  assert.ok(!status.streams.some((s) => s.family === 'weight'))
+  console.log('PASS source isolation, conflicting first imports and owner diagnosis')
 } finally {
   await browser?.close()
   server.close()

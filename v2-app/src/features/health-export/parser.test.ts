@@ -146,3 +146,28 @@ it('preserves local onset and wake clock from a daily summary across the DST jum
   )
   expect(rows.map((r) => r.value)).toEqual([1410, 390, 6])
 })
+it('preserves independent daily sources without using an access label', () => {
+  const date = '2026-12-12 00:00:00 +0100'
+  const options = { kind: 'aggregate' as const, version: 2 as const, timezone: 'Europe/Berlin' }
+  const metrics = [
+    { name: 'step_count', units: 'count', data: [{ date, qty: 12345, source: 'Apple Watch' }] },
+    { name: 'active_energy', units: 'kcal', data: [{ date, qty: 300, source: 'Health' }] },
+  ]
+  expect(parseHealthExport({ data: { metrics } }, options).map((r) => r.source)).toEqual([
+    'Apple Watch',
+    'Health',
+  ])
+  for (const source of ['', '  ', 'Watch\nPhone', 'A'.repeat(201), 'Watch|Phone', null, 42]) {
+    expect(() =>
+      parseHealthExport(wrap('step_count', 'count', [{ date, qty: 20, source }]), options),
+    ).toThrow()
+  }
+  const other = {
+    name: 'active_energy_burned',
+    units: 'kcal',
+    data: [{ date: '2026-12-11 00:00:00 +0100', qty: 50, source: 'Other' }],
+  }
+  expect(() => parseHealthExport({ data: { metrics: [...metrics, other] } }, options)).toThrow(
+    'MULTIPLE_SOURCES',
+  )
+})

@@ -33,20 +33,15 @@ export function importRuntime(base: string, key: string) {
       const grant = access as typeof access & {
         kind: string
         version: 1 | 2
-        source: string
         timezone: string
       }
-      const metrics = (payload as { data?: { metrics?: unknown } })?.data?.metrics
       return parseHealthExport(payload, {
-        ...grant,
+        version: grant.version,
+        timezone: grant.timezone,
         kind: grant.kind === 'sample' ? 'sample' : 'aggregate',
         grouping: (grant.kind.split(':')[1] ?? 'day') as Parameters<
           typeof parseHealthExport
         >[1]['grouping'],
-        sources: Object.fromEntries([
-          ...(Array.isArray(metrics) ? metrics : []).map((x) => [x.name, grant.source]),
-          ['workout', grant.source],
-        ]),
       }).map((row) => ({ ...row, kind: grant.kind }))
     },
   )

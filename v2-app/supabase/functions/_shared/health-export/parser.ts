@@ -93,7 +93,7 @@ export function parseHealthExport(
   config: {
     version: 1 | 2
     kind: 'sample' | 'aggregate'
-    sources: Record<string, string>
+    sources?: Record<string, string>
     grouping?: 'minute' | 'hour' | 'day' | 'week' | 'month'
     timezone: string
   },
@@ -106,6 +106,23 @@ export function parseHealthExport(
   const metrics = data.metrics ?? []
   if (!Array.isArray(metrics) || (!data.metrics && !data.workouts)) throw Error('INVALID_METRICS')
   const output: HealthReading[] = []
+  // The token label is not a device identity. Optional pins are for explicit parser callers.
+  const observed = new Map<string, string>()
+  function sourceOf(value: unknown, family: string, key: string) {
+    if (value == null || value === '') throw Error('SOURCE_MISSING')
+    if (
+      typeof value !== 'string' ||
+      value.length > 200 ||
+      !value.trim() ||
+      /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
+    )
+      throw Error('INVALID_STRUCTURE')
+    if (value.includes('|') || (observed.has(family) && observed.get(family) !== value))
+      throw Error('MULTIPLE_SOURCES')
+    if (config.sources && config.sources[key] !== value) throw Error('SOURCE_NOT_SELECTED')
+    observed.set(family, value)
+    return value
+  }
   for (const raw of metrics) {
     const metric = object(raw)
     if (typeof metric.name !== 'string' || !Array.isArray(metric.data))
@@ -125,16 +142,7 @@ export function parseHealthExport(
     const name = aliases[metric.name] ?? metric.name
     for (const value of metric.data) {
       const row = object(value)
-      if (
-        row.source === undefined &&
-        config.sources[metric.name] === 'Health Auto Export (ohne Quellenangabe)'
-      )
-        row.source = config.sources[metric.name]
-      if (row.source == null || row.source === '') throw Error('SOURCE_MISSING')
-      if (typeof row.source === 'string' && row.source.includes('|'))
-        throw Error('MULTIPLE_SOURCES')
-      if (typeof row.source !== 'string' || row.source !== config.sources[metric.name])
-        throw Error('SOURCE_NOT_SELECTED')
+      const source = sourceOf(row.source, name, metric.name)
       const at = exportInstant(row.date)
       if (config.kind === 'aggregate') {
         const local = Temporal.Instant.from(at).toZonedDateTimeISO(config.timezone)
@@ -171,7 +179,7 @@ export function parseHealthExport(
             const time = Temporal.Instant.from(instant).toZonedDateTimeISO(config.timezone)
             output.push({
               metric: 'sleep_analysis_' + suffix,
-              source: row.source,
+              source,
               at,
               end: null,
               value: time.hour * 60 + time.minute,
@@ -186,7 +194,7 @@ export function parseHealthExport(
             throw Error('INVALID_VALUE')
           output.push({
             metric: name + '_' + field.toLowerCase(),
-            source: row.source,
+            source,
             at,
             end: null,
             value: qty,
@@ -224,7 +232,7 @@ export function parseHealthExport(
           throw Error('INVALID_DURATION')
         output.push({
           metric: name,
-          source: row.source,
+          source,
           at,
           end,
           value: seconds,
@@ -241,7 +249,7 @@ export function parseHealthExport(
         throw Error('INVALID_VALUE')
       output.push({
         metric: name,
-        source: row.source,
+        source,
         at,
         end: null,
         value: row.qty * factor,
@@ -261,15 +269,12 @@ export function parseHealthExport(
     if (!Array.isArray(data.workouts)) throw Error('INVALID_WORKOUTS')
     for (const entry of data.workouts) {
       const workout = object(entry)
-      const source = workout.source
-        ? object(workout.source).name
-        : 'Health Auto Export (ohne Quellenangabe)'
-      if (
-        typeof source !== 'string' ||
-        source !== config.sources.workout ||
-        config.kind !== 'sample'
+      const source = sourceOf(
+        workout.source ? object(workout.source).name : undefined,
+        'workout',
+        'workout',
       )
-        throw Error('WORKOUT_SOURCE_REQUIRED')
+      if (config.kind !== 'sample') throw Error('WORKOUT_SOURCE_REQUIRED')
       const at = exportInstant(workout.start),
         end = exportInstant(workout.end)
       const span = (Date.parse(end) - Date.parse(at)) / 1000
@@ -294,7 +299,6 @@ export function parseHealthExport(
         stage: workout.name,
         external_id: config.version === 2 ? String(workout.id).toLowerCase() : at,
       }
-      if (source.includes('|')) throw Error('MULTIPLE_SOURCES')
       for (const [field, unit, allowed] of [
         ['heartRateData', 'count/min', { 'count/min': 1, bpm: 1 }],
         ['heartRateRecovery', 'count/min', { 'count/min': 1, bpm: 1 }],

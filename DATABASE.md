@@ -1,5 +1,9 @@
 # Health OS 2027 – Datenbankdesign
 
+## Quellenbindung für Health Auto Export
+
+`20261213000002_hae_stream_sources.sql` trennt das Zugangslabel (`tokens.source`, RPC-Parameter `p_source`) vom Quellenfeld der Messung. `hae_commit` prüft weiterhin Token, Gruppe, Datenart und die unter Kontosperre gebundene Kombination aus Quelle, Gruppierung und Zeitzone je Messfamilie. Körperrevisionen übernehmen den gemeldeten Gerätenamen. Keine Änderungen vorhandener Daten, Rollenrechte oder RPC-Signaturen. `hae_status()` projiziert aus `hae_private.streams` nur die eigenen Messfamilien mit Quelle, Gruppierung und Zeitzone. Die JSON-Rückgabe benötigt keinen neuen generierten Typ. Details im [Importvertrag](HEALTH_AUTO_EXPORT.md).
+
 ## Lokale Sicherheitsmigrationen vom 12.12.2026
 
 - `20261212000001_health_mfa.sql` prüft über eine abgeschirmte Sicht auf bestätigte Faktoren den AAL-Wert der Sitzung. Restriktive Richtlinien ergänzen vorhandene RLS-Regeln in public und storage.objects. Die gemeinsame Aufruferfunktion prüft auch privilegierte Anwendungs-RPCs. Bei neuen Tabellen die zusätzliche Richtlinie ausdrücklich ergänzen. Keine Änderung verwalteter Auth-Tabellen.
