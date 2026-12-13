@@ -1046,7 +1046,10 @@ export type Database = {
         Returns: string
       }
       hae_lookup: { Args: { p_digest: string }; Returns: Json }
-      hae_rejection: { Args: { p_digest: string; p_status: number }; Returns: undefined }
+      hae_rejection: {
+        Args: { p_digest: string; p_reason?: string; p_status: number }
+        Returns: undefined
+      }
       hae_revoke: { Args: { p_id: string }; Returns: undefined }
       hae_status: { Args: Record<PropertyKey, never>; Returns: Json }
       health_os_mfa_ok: { Args: Record<PropertyKey, never>; Returns: boolean }

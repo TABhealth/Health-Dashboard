@@ -1,5 +1,23 @@
+// Never persist provider text, exception messages or request fragments.
+const reasons = new Set([
+  'INVALID_JSON',
+  'INVALID_STRUCTURE',
+  'SOURCE_MISSING',
+  'SOURCE_NOT_SELECTED',
+  'MULTIPLE_SOURCES',
+  'INVALID_TIMESTAMP',
+  'INVALID_AGGREGATE_BOUNDARY',
+  'INVALID_UNIT',
+  'INVALID_VALUE',
+  'UNSUPPORTED_METRIC',
+  'EMPTY_EXPORT',
+  'BATCH_LIMIT',
+  'AMBIGUOUS_IDENTITY',
+  'UNSUPPORTED_DATA_TYPE',
+])
+
 export interface ImportBackend {
-  rejection?(digest: string, status: 409 | 413 | 422): Promise<void>
+  rejection?(digest: string, status: 409 | 413 | 422, reason?: string): Promise<void>
   authorize(hash: string): Promise<{ owner: string; revoked: boolean } | null>
   commit(owner: string, payload: unknown, tokenDigest: string): Promise<void>
 }
@@ -53,14 +71,20 @@ export function createImportHandler(
         bytes.set(part, offset)
         offset += part.length
       }
+      let payload: unknown
+      try {
+        payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+      } catch {
+        await backend.rejection?.(digest, 422, 'INVALID_JSON')
+        return reply(422)
+      }
       let normalized: unknown
       try {
-        normalized = validate(
-          JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
-          grant,
-        )
-      } catch {
-        await backend.rejection?.(digest, 422)
+        normalized = validate(payload, grant)
+      } catch (error) {
+        const reason =
+          error instanceof Error && reasons.has(error.message) ? error.message : 'INVALID_STRUCTURE'
+        await backend.rejection?.(digest, 422, reason)
         return reply(422)
       }
       // The backend must recheck token revocation under the same lock as its data transaction.

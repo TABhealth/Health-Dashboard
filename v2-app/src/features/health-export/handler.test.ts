@@ -63,3 +63,30 @@ it('rejects URL parameters, revoked tokens and invalid bodies without writing', 
   }
   expect(commit).not.toHaveBeenCalled()
 })
+it('keeps malformed JSON and arbitrary error text out of diagnostic codes and responses', async () => {
+  const rejection = vi.fn(async () => {}),
+    commit = vi.fn(async () => {})
+  const handle = createImportHandler(
+    { authorize: async () => ({ owner: 'synthetic', revoked: false }), commit, rejection },
+    () => {
+      throw Error('synthetic private detail')
+    },
+  )
+  const token = generateImportToken()
+  for (const [body, reason] of [
+    ['{broken', 'INVALID_JSON'],
+    ['{}', 'INVALID_STRUCTURE'],
+  ]) {
+    const response = await handle(
+      new Request('https://localhost/import', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body,
+      }),
+    )
+    expect(response.status).toBe(422)
+    expect(await response.text()).toBe('')
+    expect(rejection).toHaveBeenLastCalledWith(await tokenHash(token), 422, reason)
+  }
+  expect(commit).not.toHaveBeenCalled()
+})

@@ -20,7 +20,8 @@ export function importRuntime(base: string, key: string) {
   }
   return createImportHandler(
     {
-      rejection: (digest, status) => rpc('hae_rejection', { p_digest: digest, p_status: status }),
+      rejection: (digest, status, reason) =>
+        rpc('hae_rejection', { p_digest: digest, p_status: status, p_reason: reason }),
       authorize: async (digest) => {
         const grant = await rpc('hae_lookup', { p_digest: digest })
         if (grant?.limited) throw Error('RATE_LIMIT')

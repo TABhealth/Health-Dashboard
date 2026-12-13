@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 53)
+assert.equal(files.length, 54)
 const sql = `begin;
 grant health_os_routine_rpc to postgres;
 grant health_os_body_rpc to postgres;
@@ -44,6 +44,9 @@ ${files
   .join('\n')}
 do $$ begin
 if not has_function_privilege('authenticated','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
+ or has_function_privilege('authenticated','public.hae_rejection(text,integer,text)','EXECUTE')
+ or has_function_privilege('anon','public.hae_rejection(text,integer,text)','EXECUTE')
+ or not has_function_privilege('service_role','public.hae_rejection(text,integer,text)','EXECUTE')
  or has_table_privilege('authenticated','public.profiles','TRUNCATE')
  or has_function_privilege('anon','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
  or has_function_privilege('anon','public.health_os_v2_oauth(text,uuid,uuid,jsonb)','EXECUTE')
@@ -71,7 +74,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '53 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '54 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

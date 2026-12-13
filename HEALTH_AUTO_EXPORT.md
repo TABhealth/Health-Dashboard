@@ -62,6 +62,20 @@ Später für das vollständige HOS-01 Schritte und Aktivität, HOS-02 Vitalwerte
 - Ohne vorherige Schrittimporte zuerst Europe/Berlin speichern (bei entsprechender iPhone-Zeitzone). Am aktiven Einzelwertzugang „Tageszugang für Schritte vorbereiten“ wählen. Das füllt nur das Formular aus. Quellnamen, Version 2, Tageswerte und ausschließlich Schritte prüfen. Mit „Import-Token erstellen“ einen neuen Zugang anlegen. „Token ersetzen“ behält die bisherige Datenart bei. Den Bearer-Wert in HOS-01 ersetzen. Den alten Einzelwertzugang nur dann widerrufen, wenn ihn keine weitere Automation benötigt. Kein paralleler Versand.
 - Am iPhone ausschließlich Step Count, eine bevorzugte Apple Watch, Yesterday, Summarize Data an, Time Grouping Day, Batch Requests an, Enabled aus. Ein Datensatz mit der Tagessumme in count und Tagesbeginn 00:00 in der Token-Zeitzone wird erwartet. Bei fehlender oder abweichender Quelle nicht raten. Zum Vergleich in Health dieselbe Quelle wählen. Die Gesamtanzeige kann weitere Geräte enthalten.
 
+#### HTTP 422 beim Schrittepilot · 13.12.2026
+
+Im Fenster 20:23:55 bis vor 20:23:57 Uhr (Berlin) war genau eine letzte Ablehnung mit 422 gespeichert. Nur Status und Anzahl wurden gelesen. Der bisherige Handler meldet 422 ausschließlich beim Dekodieren von UTF-8/JSON oder bei der Validierung vor dem Schreibvorgang. Kein rückwirkender Detailnachweis. Ein ungültiger Zugang ergibt 401, ein fehlender Messbereich nach erfolgreicher Validierung 403, ein Konflikt 409 und ein zu großes Paket 413.
+
+Die [JSON-Struktur](https://help.healthyapps.dev/en/health-auto-export/export-format/) und [Messwertreferenz](https://help.healthyapps.dev/en/health-auto-export/export-format/health-metrics/) beschreiben `data.metrics[]`, `step_count`, `units: count`, numerisches `data[].qty`, `date` mit Offset und `source` bei Verfügbarkeit. [REST-Automationen](https://help.healthyapps.dev/en/health-auto-export/automations/rest-api/) summieren Schritte bei Tagesgruppierung. Exakter Quellenname und Mitternacht in der Zeitzone des Zugangs sind zusätzliche Health-OS-Prüfungen. Weder ein fehlender Quellenname noch eine Zeitabweichung sind für diesen Versuch belegt.
+
+Die Diagnose ab Migration `20261213000001_hae_diagnostics.sql` erfordert die aktualisierte Funktion `health-export` und das zugehörige Frontend. Keine Nachbefüllung. Pro Zugang bleibt nur die letzte Ablehnung sichtbar. Alte Aufrufe ohne Detailcode bleiben kompatibel. Nur feste Kategorien sind zulässig, keine Fehlermeldungen aus Nutzdaten. Der HTTP-Antwortkörper bleibt leer.
+
+Nach Bereitstellung und gesonderter Nutzerentscheidung einmal manuell einen abgeschlossenen Tag senden. Automatik aus lassen. Unter Einstellungen → Health Auto Export → Aktualisieren den Zeitpunkt prüfen und nur den Code mitteilen. Keine Exporte, Namen, Werte, Header oder Bildschirmfotos weitergeben.
+
+- `SOURCE_MISSING`, `SOURCE_NOT_SELECTED`, `MULTIPLE_SOURCES` unterscheiden fehlende, abweichende und kombinierte Quellen. Keine Quelle erfinden, keinen Zugang auf Verdacht ersetzen.
+- `INVALID_TIMESTAMP` betrifft Datum oder Offset. `INVALID_AGGREGATE_BOUNDARY` betrifft die Zeitgrenze. Gruppierung Tag und Zeitzone des Zugangs mit dem iPhone vergleichen. Keine Zeitstempel umdeuten.
+- `INVALID_UNIT`, `INVALID_VALUE`, `UNSUPPORTED_METRIC`, `UNSUPPORTED_DATA_TYPE`, `INVALID_STRUCTURE` und `INVALID_JSON` grenzen Formatfehler ein. `EMPTY_EXPORT`, `BATCH_LIMIT` und `AMBIGUOUS_IDENTITY` unterscheiden leere Pakete, zu viele Werte und doppelte Identitäten.
+
 #### Manuelle Prüfung und Folgebetrieb
 
 1. **Enabled aus lassen.** Im genehmigten Datenbestand einen abgeschlossenen Tag mit genau einer Quelle wählen. Automation → Manual Upload → Start und End → Begin Export. Zuerst sicherstellen, dass die App tatsächlich nur diesen Tag umfasst. Kein pauschales Run Now.

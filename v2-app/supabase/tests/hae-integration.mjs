@@ -268,7 +268,87 @@ try {
   denied.data.metrics[0].units = 'kg'
   denied.data.metrics[0].data[0].qty = 71
   assert.equal(await send(denied, first), 403)
+  const reason = async () =>
+    (await b.client.rpc('hae_status')).data.tokens.find((t) => t.id === original.data).failed_reason
+  for (const [change, code] of [
+    [
+      (m) => {
+        delete m.data[0].source
+      },
+      'SOURCE_MISSING',
+    ],
+    [
+      (m) => {
+        m.data[0].source = 'Synthetic Watch 2'
+      },
+      'SOURCE_NOT_SELECTED',
+    ],
+    [
+      (m) => {
+        m.data[0].source = 'Watch|Phone'
+      },
+      'MULTIPLE_SOURCES',
+    ],
+    [
+      (m) => {
+        m.units = 'steps'
+      },
+      'INVALID_UNIT',
+    ],
+    [
+      (m) => {
+        m.data[0].qty = '400'
+      },
+      'INVALID_VALUE',
+    ],
+    [
+      (m) => {
+        m.data[0].date = '2026-12-12 00:00:00'
+      },
+      'INVALID_TIMESTAMP',
+    ],
+    [
+      (m) => {
+        m.data = []
+      },
+      'EMPTY_EXPORT',
+    ],
+    [
+      (m) => {
+        m.data.push({ ...m.data[0] })
+      },
+      'AMBIGUOUS_IDENTITY',
+    ],
+  ]) {
+    const invalid = structuredClone(daily)
+    change(invalid.data.metrics[0])
+    assert.equal(await send(invalid, first), 422)
+    assert.equal(await reason(), code)
+  }
+  assert.ok(
+    (
+      await admin.rpc('hae_rejection', {
+        p_digest: await tokenHash(first),
+        p_status: 422,
+        p_reason: 'arbitrary synthetic text',
+      })
+    ).error,
+  )
+  assert.equal(await reason(), 'AMBIGUOUS_IDENTITY')
   assert.equal(await send(aggregate, first), 422)
+  assert.equal(await reason(), 'INVALID_AGGREGATE_BOUNDARY')
+  assert.ok(!(await a.client.rpc('hae_status')).data.tokens.some((t) => t.id === original.data))
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    await expect(page.getByText(/INVALID_AGGREGATE_BOUNDARY/)).toBeVisible()
+    for (const theme of ['light', 'dark']) {
+      await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
+  }
   assert.equal(await send(daily, first), 204)
   const choices = [generateImportToken(), generateImportToken()]
   const attempts = await Promise.all(choices.map((k) => issueDay(b.client, k, original.data)))
@@ -280,6 +360,12 @@ try {
   revised.data.metrics[0].data[0].qty = 620
   assert.equal(await send(revised, fresh), 204)
   assert.equal(await send(daily, fresh), 409)
+  assert.equal(
+    (await b.client.rpc('hae_status')).data.tokens.find(
+      (t) => t.active && t.kind === 'aggregate' && t.source === source,
+    ).failed_reason,
+    null,
+  )
   console.log('PASS scoped rotation, concurrent replacement, daily replay and stale correction')
 } finally {
   await browser?.close()

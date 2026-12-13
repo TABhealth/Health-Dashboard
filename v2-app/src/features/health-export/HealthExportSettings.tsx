@@ -19,6 +19,23 @@ const groups: Record<string, string> = {
   workouts: 'Trainings',
   body: 'Körpermessungen',
 }
+const reasons: Record<string, string> = {
+  INVALID_JSON: 'JSON oder UTF-8 ungültig.',
+  INVALID_STRUCTURE: 'JSON-Struktur oder Messwertformat prüfen.',
+  SOURCE_MISSING: 'Quellenangabe fehlt. Quelle prüfen.',
+  SOURCE_NOT_SELECTED: 'Exportquelle stimmt nicht mit dem Zugang überein.',
+  MULTIPLE_SOURCES: 'Mehrere Quellen. Nur eine auswählen.',
+  INVALID_TIMESTAMP: 'Datum oder UTC-Offset ungültig.',
+  INVALID_AGGREGATE_BOUNDARY: 'Zeitgrenze passt nicht zur Gruppierung oder Zeitzone.',
+  INVALID_UNIT: 'Einheit prüfen. Schritte benötigen count.',
+  INVALID_VALUE: 'Messwert fehlt oder ist ungültig.',
+  UNSUPPORTED_METRIC: 'Unbekannter Messwert.',
+  EMPTY_EXPORT: 'Keine Messungen im Export.',
+  BATCH_LIMIT: 'Mehr als 10.000 Werte. Zeitraum verkürzen.',
+  AMBIGUOUS_IDENTITY: 'Mehrdeutige Einträge im Paket.',
+  UNSUPPORTED_DATA_TYPE: 'Zusätzliche Datenart im Export.',
+}
+
 type Status = {
   tokens: {
     id: string
@@ -31,6 +48,7 @@ type Status = {
     kind: string
     failed_at: string | null
     failed_status: number | null
+    failed_reason?: string | null
   }[]
   runs: { at: string; added: number; corrected: number; repeated: number }[]
 }
@@ -137,7 +155,9 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                       ? 'Datenkonflikt'
                       : t.failed_status === 413
                         ? '413 · Paket größer als 1 MiB. Daten auf dem iPhone zusammenfassen.'
-                        : 'Exportformat prüfen'}
+                        : t.failed_reason && Object.hasOwn(reasons, t.failed_reason)
+                          ? `422 · ${reasons[t.failed_reason]} [${t.failed_reason}]`
+                          : '422 · Exportformat prüfen. Kein Detailcode verfügbar.'}
                     )
                   </span>
                 )}

@@ -8,5 +8,7 @@ select ok(not has_function_privilege('anon',p.oid,'execute'),'anonymous denied '
 select ok(not has_function_privilege('authenticated','public.hae_lookup(text)','execute'),'token lookup server only');
 select ok(not has_function_privilege('authenticated','public.hae_commit(text,jsonb)','execute'),'commit server only');
 select ok(not rolbypassrls and not rolsuper and not rolcanlogin,'worker is restricted') from pg_roles where rolname='health_os_hae';
+select ok(not has_function_privilege('authenticated','public.hae_rejection(text,integer,text)','execute'),'users cannot forge import errors');
+select ok(has_function_privilege('service_role','public.hae_rejection(text,integer,text)','execute'),'worker can report a classified rejection');
 select * from finish();
 rollback;

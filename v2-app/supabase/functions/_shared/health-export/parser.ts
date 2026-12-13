@@ -7,9 +7,13 @@ function object(value: unknown): ObjectValue {
 export function exportInstant(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}$/.test(value))
     throw Error('INVALID_TIMESTAMP')
-  return Temporal.Instant.from(
-    value.slice(0, 10) + 'T' + value.slice(11, 19) + value.slice(20, 23) + ':' + value.slice(23),
-  ).toString()
+  try {
+    return Temporal.Instant.from(
+      value.slice(0, 10) + 'T' + value.slice(11, 19) + value.slice(20, 23) + ':' + value.slice(23),
+    ).toString()
+  } catch {
+    throw Error('INVALID_TIMESTAMP')
+  }
 }
 const units: Record<string, Record<string, number>> = {
   recovery_hrv: { ms: 1 },
@@ -104,12 +108,9 @@ export function parseHealthExport(
   const output: HealthReading[] = []
   for (const raw of metrics) {
     const metric = object(raw)
-    if (
-      typeof metric.name !== 'string' ||
-      typeof metric.units !== 'string' ||
-      !Array.isArray(metric.data)
-    )
+    if (typeof metric.name !== 'string' || !Array.isArray(metric.data))
       throw Error('INVALID_METRIC')
+    if (typeof metric.units !== 'string') throw Error('INVALID_UNIT')
     if (metric.data.length > 10000 || output.length + metric.data.length > 10000)
       throw Error('BATCH_LIMIT')
     const aliases: Record<string, string> = {
@@ -129,11 +130,10 @@ export function parseHealthExport(
         config.sources[metric.name] === 'Health Auto Export (ohne Quellenangabe)'
       )
         row.source = config.sources[metric.name]
-      if (
-        typeof row.source !== 'string' ||
-        row.source.includes('|') ||
-        row.source !== config.sources[metric.name]
-      )
+      if (row.source == null || row.source === '') throw Error('SOURCE_MISSING')
+      if (typeof row.source === 'string' && row.source.includes('|'))
+        throw Error('MULTIPLE_SOURCES')
+      if (typeof row.source !== 'string' || row.source !== config.sources[metric.name])
         throw Error('SOURCE_NOT_SELECTED')
       const at = exportInstant(row.date)
       if (config.kind === 'aggregate') {
@@ -234,14 +234,11 @@ export function parseHealthExport(
         })
         continue
       }
-      const factor = units[name]?.[metric.units]
-      if (
-        factor === undefined ||
-        typeof row.qty !== 'number' ||
-        !Number.isFinite(row.qty) ||
-        row.qty < 0
-      )
-        throw Error('UNSUPPORTED_METRIC_OR_VALUE')
+      if (!Object.hasOwn(units, name)) throw Error('UNSUPPORTED_METRIC')
+      const factor = units[name][metric.units]
+      if (typeof factor !== 'number') throw Error('INVALID_UNIT')
+      if (typeof row.qty !== 'number' || !Number.isFinite(row.qty) || row.qty < 0)
+        throw Error('INVALID_VALUE')
       output.push({
         metric: name,
         source: row.source,
@@ -386,7 +383,8 @@ export function parseHealthExport(
       }
     }
   }
-  if (!output.length || output.length > 10000) throw Error('BATCH_LIMIT')
+  if (!output.length) throw Error('EMPTY_EXPORT')
+  if (output.length > 10000) throw Error('BATCH_LIMIT')
   const seen = new Set<string>()
   for (const row of output) {
     const id = JSON.stringify([row.metric, row.external_id ?? row.at])
