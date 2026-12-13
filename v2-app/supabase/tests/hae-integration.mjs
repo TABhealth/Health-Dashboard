@@ -145,12 +145,40 @@ try {
   await page.goto('http://127.0.0.1:5173/einstellungen')
   await page.getByText('Health Auto Export', { exact: true }).click()
   await expect(page.getByText(/1 korrigiert/)).toBeVisible()
+  await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
+  await page.getByLabel('Datenart').selectOption('sample')
   await page.getByLabel('Quellname').fill('Synthetic Tablet')
   await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
   const tokenField = page.getByLabel('Einmalig sichtbarer Import-Token')
   await expect(tokenField).toBeVisible()
   const disposable = await tokenField.inputValue()
+  const raw = {
+    data: {
+      metrics: [
+        {
+          name: 'step_count',
+          units: 'count',
+          data: Array.from({ length: 9000 }, (_, i) => ({
+            source: 'Synthetic Tablet',
+            date: '2024-01-05 ' + new Date(i * 1000).toISOString().slice(11, 19) + ' +0100',
+            qty: 1,
+            device: 'Synthetic device for request size regression only',
+          })),
+        },
+      ],
+    },
+  }
+  assert.ok(Buffer.byteLength(JSON.stringify(raw)) > 1048576)
+  assert.equal(await send(raw, disposable), 413)
+  await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+  await expect(page.getByText(/413 · Paket/)).toBeVisible()
+  await page.getByRole('button', { name: 'Tageszugang für Schritte vorbereiten' }).click()
+  await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
+  await expect(page.getByLabel('Quellname')).toHaveValue('Synthetic Tablet')
+  await expect(page.getByLabel('Schritte', { exact: true })).toBeChecked()
+  assert.equal((await a.client.rpc('hae_status')).data.runs.length, 3)
   await page.getByRole('button', { name: 'Widerrufen' }).click()
+  await expect(page.getByRole('button', { name: 'Widerrufen' })).toHaveCount(0)
   await expect(tokenField).toHaveCount(0)
   assert.equal(await send(payload(78.5), disposable), 401)
   mkdirSync('.tmp/hae-qa', { recursive: true })
@@ -162,10 +190,7 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'horizontal overflow',
       )
-      await page
-        .getByText('Health Auto Export', { exact: true })
-        .locator('..')
-        .screenshot({ path: '.tmp/hae-qa/settings-' + width + '-' + mode + '.png' })
+      await expect(page.getByLabel('Datenart')).toBeVisible()
     }
   }
   await page.goto('http://127.0.0.1:5173/koerper')
@@ -214,8 +239,27 @@ try {
       p_scopes: scopes,
       p_replace: replace,
     })
-  const first = generateImportToken()
-  const original = await issueDay(b.client, first)
+  let first = generateImportToken()
+  let original
+  if (process.argv.includes('--modules')) {
+    await page.goto('http://127.0.0.1:5173/einstellungen')
+    await page.getByLabel('Zeitzone').fill('Europe/Berlin')
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(page.getByText('Einstellungen gespeichert.', { exact: true })).toBeVisible()
+    await page.reload()
+    await page.getByText('Health Auto Export', { exact: true }).click()
+    await page.getByLabel('Quellname').fill(source)
+    await page.getByLabel('Datenart').selectOption('sample')
+    await page.getByLabel('Datenart').selectOption('aggregate')
+    await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
+    await expect(tokenField).toBeVisible()
+    first = await tokenField.inputValue()
+    const saved = (await b.client.rpc('hae_status')).data.tokens.find((t) => t.active)
+    assert.equal(saved.kind, 'aggregate')
+    assert.equal(saved.zone, 'Europe/Berlin')
+    assert.deepEqual(saved.scopes, ['steps'])
+    original = { data: saved.id }
+  } else original = await issueDay(b.client, first)
   assert.ok(original.data)
   assert.ok((await issueDay(a.client, generateImportToken(), original.data)).error)
   assert.ok((await issueDay(b.client, generateImportToken(), original.data, ['body'])).error)
@@ -224,6 +268,7 @@ try {
   denied.data.metrics[0].units = 'kg'
   denied.data.metrics[0].data[0].qty = 71
   assert.equal(await send(denied, first), 403)
+  assert.equal(await send(aggregate, first), 422)
   assert.equal(await send(daily, first), 204)
   const choices = [generateImportToken(), generateImportToken()]
   const attempts = await Promise.all(choices.map((k) => issueDay(b.client, k, original.data)))

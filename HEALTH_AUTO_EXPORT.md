@@ -55,6 +55,15 @@ Später für das vollständige HOS-01 Schritte und Aktivität, HOS-02 Vitalwerte
 
 ### 4. Erstimport und laufender Betrieb nach Freigabe
 
+#### Wechsel von Einzelwerten auf tägliche Schritte nach HTTP 413
+
+- Der Import prüft maximal 1.048.576 Bytes je JSON-Anfrage vor der Auswertung. Ein größeres Paket erhält 413 ohne Messwert-Commit. Über 10.000 normalisierte Werte ergeben 422. Die Schrittzahl ist kein Zeilenlimit. Eine Tagessumme über 10.000 Schritte ist eine Messung. Andere Teilpakete können bereits gespeichert worden sein. Unter Einstellungen → Health Auto Export → Aktualisieren nachsehen. „Datei zu groß“ zum passenden Zeitpunkt belegt die Größenprüfung im Handler. Ohne Eintrag ist die genaue Ablehnungsstelle offen.
+- Bei bereits angenommenen Schritt-Einzelwerten stoppen. Die Datenbank bindet die Messreihe an Quelle, Gruppierung und Zeitzone. Ein Wechsel könnte 409 verursachen. Weder Historie löschen noch die Quellbindung umgehen.
+- Ohne vorherige Schrittimporte zuerst Europe/Berlin speichern (bei entsprechender iPhone-Zeitzone). Am aktiven Einzelwertzugang „Tageszugang für Schritte vorbereiten“ wählen. Das füllt nur das Formular aus. Quellnamen, Version 2, Tageswerte und ausschließlich Schritte prüfen. Mit „Import-Token erstellen“ einen neuen Zugang anlegen. „Token ersetzen“ behält die bisherige Datenart bei. Den Bearer-Wert in HOS-01 ersetzen. Den alten Einzelwertzugang nur dann widerrufen, wenn ihn keine weitere Automation benötigt. Kein paralleler Versand.
+- Am iPhone ausschließlich Step Count, eine bevorzugte Apple Watch, Yesterday, Summarize Data an, Time Grouping Day, Batch Requests an, Enabled aus. Ein Datensatz mit der Tagessumme in count und Tagesbeginn 00:00 in der Token-Zeitzone wird erwartet. Bei fehlender oder abweichender Quelle nicht raten. Zum Vergleich in Health dieselbe Quelle wählen. Die Gesamtanzeige kann weitere Geräte enthalten.
+
+#### Manuelle Prüfung und Folgebetrieb
+
 1. **Enabled aus lassen.** Im genehmigten Datenbestand einen abgeschlossenen Tag mit genau einer Quelle wählen. Automation → Manual Upload → Start und End → Begin Export. Zuerst sicherstellen, dass die App tatsächlich nur diesen Tag umfasst. Kein pauschales Run Now.
 2. In Health OS → Einstellungen → Health Auto Export → Aktualisieren den neuen Lauf und die Zähler prüfen. Wert, Datum, Einheit und Quelle mit Health vergleichen. Denselben abgeschlossenen Zeitraum erneut senden. Erwartet werden nur unveränderte Einträge, keine weiteren Messungen. Bei wechselnden Tageswerten einen unveränderten abgeschlossenen Tag nehmen.
 3. Nach Freigabe des historischen Umfangs die ältesten gewünschten Tage zuerst in 7-Tage-Blöcken übertragen, bei Schlaf und Workouts zunächst nur 1–3 Tage. Zeitgrenzen und letztes erfolgreich geprüftes Datum getrennt von Gesundheitswerten notieren. Bei Schlaf je eine Nacht überlappen lassen und die Phasen auf beiden Seiten von Mitternacht prüfen. In der Sommerzeitumstellung Dauer und UTC-Offset vergleichen. Dann in Richtung gestern fortfahren. Nach dem ersten Monat Speicherzuwachs prüfen, erst danach längere Zeiträume. Nur die letzten 100 erfolgreichen Pakete bleiben im Status.

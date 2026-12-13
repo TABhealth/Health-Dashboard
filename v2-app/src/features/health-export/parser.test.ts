@@ -9,6 +9,31 @@ const config = {
 const wrap = (name: string, units: string, data: unknown[]) => ({
   data: { metrics: [{ name, units, data }] },
 })
+it('rejects 10,001 steps rows independently of the payload byte limit', () => {
+  const payload = wrap(
+    'step_count',
+    'count',
+    Array(10001).fill({ qty: 1, source: 'Watch', date: '2026-01-05 00:00:00 +0100' }),
+  )
+  expect(JSON.stringify(payload).length).toBeLessThan(1048576)
+  expect(() => parseHealthExport(payload, { ...config, sources: { step_count: 'Watch' } })).toThrow(
+    'BATCH_LIMIT',
+  )
+})
+it('keeps large daily step totals as one row per Berlin day across the spring clock change', () => {
+  const source = 'Synthetic Watch'
+  const rows = parseHealthExport(
+    wrap('step_count', 'count', [
+      { date: '2026-03-29 00:00:00 +0100', qty: 20000, source },
+      { date: '2026-03-30 00:00:00 +0200', qty: 12345, source },
+    ]),
+    { ...config, kind: 'aggregate', grouping: 'day', sources: { step_count: source } },
+  )
+  expect(rows.map(({ at, value, kind }) => [at, value, kind])).toEqual([
+    ['2026-03-28T23:00:00Z', 20000, 'aggregate'],
+    ['2026-03-29T22:00:00Z', 12345, 'aggregate'],
+  ])
+})
 it('converts source-bound weight with explicit offset', () => {
   const rows = parseHealthExport(
     wrap('weight', 'lb', [

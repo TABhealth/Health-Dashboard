@@ -1,5 +1,28 @@
 import { it, expect, vi } from 'vitest'
 import { createImportHandler, generateImportToken, tokenHash } from './handler'
+it('allows exactly 1 MiB and rejects one additional byte before parsing or writing', async () => {
+  const commit = vi.fn(async () => {}),
+    rejection = vi.fn(async () => {}),
+    validate = vi.fn(() => [])
+  const handle = createImportHandler(
+    { authorize: async () => ({ owner: 'synthetic', revoked: false }), commit, rejection },
+    validate,
+  )
+  const token = generateImportToken()
+  const send = (n: number) =>
+    handle(
+      new Request('https://localhost/import', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: '{}'.padEnd(n),
+      }),
+    )
+  expect((await send(1048576)).status).toBe(204)
+  expect((await send(1048577)).status).toBe(413)
+  expect(rejection).toHaveBeenCalledWith(await tokenHash(token), 413)
+  expect(validate).toHaveBeenCalledTimes(1)
+  expect(commit).toHaveBeenCalledTimes(1)
+})
 it('authenticates a header-only token and commits validated data once', async () => {
   const token = generateImportToken(),
     commit = vi.fn(async () => {})

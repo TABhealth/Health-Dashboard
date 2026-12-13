@@ -64,10 +64,15 @@ export function importServer(state, tls) {
           new Request('https://localhost/import', {
             method: 'POST',
             headers: req.headers,
-            body: req,
+            // Cancelling an oversized body must not destroy the TLS socket before the 413.
+            body: req.iterator({ destroyOnReturn: false }),
             duplex: 'half',
           }),
         )
+        if (reply.status === 413) {
+          res.setHeader('Connection', 'close')
+          req.resume()
+        }
         res.writeHead(reply.status, Object.fromEntries(reply.headers))
         res.end()
       } catch {

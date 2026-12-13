@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { Button, Card } from '../../components/ui'
+import { Button, Card, Input, Select } from '../../components/ui'
 import { generateImportToken, tokenHash } from './handler'
+const kinds: Record<string, string> = {
+  aggregate: 'Tageswerte',
+  sample: 'Einzelwerte',
+  'aggregate:minute': 'Minutenwerte',
+  'aggregate:hour': 'Stundenwerte',
+  'aggregate:week': 'Wochenwerte',
+  'aggregate:month': 'Monatswerte',
+}
 const groups: Record<string, string> = {
   steps: 'Schritte',
   activity: 'Aktivität',
@@ -30,9 +38,10 @@ export function HealthExportSettings({ zone }: { zone: string }) {
   const { client } = useAuth()
   const [data, setData] = useState<Status | null>(null),
     [source, setSource] = useState(''),
-    [kind, setKind] = useState('sample'),
+    [kind, setKind] = useState('aggregate'),
     [version, setVersion] = useState(2)
   const [scopes, setScopes] = useState<string[]>(['steps'])
+  const editor = useRef<HTMLHeadingElement>(null)
   const [secret, setSecret] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
@@ -91,7 +100,8 @@ export function HealthExportSettings({ zone }: { zone: string }) {
             <h3>Importzugänge</h3>
             {data.tokens.map((t) => (
               <div className="space-y-2 break-words" key={t.id}>
-                {t.source} · {t.active ? 'Aktiv' : 'Inaktiv'}{' '}
+                {t.source} · {t.active ? 'Aktiv' : 'Inaktiv'} · {kinds[t.kind]} · JSON v{t.version}{' '}
+                · {t.zone}
                 <p>
                   {t.scopes.map((id) => groups[id]).join(', ')} ·{' '}
                   {new Date(t.expires).toLocaleDateString('de-DE', { dateStyle: 'medium' })}{' '}
@@ -107,7 +117,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                     onClick={() => {
                       if (
                         window.confirm(
-                          'Alten Token sofort sperren und ersetzen? Danach den Header auf dem iPhone aktualisieren.',
+                          'Token ersetzen und bisherige Datenart beibehalten? Danach den Header auf dem iPhone aktualisieren.',
                         )
                       )
                         void run(() => issue(t))
@@ -126,10 +136,26 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                     {t.failed_status === 409
                       ? 'Datenkonflikt'
                       : t.failed_status === 413
-                        ? 'Datei zu groß'
+                        ? '413 · Paket größer als 1 MiB. Daten auf dem iPhone zusammenfassen.'
                         : 'Exportformat prüfen'}
                     )
                   </span>
+                )}
+                {t.active && t.kind === 'sample' && t.scopes.includes('steps') && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setSecret('')
+                      setSource(t.source)
+                      setKind('aggregate')
+                      setVersion(2)
+                      setScopes(['steps'])
+                      editor.current?.focus()
+                    }}
+                  >
+                    Tageszugang für Schritte vorbereiten
+                  </Button>
                 )}
                 {t.active && (
                   <Button
@@ -147,28 +173,32 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                 )}
               </div>
             ))}
-            <label>
-              Quellname
-              <input value={source} maxLength={200} onChange={(e) => setSource(e.target.value)} />
-            </label>
-            <label>
-              Exportversion
-              <select value={version} onChange={(e) => setVersion(Number(e.target.value))}>
-                <option>2</option>
-                <option>1</option>
-              </select>
-            </label>
-            <label>
-              Datenart
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="sample">Einzelwerte</option>
-                <option value="aggregate">Tageswerte</option>
-                <option value="aggregate:minute">Minutenwerte</option>
-                <option value="aggregate:hour">Stundenwerte</option>
-                <option value="aggregate:week">Wochenwerte</option>
-                <option value="aggregate:month">Monatswerte</option>
-              </select>
-            </label>
+            <h3 ref={editor} tabIndex={-1}>
+              Neuer Importzugang
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="min-w-0 sm:col-span-2">
+                Quellname
+                <Input value={source} maxLength={200} onChange={(e) => setSource(e.target.value)} />
+              </label>
+              <label>
+                Exportversion
+                <Select value={version} onChange={(e) => setVersion(Number(e.target.value))}>
+                  <option>2</option>
+                  <option>1</option>
+                </Select>
+              </label>
+              <label>
+                Datenart
+                <Select value={kind} onChange={(e) => setKind(e.target.value)}>
+                  {Object.entries(kinds).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
             <fieldset>
               <legend>Messwertgruppen</legend>
               <div className="grid gap-1 sm:grid-cols-2">
@@ -188,6 +218,16 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                 ))}
               </div>
             </fieldset>
+            {scopes.includes('steps') && kind === 'aggregate' && (
+              <p className="text-sm text-muted">
+                Tagesgrenze: 00:00 Uhr ({zone}). Auf dem iPhone „Summarize Data“ einschalten und
+                „Day“ wählen.
+                {data.tokens.some(
+                  (t) => t.active && t.kind === 'sample' && t.scopes.includes('steps'),
+                ) &&
+                  ' Der alte Zugang bleibt aktiv. Nach dem Wechsel separat widerrufen. Bei bereits importierten Einzelwerten zuerst den Datenbestand klären.'}
+              </p>
+            )}
             <Button
               disabled={busy || !source.trim() || !scopes.length}
               onClick={() => void run(() => issue())}
