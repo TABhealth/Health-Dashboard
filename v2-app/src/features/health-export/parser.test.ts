@@ -9,6 +9,27 @@ const config = {
 const wrap = (name: string, units: string, data: unknown[]) => ({
   data: { metrics: [{ name, units, data }] },
 })
+it('separates standing minutes and qualifying hours, respecting the local day length', () => {
+  const read = (name: string, units: string, qty: number, date = '2026-03-29 00:00:00 +0100') =>
+    parseHealthExport(wrap(name, units, [{ date, qty, source: 'Watch' }]), {
+      version: 2,
+      kind: 'aggregate',
+      grouping: 'day',
+      timezone: 'Europe/Berlin',
+    })
+  expect(read('apple_stand_time', 'min', 110)[0]).toMatchObject({
+    metric: 'apple_stand_time',
+    value: 110,
+  })
+  expect(read('apple_stand_hour', 'count', 0)[0]).toMatchObject({
+    metric: 'apple_stand_hour',
+    value: 0,
+  })
+  expect(() => read('apple_stand_hour', 'min', 12)).toThrow('INVALID_UNIT')
+  expect(() => read('apple_stand_hour', 'count', 12.1)).toThrow('INVALID_VALUE')
+  expect(() => read('apple_stand_hour', 'count', 24)).toThrow('INVALID_VALUE')
+  expect(read('apple_stand_hour', 'count', 25, '2026-10-25 00:00:00 +0200')[0].value).toBe(25)
+})
 it('rejects 10,001 steps rows independently of the payload byte limit', () => {
   const payload = wrap(
     'step_count',

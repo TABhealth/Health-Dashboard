@@ -1,5 +1,11 @@
 import { it, expect, vi } from 'vitest'
-import { createImportHandler, generateImportToken, tokenHash } from './handler'
+import { createImportHandler, generateImportToken, tokenHash, ImportConflict } from './handler'
+it('keeps only allowlisted conflict categories and never database error text', () => {
+  expect(new ImportConflict('PT409', 'REVIEW_PENDING').reason).toBe('REVIEW_PENDING')
+  expect(new ImportConflict('PT409', 'synthetic untrusted message').reason).toBeUndefined()
+  expect(new ImportConflict('23505', 'synthetic untrusted message').reason).toBe('UNIQUE_CONFLICT')
+  expect(new ImportConflict('unknown', 'REVIEW_PENDING').reason).toBeUndefined()
+})
 it('allows exactly 1 MiB and rejects one additional byte before parsing or writing', async () => {
   const commit = vi.fn(async () => {}),
     rejection = vi.fn(async () => {}),

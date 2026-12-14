@@ -550,8 +550,17 @@ function Sleep({
     </>
   )
 }
-function Rings({ report, day, goals }: { report: Report; day: string; goals?: Goals | null }) {
-  const rows = [
+function Rings({
+  report,
+  period,
+  goals,
+}: {
+  report: Report
+  period: Period
+  goals?: Goals | null
+}) {
+  const [selected, setSelected] = useState('')
+  const rings = [
     {
       id: 'active_energy',
       label: 'Bewegen',
@@ -573,13 +582,29 @@ function Rings({ report, day, goals }: { report: Report; day: string; goals?: Go
       goal: goals?.stand_hours,
       color: '#6498c6',
     },
-  ].map((row) => {
+  ]
+  // Never mix different days to fill a missing ring.
+  const day = selected >= period.start && selected < period.end ? selected : period.end
+  const rows = rings.map((row) => {
     const value = dailyRows(report, row.id).find((r) => r.day === day)?.total
     return { ...row, value, ratio: value != null && row.goal != null ? value / row.goal : null }
   })
   return (
     <Card>
-      <h2 className="text-xl font-semibold">Aktivitätsringe</h2>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Aktivitätsringe</h2>
+        <Input
+          type="date"
+          aria-label="Datum der Aktivitätsringe"
+          className="w-auto max-w-full"
+          min={period.start}
+          max={period.end}
+          value={day}
+          onChange={(event) =>
+            setSelected(event.target.value === period.end ? '' : event.target.value)
+          }
+        />
+      </header>
       <div className="flex flex-wrap items-center gap-6 py-4">
         <svg
           viewBox="0 0 120 120"
@@ -621,7 +646,11 @@ function Rings({ report, day, goals }: { report: Report; day: string; goals?: Go
                 {label}
               </dt>
               <dd className="text-lg font-semibold">
-                {goal == null ? num(value, unit) : num(value) + ' / ' + num(goal, unit)}
+                {value == null
+                  ? 'Noch keine Daten'
+                  : goal == null
+                    ? num(value, unit)
+                    : num(value) + ' / ' + num(goal, unit)}
                 {ratio != null && ' · ' + num(Math.floor(ratio * 1000 + 1e-8) / 10, '%')}
               </dd>
             </div>
@@ -714,7 +743,7 @@ function Activity({
           }
         />
       </section>
-      <Rings report={report} day={period.end} goals={goals} />
+      <Rings report={report} period={period} goals={goals} />
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Tages- und Wochenziele</h2>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -859,7 +888,7 @@ function Content({ section }: { section: Section }) {
     [date, setDate] = useState(end),
     [notice, setNotice] = useState('')
   const start = addDays(end, 1 - days),
-    data = useAppleReport(start, end, refresh),
+    data = useAppleReport(start, end, refresh, true, section === 'aktivitaet'),
     report = data?.report
   const range = {
     days,

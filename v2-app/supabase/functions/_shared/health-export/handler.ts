@@ -16,6 +16,31 @@ const reasons = new Set([
   'UNSUPPORTED_DATA_TYPE',
 ])
 
+const conflictCodes = new Set([
+  'REVIEW_PENDING',
+  'STREAM_CONFLICT',
+  'SOURCE_CONFLICT',
+  'SUPERSEDED_VALUE',
+  'OVERLAPPING_DEVICE',
+  'AMBIGUOUS',
+  'MULTIPLE_SOURCES',
+  'INVALID_READING',
+  'SPLIT_REVIEW',
+  'STALE_REVIEW',
+  'UNIQUE_CONFLICT',
+  'REFERENCE_CONFLICT',
+])
+export class ImportConflict extends Error {
+  readonly reason?: string
+  constructor(code: unknown, message: unknown) {
+    super('IMPORT_CONFLICT')
+    if (code === '23505') this.reason = 'UNIQUE_CONFLICT'
+    else if (code === '23503') this.reason = 'REFERENCE_CONFLICT'
+    else if (code === 'PT409' && typeof message === 'string' && conflictCodes.has(message))
+      this.reason = message
+  }
+}
+
 export interface ImportBackend {
   rejection?(digest: string, status: 409 | 413 | 422, reason?: string): Promise<void>
   authorize(hash: string): Promise<{ owner: string; revoked: boolean } | null>
@@ -92,7 +117,11 @@ export function createImportHandler(
         await backend.commit(grant.owner, normalized, digest)
       } catch (error) {
         if (error instanceof Error && error.message === 'IMPORT_CONFLICT')
-          await backend.rejection?.(digest, 409)
+          await backend.rejection?.(
+            digest,
+            409,
+            error instanceof ImportConflict ? error.reason : undefined,
+          )
         throw error
       }
       return reply(204)

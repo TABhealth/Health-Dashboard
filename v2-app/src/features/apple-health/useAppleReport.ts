@@ -3,7 +3,13 @@ import { AuthContext } from '../auth/AuthContext'
 import type { Report } from './model'
 import type { Database } from '../../lib/database.types'
 export type Goals = Database['public']['Tables']['apple_health_goals']['Row']
-export function useAppleReport(start: string, end: string, refresh = 0, enabled = true) {
+export function useAppleReport(
+  start: string,
+  end: string,
+  refresh = 0,
+  enabled = true,
+  live = false,
+) {
   const auth = useContext(AuthContext),
     client = auth?.client,
     id = auth?.session?.user.id
@@ -17,7 +23,11 @@ export function useAppleReport(start: string, end: string, refresh = 0, enabled 
   }>()
   useEffect(() => {
     let active = true
-    if (id && client && enabled)
+    if (!id || !client || !enabled) return
+    let loading = false
+    function load() {
+      if (loading || !active || !client || !id) return
+      loading = true
       void Promise.resolve()
         .then(async () => {
           const [data, goals, settings] = await Promise.all([
@@ -37,9 +47,25 @@ export function useAppleReport(start: string, end: string, refresh = 0, enabled 
         .catch(() => {
           if (active) setState({ key, error: true })
         })
+        .finally(() => {
+          loading = false
+        })
+    }
+    load()
+    const refreshVisible = () => {
+      if (!document.hidden) load()
+    }
+    if (live) {
+      window.addEventListener('focus', refreshVisible)
+      document.addEventListener('visibilitychange', refreshVisible)
+    }
+    const timer = live ? window.setInterval(refreshVisible, 60000) : undefined
     return () => {
       active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [client, id, start, end, key, enabled])
+  }, [client, id, start, end, key, enabled, live])
   return enabled && state?.key === key ? state : undefined
 }

@@ -253,6 +253,15 @@ export function parseHealthExport(
       if (typeof factor !== 'number') throw Error('INVALID_UNIT')
       if (typeof row.qty !== 'number' || !Number.isFinite(row.qty) || row.qty < 0)
         throw Error('INVALID_VALUE')
+      if (
+        name === 'apple_stand_hour' &&
+        config.kind === 'aggregate' &&
+        (config.grouping ?? 'day') === 'day'
+      ) {
+        const day = Temporal.Instant.from(at).toZonedDateTimeISO(config.timezone)
+        if (!Number.isInteger(row.qty) || row.qty > Math.ceil(day.hoursInDay))
+          throw Error('INVALID_VALUE')
+      }
       output.push({
         metric: name,
         source,

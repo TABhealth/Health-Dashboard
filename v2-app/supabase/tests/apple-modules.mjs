@@ -231,7 +231,11 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   )
   await expect(page.getByText('250 / 500 kcal · 50 %')).toBeVisible()
   await expect(page.getByText('42 / 35 min · 120 %')).toBeVisible()
-  await expect(page.getByText('— / 12 h')).toBeVisible()
+  await expect(page.getByText('Noch keine Daten', { exact: true })).toBeVisible()
+  assert.equal(
+    (await a.client.from('apple_health_goals').select('stand_hours').single()).data.stand_hours,
+    12,
+  )
   await expect(page.locator('circle[pathLength]')).toHaveCount(2)
   const argsRing = {
     p_revision: 1,

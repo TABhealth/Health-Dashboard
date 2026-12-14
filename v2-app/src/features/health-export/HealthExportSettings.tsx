@@ -35,6 +35,18 @@ const groups: Record<string, string> = {
   body: 'Körpermessungen',
 }
 const reasons: Record<string, string> = {
+  REVIEW_PENDING:
+    'Ein anderes Paket wartet auf Prüfung. Erst übernehmen oder verwerfen, dann erneut senden.',
+  STREAM_CONFLICT: 'Datenart oder Zeitzone weicht von der vorhandenen Messreihe ab.',
+  SOURCE_CONFLICT: 'Quelle passt nicht zur Messreihe.',
+  SUPERSEDED_VALUE: 'Bereits abgelöster Messwert.',
+  OVERLAPPING_DEVICE: 'Gerätewechsel überschneidet sich mit vorhandenen Messungen.',
+  AMBIGUOUS: 'Mehrdeutige Messungen im Paket.',
+  INVALID_READING: 'Messwert oder Tagesgrenze ungültig.',
+  SPLIT_REVIEW: 'Zu viele Änderungen. Zeitraum verkürzen.',
+  STALE_REVIEW: 'Prüfung überholt. Bitte aktualisieren.',
+  UNIQUE_CONFLICT: 'Datenbankschlüssel bereits belegt.',
+  REFERENCE_CONFLICT: 'Zugehöriger Datensatz nicht verfügbar.',
   INVALID_JSON: 'JSON oder UTF-8 ungültig.',
   INVALID_STRUCTURE: 'JSON-Struktur oder Messwertformat prüfen.',
   SOURCE_MISSING: 'Quellenangabe fehlt. Quelle prüfen.',
@@ -97,7 +109,7 @@ function stamp(value: string, zone: string) {
 }
 function problem(code: number | null, reason: string | null) {
   if (code === 413) return '413 · Paket größer als 1 MiB. Zeitraum verkürzen.'
-  if (code === 409) return 'Konflikt. Offene Änderungen, Datenart und Zeitraum prüfen.'
+  if (code === 409 && !reason) return 'Konflikt. Offene Änderungen, Datenart und Zeitraum prüfen.'
   return reason && Object.hasOwn(reasons, reason) ? reasons[reason] : 'Exportformat prüfen.'
 }
 const heading = 'text-lg font-semibold tracking-tight'

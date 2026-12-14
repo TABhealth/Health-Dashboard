@@ -1,4 +1,4 @@
-import { createImportHandler } from './handler.ts'
+import { createImportHandler, ImportConflict } from './handler.ts'
 import { parseHealthExport } from './parser.ts'
 export function importRuntime(base: string, key: string) {
   async function rpc(name: string, args: Record<string, unknown>) {
@@ -15,7 +15,10 @@ export function importRuntime(base: string, key: string) {
     })
     if (name === 'hae_commit' && res.status === 202) throw Error('REVIEW_PENDING')
     if (res.status === 403) throw Error('SCOPE_DENIED')
-    if (res.status === 409) throw Error('IMPORT_CONFLICT')
+    if (res.status === 409) {
+      const conflict = await res.json().catch(() => null)
+      throw new ImportConflict(conflict?.code, conflict?.message)
+    }
     if (!res.ok) throw Error('Importtransaktion fehlgeschlagen.')
     return name === 'hae_lookup' ? res.json() : null
   }

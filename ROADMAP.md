@@ -2,7 +2,7 @@
 
 ## Apple Health · 14.12.2026
 
-Importverwaltung grafisch manuell abgenommen. Automatische Aktualisierung jüngster Tagessummen, einmalige Bestätigung neuer Tagesquellen, Korrekturprüfung und private Versionshistorie für V2. Offen bleibt der Geräteabgleich mit Apple Health für die drei Automationen. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
+Importverwaltung grafisch manuell abgenommen. Automatische Aktualisierung jüngster Tagessummen, einmalige Bestätigung neuer Tagesquellen, Korrekturprüfung und private Versionshistorie für V2. Aktivitätsringe öffnen den aktuellen Tag, unterscheiden fehlende Werte von null und aktualisieren sich bei Rückkehr und im sichtbaren Fenster. Der Import unterscheidet abweichende Prüfpakete von Wiederholungen in anderer Reihenfolge. Offen bleibt der Geräteabgleich mit Apple Health für die drei Automationen. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
 
 ## 13.12.2026 – V2-Produktivumstellung
 

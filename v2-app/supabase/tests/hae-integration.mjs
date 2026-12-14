@@ -1,4 +1,5 @@
 import './browser-policy.mjs'
+import { Temporal } from '@js-temporal/polyfill'
 import { verifyAppleModules } from './apple-modules.mjs'
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -270,6 +271,7 @@ try {
   conflict.data.metrics[0].name = 'weight'
   conflict.data.metrics[0].units = 'kg'
   assert.equal(await send(conflict, extra), 409)
+  assert.equal((await a.client.rpc('hae_status')).data.failures[0].reason, 'STREAM_CONFLICT')
   if (process.argv.includes('--modules')) await verifyAppleModules({ a, b, page, send, source })
   const daily = structuredClone(aggregate)
   const label = 'HOS-01'
@@ -559,6 +561,96 @@ try {
   moved.data.metrics[0].data[0].date = '2029-01-04 08:00:00 +0100'
   assert.equal(await send(moved, rawDevice), 409)
   console.log('PASS source isolation, conflicting first imports and owner diagnosis')
+  const hos = generateImportToken()
+  const issued = await issueDay(b.client, hos, undefined, ['steps', 'activity', 'vitals'])
+  assert.ok(issued.data)
+  const info = async () => (await b.client.rpc('hae_status')).data
+  const streams = (await info()).streams
+  const zone = 'Europe/Berlin'
+  const yesterday = Temporal.Now.plainDateISO(zone).subtract({ days: 1 })
+  const date =
+    yesterday.toString() + ' 00:00:00 ' + yesterday.toZonedDateTime(zone).offset.replace(':', '')
+  function metric(name, units, qty) {
+    const source = streams.find((s) => s.family === name)?.source ?? 'Synthetic Watch'
+    return { name, units, data: [{ date, source, ...(typeof qty === 'number' ? { qty } : qty) }] }
+  }
+  const packet = (...metrics) => ({ data: { metrics } })
+  async function counts(expected) {
+    const { added, corrected, repeated } = (await info()).runs[0]
+    assert.deepEqual([added, corrected, repeated], expected)
+  }
+  assert.equal(await send(packet(metric('step_count', 'count', 400)), hos), 204)
+  const batch = packet(
+    metric('step_count', 'count', 500),
+    metric('active_energy', 'kcal', 250),
+    metric('apple_exercise_time', 'min', 42),
+    metric('walking_running_distance', 'km', 2),
+    metric('heart_rate', 'count/min', { Min: 50, Avg: 72, Max: 112 }),
+    metric('resting_heart_rate', 'count/min', 58),
+    metric('heart_rate_variability', 'ms', 45),
+    metric('respiratory_rate', 'count/min', 14),
+    metric('oxygen_saturation', '%', 97),
+    metric('apple_stand_time', 'min', 95),
+  )
+  assert.equal(await send(batch, hos), 204)
+  await counts([11, 1, 0])
+  const hours = async () => {
+    const d = yesterday.toString()
+    const { data } = await b.client.rpc('apple_health_report', { p_from: d, p_to: d })
+    return data.daily.filter((r) => r.metric === 'apple_stand_hour').map((r) => r.total)
+  }
+  assert.deepEqual(await hours(), [])
+  batch.data.metrics.pop()
+  batch.data.metrics.push(metric('apple_stand_hour', 'count', 9))
+  assert.equal(await send(batch, hos), 204)
+  await counts([1, 0, 11])
+  assert.equal(await send(batch, hos), 204)
+  await counts([0, 0, 12])
+  batch.data.metrics.at(-1).data[0].qty = 11
+  assert.equal(await send(batch, hos), 204)
+  await counts([0, 1, 11])
+  assert.deepEqual(await hours(), [11])
+  if (process.argv.includes('--modules')) {
+    await page.goto('http://127.0.0.1:5173/aktivitaet')
+    const picker = page.getByLabel('Datum der Aktivitätsringe')
+    const today = yesterday.add({ days: 1 }).toString()
+    await expect(picker).toHaveValue(today)
+    await expect(page.getByText('Noch keine Daten', { exact: true })).toHaveCount(3)
+    await picker.fill(yesterday.toString())
+    await expect(page.getByText('11 h', { exact: true })).toBeVisible()
+    await picker.fill(today)
+    await expect(page.getByText('11 h', { exact: true })).toHaveCount(0)
+    const current = metric('apple_stand_hour', 'count', 0)
+    current.data[0].date =
+      today +
+      ' 00:00:00 ' +
+      Temporal.PlainDate.from(today).toZonedDateTime(zone).offset.replace(':', '')
+    for (const qty of [0, 2]) {
+      current.data[0].qty = qty
+      assert.equal(await send(packet(current), hos), 204)
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(page.getByText(qty + ' h', { exact: true })).toBeVisible()
+      await expect(page.getByText('Noch keine Daten', { exact: true })).toHaveCount(2)
+    }
+    await picker.fill(yesterday.toString())
+  }
+  batch.data.metrics.at(-1).data[0].qty = 8
+  assert.equal(await send(batch, hos), 202)
+  const open = (await info()).reviews.find((q) => q.access === issued.data)
+  batch.data.metrics.reverse()
+  assert.equal(await send(batch, hos), 202)
+  batch.data.metrics[0].data[0].qty = 7
+  assert.equal(await send(batch, hos), 409)
+  assert.equal((await info()).failures[0].reason, 'REVIEW_PENDING')
+  assert.deepEqual(await hours(), [11])
+  assert.ok(!(await decide(b.client, open, true)).error)
+  assert.deepEqual(await hours(), [8])
+  if (process.argv.includes('--modules')) {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByLabel('Datum der Aktivitätsringe')).toHaveValue(yesterday.toString())
+    await expect(page.getByText('8 h', { exact: true })).toBeVisible()
+  }
+  console.log('PASS HOS-01 stand minutes, stand hours, daily summary, retry and pending conflicts')
 } finally {
   await browser?.close()
   server.close()

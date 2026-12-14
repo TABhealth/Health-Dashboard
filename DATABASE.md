@@ -2,6 +2,8 @@
 
 ## Quellenwechsel und Korrekturen · 14.12.2026
 
+Migration `20261214000003_hae_stand_conflicts.sql` erlaubt bei 409 ausschließlich feste Fehlerkategorien oder einen leeren Grund. Die 422-Liste bleibt erhalten. Keine Nachbefüllung. Bei identischen Prüfdifferenzen vergleicht der Worker abweichend sortierte Tagespakete einschließlich aller Felder und Häufigkeiten. Bestehende Prüf-IDs und ursprüngliche Pakete bleiben erhalten. Keine neuen Rollen, Rechte oder öffentlichen Schnittstellen.
+
 `20261214000002_hae_reconcile.sql` ergänzt die interne Revisionsmarke `auto_revision` mit Startwert 1. Bereits korrigierte Werte bleiben geschützt. Nur eine automatisch erlaubte Erhöhung zieht die Marke mit der Revision nach. Sobald eine Korrektur von Hand bestätigt wurde, bleiben weitere Abweichungen für diesen Wert prüfpflichtig. Der Worker erhält nur das zusätzliche Spaltenrecht UPDATE. Die Quellenfreigabe für Tagesdaten folgt aus tatsächlich übernommenen Werten und ihren Vorversionen je Konto und Messfamilie. Bekannte abgelöste Stände zählen als Wiederholungen, auch in gemischten Paketen.
 
 `20261214000001_hae_review.sql` erweitert den Import um eine Prüfung vor der Übernahme. Kein Reset und keine Änderung bestehender Messwerte oder Zugangsrechte. Die bisherige letzte Ablehnung wird einmal je Zugang in die Fehlerhistorie übernommen. Alte Erfolge behalten eine leere Zugangszuordnung, frühere Fingerabdrücke bleiben gültig. Vor der Migration verlorene Vorversionen sind nicht rekonstruierbar.
