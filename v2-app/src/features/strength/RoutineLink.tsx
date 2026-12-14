@@ -3,7 +3,13 @@ import { Temporal } from '@js-temporal/polyfill'
 import type { Tables } from '../../lib/database.types'
 import { useAuth } from '../auth/AuthContext'
 import { Button } from '../../components/ui'
-export function RoutineLink({ workout }: { workout: Tables<'strength_sessions'> }) {
+export function RoutineLink({
+  workout,
+  onLinked,
+}: {
+  workout: Tables<'strength_sessions'>
+  onLinked: () => void
+}) {
   const { client } = useAuth()
   const [options, setOptions] = useState<{ id: string; title: string }[]>([])
   const [linked, setLinked] = useState(false),
@@ -59,6 +65,7 @@ export function RoutineLink({ workout }: { workout: Tables<'strength_sessions'> 
             else {
               fail('')
               setLinked(true)
+              onLinked()
             }
           }}
         >

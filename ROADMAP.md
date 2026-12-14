@@ -1,8 +1,24 @@
 # Health OS 2027 – Roadmap
 
+## 14.12.2026 · Gemeinsame Freigabe für HOS-01 und Krafttraining
+
+- HOS-02 und HOS-03 auf dem iPhone vom Nutzer bestätigt. HOS-01 bereinigt uneindeutig formatierte Quellenlisten innerhalb eines Tagesaggregats. [Wiederholungsimport und Grenzen](HEALTH_AUTO_EXPORT.md).
+- Krafttraining → Historie → Bearbeiten für Datum, Minuten, Sekunden, optionalen Verbrauch und bestätigtes Löschen. [Migration 63](DATABASE.md). Diagramme mit direkt beschrifteten Lasten, Volumen und Satzanzahlen, Bestlast oder geschätztem 1RM und horizontalem Scrollen bei langen Reihen.
+- Manuelle Krafttrainingsabnahme erfolgreich. Gewünschte Entkopplung der Vorlagen umgesetzt. [Migrationen 64 und 65](DATABASE.md) übernehmen bestehende Vorlagen und schützen sie mit RLS und MFA. Veröffentlichung freigegeben, keine weitere lokale Abnahme erforderlich.
+
+V2 am 14.12.2026 · Migrationen 63–65 angewendet, RLS, restriktive MFA-Richtlinien und Funktionsrechte anhand der Metadaten bestätigt. Importfunktion Version 11 aktiv. Keine produktiven Testimporte. Den Webstand über die Commit-ID des freigegebenen Branches und die Vercel-Domain prüfen.
+
+Lokaler Abschlussstand mit synthetischen Konten am 14.12.2026
+
+- 463 Datenbanktests und 226 Frontend- und Unit-Tests bestanden. Übernahme einer synthetischen Altvorlage mit anschließendem Löschen und Neustart separat in einer zurückgerollten Transaktion geprüft. Browserstart nach Löschung mit neun vorbereiteten Sätzen bestanden. Format, Lint, Typecheck und Build bestanden.
+- Beide lokalen Importwege (HTTPS und Edge Function) bestanden. Stehstunden neu, unverändert und korrigiert, getrennte Gerätesummen, HOS-02/03 und 36 Apple-Health-Browseransichten geprüft.
+- Krafttraining im Browser mit 30 synthetischen Folgeeinheiten, 390/430/768/1440 CSS-Pixeln und beiden Farbmodi geprüft. Korrektur, leere kcal, Löschabbruch und Löschung, neuer Rekordstand, Dashboard, Vorlagen und Offline-Neustart bestanden. Später unabhängig gesetzter Routinenabschluss bleibt im Datenbanktest erhalten.
+- Lokale Service-, Parallel-, Browser-, Wiederherstellungs- und Anmeldetests bestanden. Der frühere MFA-Abbruch beim zweiten Anmelden war nicht reproduzierbar. Zwei erfolgreiche Läufe mit getrennter Diagnose für Verifizierung, Sitzung und Profil. Keine Codes oder Antwortinhalte protokolliert.
+- Alle 65 Migrationen unter restriktiven Rechten im zurückgerollten Testlauf bestanden. Den Schema-Test getrennt von Browser- und Importtests starten. Paralleler Zugriff führte zu einem Deadlock. Die getrennten Wiederholungen bestanden.
+
 ## Apple Health · 14.12.2026
 
-HOS-02 auf dem iPhone bestätigt. Gemeinsame V2-Freigabe für HOS-01 und HOS-03 mit Quellenbindung pro Trainings-ID, messwertbezogenen Tagesdiagnosen und Teilimporten. Migrationen 61 und 62 auf V2 angewendet. RLS, Zugriffsrechte und Übereinstimmung der sechs geprüften Importfunktionen mit dem lokalen Stand bestätigt. Die Freigabe umfasst Importverwaltung und Edge Function. Der Geräteabgleich für den HOS-01-Konflikt und die HOS-03-Bestätigung bleibt offen.
+Gemeinsame V2-Freigabe für HOS-01 und HOS-03 mit Quellenbindung pro Trainings-ID, messwertbezogenen Tagesdiagnosen und Teilimporten. Migrationen 61 und 62 auf V2 angewendet. RLS, Zugriffsrechte und Übereinstimmung der sechs geprüften Importfunktionen mit dem damaligen lokalen Stand bestätigt. Die Freigabe umfasst Importverwaltung und Edge Function.
 
 Importverwaltung grafisch abgenommen. Migration 60, Edge Function und Anzeige für Sammeldiagnosen und kontrollierte Teilimporte sind auf V2 veröffentlicht. Die Reaktion der iPhone-App auf HTTP 207 ist noch nicht separat bestätigt. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
 

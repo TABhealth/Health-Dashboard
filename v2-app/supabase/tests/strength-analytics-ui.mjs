@@ -1,5 +1,4 @@
 import './browser-policy.mjs'
-import { mkdir } from 'node:fs/promises'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -108,16 +107,11 @@ try {
     .toBe(18.5)
   await page.getByRole('button', { name: '+ Satz hinzufügen', exact: true }).first().click()
   await expect(page.getByLabel('Gewicht in kg')).toHaveCount(10)
-  await mkdir('.tmp/strength-qa', { recursive: true })
   for (const width of [430, 768, 1440])
     for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 932 })
       await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-      await page.screenshot({
-        path: '.tmp/strength-qa/active-' + width + '-' + theme + '.png',
-        fullPage: true,
-      })
     }
 
   await a
@@ -128,7 +122,10 @@ try {
     const stamp = new Date(Date.now() - n * 3 * 86400000).toISOString()
     const w = await a
       .from('strength_sessions')
-      .insert({ title: 'Synthetic history', timezone: 'Europe/Berlin' })
+      .insert({
+        title: n === 29 ? 'Synthetic correction' : 'Synthetic history',
+        timezone: 'Europe/Berlin',
+      })
       .select()
       .single()
     assert.ok(!w.error)
@@ -144,7 +141,12 @@ try {
         })
     await a
       .from('strength_sessions')
-      .update({ state: 'completed', running_since: null, elapsed_seconds: 2400 })
+      .update({
+        state: 'completed',
+        running_since: null,
+        elapsed_seconds: 2400,
+        ...(n === 29 ? { template_name: 'Synthetic plan' } : {}),
+      })
       .eq('id', w.data.id)
     // Chronological progression is synthetic. Preserve server-owned start timestamps.
     assert.ok(stamp)
@@ -160,30 +162,108 @@ try {
       await page.getByLabel('Analysezeitraum').selectOption('all')
       await expect(page.getByRole('img', { name: 'Trainingsvolumen' })).toBeVisible()
     }
-    for (const width of [430, 1440])
+    for (const width of [390, 430, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 932 })
         await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-        await page.screenshot({
-          path: '.tmp/strength-qa/' + view + '-' + width + '-' + theme + '.png',
-          fullPage: true,
-        })
+        if (view === 'stats') {
+          for (const name of ['Trainingsvolumen', 'Kraftverlauf']) {
+            const chart = page.getByRole('img', { name })
+            await expect(chart).toBeVisible()
+            const labels = chart.locator('text').filter({ hasText: / kg$/ })
+            await expect.poll(() => labels.count()).toBeGreaterThanOrEqual(30)
+            assert.ok(
+              await labels.evaluateAll((nodes) =>
+                nodes.every(
+                  (node, i) =>
+                    !i ||
+                    nodes[i - 1].getBoundingClientRect().right < node.getBoundingClientRect().left,
+                ),
+              ),
+            )
+          }
+        }
       }
   }
 
+  const strength = page.getByRole('img', { name: 'Kraftverlauf' })
+  await expect(strength.locator('text').filter({ hasText: /^49 kg$/ })).toHaveCount(1)
+  await page.getByLabel('Kraftkennzahl').selectOption('estimate')
+  await expect(strength.locator('text').filter({ hasText: /^65,33 kg$/ })).toHaveCount(1)
+  await page.goto(app + '/krafttraining?ansicht=history')
+  const edit = page.getByRole('button', { name: 'Synthetic correction bearbeiten' })
+  const saved = page.getByRole('button', { name: /Synthetic correction.*45 min 32 s.*300,5 kcal/ })
+  for (const width of [390, 768, 1440])
+    for (const mode of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(mode)
+      await edit.click()
+      assert.ok(
+        await page
+          .getByRole('dialog')
+          .evaluate(
+            (el) => el.scrollWidth <= el.clientWidth && el.contains(document.activeElement),
+          ),
+      )
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await edit.click()
+  await page.getByLabel('Trainingsdatum').fill('2025-03-10')
+  await page.getByLabel('Minuten', { exact: true }).fill('45')
+  await page.getByLabel('Sekunden', { exact: true }).fill('32')
+  await page.getByLabel('Verbrauch (kcal, optional)').fill('300,5')
+  await page.getByRole('dialog').getByText('Speichern', { exact: true }).click()
+  await expect(saved).toContainText('10.3.2025')
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.goto(app + '/')
+  await expect(page.getByText(/Diese Woche 30 .*Dieses Jahr 30/)).toBeVisible()
+  await page.goto(app + '/krafttraining?ansicht=history')
+  await edit.click()
+  await page.getByLabel('Verbrauch (kcal, optional)').fill('')
+  await page.getByRole('dialog').getByText('Speichern', { exact: true }).click()
+  await expect(page.getByText('Training aktualisiert.')).toBeVisible()
+  await expect(edit).toBeVisible()
+  await expect(saved).toHaveCount(0)
+  const check = await a
+    .from('strength_sessions')
+    .select('calories_kcal')
+    .eq('title', 'Synthetic correction')
+    .single()
+  assert.equal(check.data?.calories_kcal, null)
+  await edit.click()
+  page.once('dialog', (d) => d.dismiss())
+  await page.getByText('Training löschen').click()
+  await expect(edit).toHaveCount(1)
+  page.once('dialog', (d) => d.accept())
+  await page.getByText('Training löschen').click()
+  await expect(page.getByText('Training gelöscht.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Synthetic history', { exact: true })).toHaveCount(29)
+  await expect(edit).toHaveCount(0)
+  await page.goto(app + '/krafttraining?ansicht=stats')
+  await page.getByLabel('Analysezeitraum').selectOption('all')
+  await expect(strength.locator('text').filter({ hasText: /^48 kg$/ })).toHaveCount(1)
+  await expect(strength.locator('text').filter({ hasText: /^49 kg$/ })).toHaveCount(0)
+  await page.goto(app + '/krafttraining?ansicht=templates')
+  await page.getByRole('button', { name: 'Synthetic plan starten' }).click()
+  await expect(page.getByRole('heading', { name: 'Synthetic plan' })).toBeVisible()
+  await expect(page.getByLabel('Gewicht in kg')).toHaveCount(9)
+  await expect(page.getByLabel('Gewicht in kg').first()).toHaveValue('49')
+  await expect(page.getByRole('checkbox', { name: 'Satz abgeschlossen' }).first()).not.toBeChecked()
+  await page.goto(app + '/')
+  await expect(page.getByText(/Diese Woche 30 .*Dieses Jahr 30/)).toBeVisible()
   await page.goto(app + '/koerper')
-  for (const width of [430, 1440])
+  for (const width of [390, 430, 768, 1440])
     for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 932 })
       await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
-      await page.screenshot({
-        path: '.tmp/strength-qa/body-reference-' + width + '-' + theme + '.png',
-        fullPage: true,
-      })
     }
   console.log(
-    'PASS grouped 3x3 training, comma decimal persisted, direct add row, six layouts and screenshots',
+    'PASS grouped 3x3 training, comma decimal persisted, direct add row, responsive labels, edit, deletion and recalculation',
   )
 } finally {
   await context.close()

@@ -1,5 +1,19 @@
 # Health OS 2027 – Datenbankdesign
 
+## Krafttraining · Migrationen 63–65
+
+`20261214000008_strength_completed.sql` ergänzt `strength_sessions.calories_kcal` (optional, 0 bis 999999, höchstens zwei Nachkommastellen) und `strength_routine_links.completion_revision`. Kein Backfill. Ein fehlender Verbrauch bleibt NULL und wird nicht als Nahrungszufuhr oder Apple-Aktivitätsenergie verbucht.
+
+`strength_correct_completed` prüft Anmeldung einschließlich MFA, Eigentümer, Abschluss und Revision unter Zeilensperre. Nur authenticated darf aufrufen. Die dedizierte Rolle health_os_strength_edit hat kein Login und keinen RLS-Bypass. Änderungen an Sätzen oder Verknüpfungen machen ältere Bearbeitungsstände ungültig. Datumskorrekturen erhalten Startuhrzeit und Zeitzone. Nicht existierende Ortszeiten werden abgelehnt.
+
+Datumswechsel und Löschung lösen die bisherige Routinezuordnung atomar. Nur ein noch zuordenbarer Abschluss wird über den vorhandenen Statusdienst zurückgesetzt. Bei alten Links ohne gespeicherte Revision müssen Link und letztes Abschlussereignis aus derselben Transaktion stammen. Spätere unabhängige Statusänderungen bleiben erhalten. Bei einer Sperre scheitert der gesamte Vorgang. Ein neues Datum wird nicht automatisch einer anderen Routine zugewiesen.
+
+Löschen entfernt Einheit und Trainingssätze. Die Routinenhistorie und die unabhängige Vorlage bleiben bestehen. Änderungen an abgeschlossenen Einheiten benötigen eine Verbindung. Die Offline-Warteschlange für Sätze bleibt erhalten.
+
+Migration 64 übernimmt bestehende Vorlagen mit den bisherigen Planfeldern unter einer gemeinsamen Schreibsperre. Der Abgleich von Vorlagennamen und Satzanzahl bricht bei unvollständiger Übernahme die gesamte Migration ab. `strength_templates` gehört zum Konto. Die ursprüngliche Trainings-ID ist nur eine Herkunftskennung. `strength_template_sets` gehört ausschließlich zur Vorlage.
+
+Beim Speichern einer Vorlage werden Übung, Reihenfolge, Seite, Satzart, Last, Wiederholungen und Haltedauer kopiert. Spätere Änderungen am Training verändern diese Kopie nicht. Der Start liest die Vorlage in einem konsistenten Datenbankstand und erstellt neue, offene Sätze. Verbrauch, Trainingsdauer und Abschlussstatus werden nicht übertragen. Entfernen bei bestehendem Training über dessen Vorlagenaktion, nach Löschung separat unter Vorlagen. Direkte Schreibrechte auf die beiden Tabellen sind für App-Nutzer gesperrt. Migration 65 erzwingt die bestehende restriktive MFA-Richtlinie zusätzlich zur Eigentümerprüfung.
+
 ## Health Auto Export · Tagesquellen, Migration 62
 
 `20261214000007_hae_daily_sources.sql` erweitert die private Prüfung um optionale Kategorien und ausgelassene Reihen ohne Backfill. Das bestehende Server-RPC prüft den Zugang einschließlich ausgelassener Messarten. Für HOS-01 sind nur festgelegte Kombinationen aus `SPLIT` oder `LABEL` und zulässiger Messart möglich. Die Quelle für einen neuen Tag darf ausschließlich bereits bestätigte Bestandteile derselben Messart, Zeitzone und Person kombinieren. Bestehende Werte behalten den Revisionsschutz.

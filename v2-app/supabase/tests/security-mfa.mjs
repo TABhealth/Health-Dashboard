@@ -58,6 +58,18 @@ try {
   step = 'aal1'
   const before = await low.from('profiles').select('id')
   assert.deepEqual(before.data, [])
+  for (const table of ['strength_templates', 'strength_template_sets']) {
+    const result = await low.from(table).select('user_id')
+    assert.deepEqual(result.data, [])
+  }
+  const blocked = await low.rpc('strength_correct_completed', {
+    p_session: randomUUID(),
+    p_revision: 1,
+    p_day: '2026-01-01',
+    p_seconds: 30,
+    p_delete: false,
+  })
+  assert.equal(blocked.error?.code, '42501')
   assert.ok(
     (await low.rpc('apple_health_report', { p_from: '2026-01-01', p_to: '2026-01-02' })).error,
   )
@@ -104,11 +116,22 @@ try {
   await enter(otp(key) === '000000' ? '111111' : '000000')
   await expect(page.getByText(/Prüfung fehlgeschlagen/)).toBeVisible()
   await new Promise((resolve) => setTimeout(resolve, 31500 - (Date.now() % 30000)))
-  step = 'aal2'
+  step = 'aal2 challenge'
+  const verification = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname.endsWith('/verify'),
+  )
   await enter(otp(key))
+  const status = (await verification).status()
+  step = 'aal2 verification HTTP ' + status
+  assert.equal(status, 200)
+  step = 'aal2 session'
   await expect(page.getByLabel('Benutzerkonto')).toBeVisible()
+  step = 'aal2 settings'
   await page.goto(app + '/einstellungen')
   await expect(page.getByText('Zweiter Faktor aktiv')).toBeVisible()
+  step = 'aal2 profile'
   await expect(page.getByLabel('Sprache')).toHaveValue('de')
   await expect(page.getByText(/Withings/)).toHaveCount(0)
   step = 'unenroll'

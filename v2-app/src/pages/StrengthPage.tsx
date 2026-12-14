@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { SetLine } from '../features/strength/SetLine'
 import { put, get, removeIfUnchanged } from '../features/strength/storage'
 import { RoutineLink } from '../features/strength/RoutineLink'
+import { CompletedEditor } from '../features/strength/CompletedEditor'
 import { StrengthStats } from '../features/strength/StrengthStats'
 import { enqueue, enqueueChange, StrengthConflict, flushSets } from '../features/strength/outbox'
 import { useEffect, useState } from 'react'
@@ -23,8 +24,10 @@ function Diary({ owner }: { owner: string }) {
   const [previous, setPrevious] = useState<Tables<'strength_sets'>[]>([])
 
   const [sessions, setSessions] = useState<Tables<'strength_sessions'>[]>([])
+  const [templates, setTemplates] = useState<Tables<'strength_templates'>[]>([])
   const [sets, setSets] = useState<Tables<'strength_sets'>[]>([])
   const [selection, select] = useState('')
+  const [editing, edit] = useState<Tables<'strength_sessions'> | null>(null)
   const [library, setLibrary] = useState<Tables<'strength_exercises'>[]>([])
   const [conflict, setConflict] = useState<StrengthConflict | null>(null)
   const [message, setMessage] = useState('')
@@ -101,18 +104,28 @@ function Diary({ owner }: { owner: string }) {
       await put(cache, JSON.stringify({ sessions: s.data, sets: rows.data, id: id ?? '' }))
       fail('')
       if (!active) return
-      if (id) {
+      const selected = s.data.find((item) => item.id === id)
+      const plans = await client
+        .from('strength_templates')
+        .select('*')
+        .eq('user_id', owner)
+        .order('created_at', { ascending: false })
+      if (!active) return
+      setTemplates(plans.data ?? [])
+      if (plans.error) fail('Vorlagen konnten nicht geladen werden.')
+      if (selected) {
         const old = await client
           .from('strength_sets')
           .select('*,strength_sessions!inner(started_at,state)')
           .eq('user_id', owner)
           .eq('done', true)
           .eq('strength_sessions.state', 'completed')
-          .neq('session_id', id)
-          .order('started_at', { referencedTable: 'strength_sessions', ascending: false })
+          .lt('strength_sessions.started_at', selected.started_at)
+          .order('strength_sessions(started_at)', { ascending: false })
+          .order('position')
         if (!active) return
         setPrevious(old.data ?? [])
-      }
+      } else setPrevious([])
       setSessions(s.data)
       setSets(rows.data)
       loaded(true)
@@ -211,6 +224,23 @@ function Diary({ owner }: { owner: string }) {
   return (
     <main className="min-w-0 space-y-5">
       <PageHeader title="Krafttraining" />
+      {editing && (
+        <CompletedEditor
+          workout={editing}
+          close={() => edit(null)}
+          refresh={(notice) => {
+            edit(null)
+            select('')
+            setSessions([])
+            setSets([])
+            setPrevious([])
+            loaded(false)
+            setMessage(notice)
+            setParams({ ansicht: 'history' })
+            reload((n) => n + 1)
+          }}
+        />
+      )}
       {view !== 'active' && (
         <nav aria-label="Krafttraining" className="flex flex-wrap gap-x-4 border-b border-line">
           {Object.entries({
@@ -247,20 +277,37 @@ function Diary({ owner }: { owner: string }) {
             .filter((s) => s.state === 'completed')
             .slice(0, view === 'start' ? 3 : undefined)
             .map((s) => (
-              <button
-                className="rounded-2xl border border-current/10 p-4 text-left"
+              <div
                 key={s.id}
-                onClick={() => {
-                  select(s.id)
-                  setParams({ ansicht: 'active' })
-                }}
+                className="flex flex-wrap items-center gap-2 rounded-2xl border border-current/10 p-3"
               >
-                <strong className="block">{s.title}</strong>
-                <span className="text-sm opacity-60">
-                  {new Date(s.started_at).toLocaleDateString('de-DE')} ·{' '}
-                  {Math.round(s.elapsed_seconds / 60)} min
-                </span>
-              </button>
+                <button
+                  className="min-w-0 flex-1 break-words text-left"
+                  onClick={() => {
+                    select(s.id)
+                    setParams({ ansicht: 'active' })
+                  }}
+                >
+                  <strong className="block">{s.title}</strong>
+                  <span className="text-sm opacity-60">
+                    {new Date(s.started_at).toLocaleDateString('de-DE', { timeZone: s.timezone })} ·{' '}
+                    {Math.floor(s.elapsed_seconds / 60)} min{' '}
+                    {s.elapsed_seconds % 60 ? (s.elapsed_seconds % 60) + ' s' : ''}
+                    {s.calories_kcal != null &&
+                      ' · ' + s.calories_kcal.toLocaleString('de-DE') + ' kcal'}
+                  </span>
+                </button>
+                {view === 'history' && (
+                  <Button
+                    variant="secondary"
+                    disabled={!ready || busy || !!conflict}
+                    aria-label={s.title + ' bearbeiten'}
+                    onClick={() => edit(s)}
+                  >
+                    Bearbeiten
+                  </Button>
+                )}
+              </div>
             ))}
         </div>
       )}
@@ -327,39 +374,63 @@ function Diary({ owner }: { owner: string }) {
           )}
         {(view === 'start' || view === 'templates') &&
           !sessions.some((s) => s.state !== 'completed') &&
-          sessions
-            .filter((s) => s.template_name)
-            .map((s) => (
+          templates.map((s) => (
+            <div key={s.id} className="flex flex-wrap gap-2">
               <Button
-                key={s.id}
                 onClick={() => {
-                  select('')
-                  setParams({ ansicht: 'active' })
-                  void save(() =>
-                    client.rpc('strength_start_template', {
-                      p_source: s.id,
+                  void save(async () => {
+                    const result = await client.rpc('strength_start_template', {
+                      p_source: s.source_id,
                       p_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                    }),
-                  )
+                    })
+                    if (result.data) {
+                      select(result.data)
+                      setParams({ ansicht: 'active' })
+                    }
+                    return result
+                  })
                 }}
               >
-                {s.template_name} starten
+                {s.name} starten
               </Button>
-            ))}
+              {view === 'templates' && !sessions.some((w) => w.id === s.source_id) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    if (window.confirm('Vorlage „' + s.name + '“ endgültig entfernen?'))
+                      void save(() => client.rpc('strength_remove_template', { p_id: s.id }))
+                  }}
+                >
+                  Vorlage entfernen
+                </Button>
+              )}
+            </div>
+          ))}
         {view === 'library' && <ExerciseLibrary />}
         {current && view === 'active' && (
           <>
             <div className="sticky top-0 z-10 rounded-2xl border border-current/10 bg-[var(--color-surface,#fff)] p-4 shadow-sm dark:bg-slate-950">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-xl">{current.title}</h2>
-                <Button
-                  onClick={() => {
-                    transition('completed')
-                    setParams({ ansicht: 'history' })
-                  }}
-                >
-                  Beenden
-                </Button>
+                {current.state === 'completed' ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" onClick={() => setParams({ ansicht: 'history' })}>
+                      Historie
+                    </Button>
+                    <Button disabled={!!conflict} onClick={() => edit(current)}>
+                      Bearbeiten
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      transition('completed')
+                      setParams({ ansicht: 'history' })
+                    }}
+                  >
+                    Beenden
+                  </Button>
+                )}
               </div>
               <div className="mt-2 flex gap-6 text-sm tabular-nums">
                 <span>
@@ -378,7 +449,13 @@ function Diary({ owner }: { owner: string }) {
               </div>
             </div>
 
-            {current.state === 'completed' && <RoutineLink key={current.id} workout={current} />}
+            {current.state === 'completed' && (
+              <RoutineLink
+                key={current.id}
+                workout={current}
+                onLinked={() => reload((n) => n + 1)}
+              />
+            )}
             {[...new Set(sets.map((s) => s.exercise))].map((name) => {
               const group = sets.filter((s) => s.exercise === name)
               const exercise = library.find((e) => e.name === name)

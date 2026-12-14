@@ -46,7 +46,11 @@ it('keeps changing daily origins across days and refuses malformed data behind a
   expect(
     daily(steps, counter('step_count', 'Watch', 6000, 'count', '2026-12-02 00:00:00 +0100')).rows,
   ).toHaveLength(2)
-  const malformed = counter('apple_stand_hour', 'A||B', 5)
+  expect(daily(steps, counter('apple_stand_hour', 'A||B', 5)).rows[1]).toMatchObject({
+    source: 'A|B',
+    value: 5,
+  })
+  const malformed = counter('apple_stand_hour', ' | | ', 5)
   expect(daily(steps, malformed).issues).toEqual(['MULTIPLE_SOURCES', 'LABEL:apple_stand_hour'])
   expect(daily(steps, counter('apple_stand_hour', 'A||B', 31)).rows).toEqual([])
   expect(daily(steps, malformed, counter('step_count', 'Watch', 45, 'km')).rows).toEqual([])

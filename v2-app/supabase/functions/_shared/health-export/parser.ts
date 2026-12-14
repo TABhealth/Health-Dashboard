@@ -205,8 +205,12 @@ export function parseHealthExport(
       /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
     )
       throw Error('INVALID_SOURCE')
-    const parts = value.split('|').map((v) => v.trim())
+    const labels = value.split('|').map((v) => v.trim())
+    // A single v2 daily row already contains one total. Only normalize its
+    // provenance. Other rows still go through the full identity/conflict check.
+    const parts = daily && config.version === 2 ? [...new Set(labels.filter(Boolean))] : labels
     if (
+      !parts.length ||
       parts.some((v) => !v) ||
       new Set(parts).size !== parts.length ||
       (!daily && (parts.length > 1 || (observed.has(family) && observed.get(family) !== value)))

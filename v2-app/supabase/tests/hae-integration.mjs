@@ -347,7 +347,7 @@ try {
     ],
     [
       (m) => {
-        m.data[0].source = 'Watch||Phone'
+        m.data[0].source = ' | | '
       },
       'MULTIPLE_SOURCES',
     ],
@@ -504,7 +504,7 @@ try {
   assert.equal(status.streams.filter((s) => s.family === 'active_energy').length, 1)
   assert.ok(!status.streams.some((s) => s.family === 'weight'))
   const combined = structuredClone(daily)
-  combined.data.metrics[0].data[0].source = 'Watch | Phone'
+  combined.data.metrics[0].data[0].source = 'Watch||Phone'
   combined.data.metrics[0].data[0].qty = 810
   assert.equal(await send(combined, fresh), 202)
   const switchRequest = (await b.client.rpc('hae_status')).data.reviews.find(
@@ -610,10 +610,15 @@ try {
   assert.deepEqual(await hours(), [])
   batch.data.metrics.pop()
   batch.data.metrics.push(metric('apple_stand_hour', 'count', 9))
+  const stand = batch.data.metrics.at(-1).data[0]
+  const origin = stand.source
+  stand.source = '| ' + origin + ' || ' + origin + ' |'
   assert.equal(await send(batch, hos), 204)
   await counts([1, 0, 11])
+  stand.source = origin
   assert.equal(await send(batch, hos), 204)
   await counts([0, 0, 12])
+  stand.source = origin + '|' + origin
   batch.data.metrics.at(-1).data[0].qty = 11
   assert.equal(await send(batch, hos), 204)
   await counts([0, 1, 11])
@@ -874,7 +879,7 @@ try {
     dayMetric('step_count', 'count', 3300, 'One'),
     dayMetric('step_count', 'count', 2400, 'Two'),
   ]
-  const brokenHeart = dayMetric('heart_rate', 'count/min', { Min: 50, Avg: 70, Max: 118 }, 'A||B')
+  const brokenHeart = dayMetric('heart_rate', 'count/min', { Min: 50, Avg: 70, Max: 118 }, '||')
   const goodDistance = dayMetric('walking_running_distance', 'km', 2.3, 'Synthetic Watch')
   const problemPacket = packet(...splitSteps, brokenHeart, goodDistance)
   assert.equal(await send(packet(...splitSteps), hos), 422)

@@ -831,17 +831,20 @@ export type Database = {
       }
       strength_routine_links: {
         Row: {
+          completion_revision: number | null
           instance_id: string
           session_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          completion_revision?: number | null
           instance_id: string
           session_id: string
           user_id?: string
         }
         Update: {
+          completion_revision?: number | null
           instance_id?: string
           session_id?: string
           user_id?: string
@@ -865,6 +868,7 @@ export type Database = {
       }
       strength_sessions: {
         Row: {
+          calories_kcal: number | null
           elapsed_seconds: number
           id: string
           rest_seconds: number
@@ -880,6 +884,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          calories_kcal?: number | null
           elapsed_seconds?: number
           id?: string
           rest_seconds?: number
@@ -894,6 +899,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          calories_kcal?: number | null
           elapsed_seconds?: number
           id?: string
           rest_seconds?: number
@@ -971,6 +977,79 @@ export type Database = {
             referencedColumns: ['user_id', 'id']
           },
         ]
+      }
+      strength_template_sets: {
+        Row: {
+          exercise: string
+          kg: number | null
+          kind: string
+          ordinal: number
+          position: number
+          reps: number | null
+          seconds: number | null
+          side: string | null
+          template_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          exercise: string
+          kg?: number | null
+          kind: string
+          ordinal: number
+          position: number
+          reps?: number | null
+          seconds?: number | null
+          side?: string | null
+          template_id: string
+          user_id: string
+        }
+        Update: {
+          exercise?: string
+          kg?: number | null
+          kind?: string
+          ordinal?: number
+          position?: number
+          reps?: number | null
+          seconds?: number | null
+          side?: string | null
+          template_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'strength_template_sets_user_id_template_id_fkey'
+            columns: ['user_id', 'template_id']
+            isOneToOne: false
+            referencedRelation: 'strength_templates'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      strength_templates: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          source_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          source_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          source_id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_settings: {
         Row: {
@@ -1301,6 +1380,18 @@ export type Database = {
         Args: { p_done: boolean; p_revision: number; p_session: string; p_set: string }
         Returns: undefined
       }
+      strength_correct_completed: {
+        Args: {
+          p_day: string
+          p_delete: boolean
+          p_kcal?: number
+          p_revision: number
+          p_seconds: number
+          p_session: string
+        }
+        Returns: undefined
+      }
+      strength_remove_template: { Args: { p_id: string }; Returns: undefined }
       strength_reorder: {
         Args: { p_after: string[]; p_before: string[]; p_session: string }
         Returns: undefined

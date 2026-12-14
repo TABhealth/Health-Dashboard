@@ -284,7 +284,7 @@ function Issues({ codes }: { codes: string[] }) {
                 {' · '}
                 {cause === 'SPLIT'
                   ? 'Mehrere getrennte Tageswerte für denselben Tag.'
-                  : 'Quellenliste enthält leere oder doppelte Einträge.'}
+                  : 'Quellenliste nicht eindeutig. Leere oder doppelte Einträge prüfen.'}
               </li>
             )
           })}

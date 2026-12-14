@@ -1,5 +1,17 @@
 # Health Auto Export – Health OS V2
 
+## HOS-01 · Korrektur vom 14.12.2026 nach dem Teilimport um 20:02 Uhr
+
+Auf V2 als `health-export` Version 11 aktiv. Technische Bereitstellung geprüft. Die funktionalen Importprüfungen liefen ausschließlich lokal mit synthetischen Daten.
+
+Die frühere Diagnose `LABEL:apple_stand_hour` grenzt die Ursache auf leere oder doppelte Bestandteile einer Quellenliste ein. Die konkrete Zeichenfolge ist unbekannt. Die Prüfung benötigt weder den Originalexport noch zusätzliche Protokollierung.
+
+Für **eine einzelne JSON-v2-Tageszeile** aller HOS-01-Messarten entfernt der Parser Leerraum an den Rändern, leere Teile und exakt gleiche Namen aus der mit `|` getrennten Liste. Er sortiert den Rest wie bisher. `| Watch || Watch | Phone` und `Phone|Watch` bezeichnen damit dieselbe Herkunft. Keine unscharfe Namenssuche, keine Summierung. Die ursprüngliche Länge und verbotene Zeichen werden vor der Bereinigung geprüft.
+
+Bleibt kein Name übrig, meldet die Importhistorie die Messart mit `LABEL`. Getrennte konkurrierende Gerätezeilen bleiben mit `SPLIT` gesperrt. Standzeit in Minuten ersetzt keine Stehstunden. Einzelwerte und Trainings behalten ihre bisherigen Regeln.
+
+Nach dem Update HOS-01 für den betroffenen Tag mit dem bestehenden Tageszugang erneut senden. Unter **Ausdauer & Aktivität** den 14.12. auswählen. Die Statistik darf bereits gespeicherte unveränderte Reihen nicht erneut zählen. Keine automatische Nachholung ausgelassener Werte.
+
 ## Gemeinsame V2-Freigabe vom 14.12.2026
 
 Die Veröffentlichung umfasst Migrationen 61 und 62, die Importverwaltung und die Funktion `health-export`. Vorhandene Zugänge bleiben gültig. Offene Pakete werden weder verworfen noch automatisch bestätigt. Ihre reguläre Gültigkeit von 48 Stunden bleibt bestehen. Die Betriebsprüfung verwendet ausschließlich technische Metadaten und öffentliche Anwendungsdateien. Ein erfolgreicher Geräteimport ist separat zu bestätigen.

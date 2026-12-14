@@ -178,7 +178,7 @@ it('preserves independent daily sources without using an access label', () => {
     'Apple Watch',
     'Health',
   ])
-  for (const source of ['', '  ', 'Watch\nPhone', 'A'.repeat(201), 'Watch||Phone', null, 42]) {
+  for (const source of ['', '  ', 'Watch\nPhone', 'A'.repeat(201), '|| ', null, 42]) {
     expect(() =>
       parseHealthExport(wrap('step_count', 'count', [{ date, qty: 20, source }]), options),
     ).toThrow()
@@ -204,6 +204,15 @@ it('accepts one combined daily result, never sums two device rows', () => {
   expect(parseHealthExport(daily('Watch | Phone'), options)).toMatchObject([
     { source: 'Phone|Watch', value: 7100 },
   ])
+  expect(parseHealthExport(daily('Watch||Phone'), options)).toEqual(
+    parseHealthExport(daily('Phone | Watch | Watch | '), options),
+  )
+  expect(() => parseHealthExport(daily('Phone||', 'Watch|Watch'), options)).toThrow(
+    'MULTIPLE_SOURCES',
+  )
+  expect(() => parseHealthExport(daily('Watch|Watch'), { ...options, kind: 'sample' })).toThrow(
+    'MULTIPLE_SOURCES',
+  )
   expect(() => parseHealthExport(daily('Watch', 'Phone'), options)).toThrow('MULTIPLE_SOURCES')
   expect(() => parseHealthExport(daily('Watch|Phone'), { ...options, kind: 'sample' })).toThrow(
     'MULTIPLE_SOURCES',
