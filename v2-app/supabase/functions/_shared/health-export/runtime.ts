@@ -1,5 +1,5 @@
 import { createImportHandler, ImportConflict } from './handler.ts'
-import { parseHealthExport } from './parser.ts'
+import { inspectBatch, type Batch } from './batch.ts'
 export function importRuntime(base: string, key: string) {
   async function rpc(name: string, args: Record<string, unknown>) {
     const res = await fetch(base + '/rest/v1/rpc/' + name, {
@@ -20,7 +20,7 @@ export function importRuntime(base: string, key: string) {
       throw new ImportConflict(conflict?.code, conflict?.message)
     }
     if (!res.ok) throw Error('Importtransaktion fehlgeschlagen.')
-    return name === 'hae_lookup' ? res.json() : null
+    return name === 'hae_lookup' || name === 'hae_format_batch' ? res.json() : null
   }
   return createImportHandler(
     {
@@ -31,7 +31,21 @@ export function importRuntime(base: string, key: string) {
         if (grant?.limited) throw Error('RATE_LIMIT')
         return grant && { ...grant, revoked: false }
       },
-      commit: (_owner, rows, digest) => rpc('hae_commit', { p_digest: digest, p_rows: rows }),
+      commit: async (_owner, normalized, digest) => {
+        const { rows, issues, omitted } = normalized as Batch
+        if (!issues.length) {
+          await rpc('hae_commit', { p_digest: digest, p_rows: rows })
+          return
+        }
+        const status: unknown = await rpc('hae_format_batch', {
+          p_digest: digest,
+          p_rows: rows,
+          p_issues: issues,
+          p_omitted: omitted,
+        })
+        if (status === 207 || status === 422 || status === 409) return status
+        throw Error('Invalid import result')
+      },
     },
     (payload, access) => {
       const grant = access as typeof access & {
@@ -39,14 +53,15 @@ export function importRuntime(base: string, key: string) {
         version: 1 | 2
         timezone: string
       }
-      return parseHealthExport(payload, {
+      const batch = inspectBatch(payload, {
         version: grant.version,
         timezone: grant.timezone,
         kind: grant.kind === 'sample' ? 'sample' : 'aggregate',
         grouping: (grant.kind.split(':')[1] ?? 'day') as Parameters<
-          typeof parseHealthExport
+          typeof inspectBatch
         >[1]['grouping'],
-      }).map((row) => ({ ...row, kind: grant.kind }))
+      })
+      return { ...batch, rows: batch.rows.map((row) => ({ ...row, kind: grant.kind })) }
     },
   )
 }

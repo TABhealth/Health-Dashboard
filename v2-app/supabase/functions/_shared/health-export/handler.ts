@@ -40,6 +40,9 @@ const reasons = new Set([
   'UNSUPPORTED_DATA_TYPE',
 ])
 
+export function formatCode(error: unknown) {
+  return error instanceof Error && reasons.has(error.message) ? error.message : 'INVALID_STRUCTURE'
+}
 const conflictCodes = new Set([
   'REVIEW_PENDING',
   'STREAM_CONFLICT',
@@ -68,7 +71,7 @@ export class ImportConflict extends Error {
 export interface ImportBackend {
   rejection?(digest: string, status: 409 | 413 | 422, reason?: string): Promise<void>
   authorize(hash: string): Promise<{ owner: string; revoked: boolean } | null>
-  commit(owner: string, payload: unknown, tokenDigest: string): Promise<void>
+  commit(owner: string, payload: unknown, tokenDigest: string): Promise<void | 207 | 409 | 422>
 }
 export async function tokenHash(token: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
@@ -131,14 +134,14 @@ export function createImportHandler(
       try {
         normalized = validate(payload, grant)
       } catch (error) {
-        const reason =
-          error instanceof Error && reasons.has(error.message) ? error.message : 'INVALID_STRUCTURE'
+        const reason = formatCode(error)
         await backend.rejection?.(digest, 422, reason)
         return reply(422)
       }
       // The backend must recheck token revocation under the same lock as its data transaction.
       try {
-        await backend.commit(grant.owner, normalized, digest)
+        const result = await backend.commit(grant.owner, normalized, digest)
+        if (result) return reply(result)
       } catch (error) {
         if (error instanceof Error && error.message === 'IMPORT_CONFLICT')
           await backend.rejection?.(

@@ -1,6 +1,20 @@
-﻿# Health Auto Export – Health OS V2
+# Health Auto Export – Health OS V2
 
-## HOS-02 und HOS-03 · V2-Korrektur vom 14.12.2026
+## HOS-02 und HOS-03 · Sammeldiagnose und Teilimporte, 14.12.2026
+
+Lokal geprüft und für V2 freigegeben. Die Geräteantworten `SLEEP_STAGE` und `VO2_UNIT` belegen eine unbekannte Phasenbezeichnung bzw. Einheit. Die konkreten Zeichenfolgen sind unbekannt. Die Diagnosen speichern ausschließlich feste Kategorien und bei Teilimporten die ausgelassenen Messarten. Keine Originaltexte, Werte, Gerätekennungen oder Eingabeausschnitte in Fehlermeldungen.
+
+- **HOS-02** nutzt JSON v2, Einzelwerte und keine Zusammenfassung. Die [dokumentierten Phasen und Intervallfelder](https://help.healthyapps.dev/en/health-auto-export/export-format/health-metrics/) sowie die Prüfungen im Stand unten bleiben gültig. Zusätzlich akzeptiert werden eindeutige Schreibweisen wie Wach, Im Bett, Schlafend, Kernschlaf, Tiefschlaf, REM-Schlaf und Nicht spezifiziert. Allgemeiner Schlaf und unbekannte Phase bleiben getrennt. Widersprüchliche Zeitfelder und unpassende Dauer bleiben Fehler.
+- VO₂max erfordert Milliliter pro Kilogramm und Minute. Schreibweisen wie `ml/(kg · Min.)`, `mL/kg/min` und `mL·kg⁻¹·min⁻¹` ändern den Zahlenwert nicht. Keine Umdeutung von Litern, absoluten Raten oder fehlendem Körpergewichtsbezug. Gewicht und magere Masse akzeptieren auch Kilogramm und eindeutige englische Pfundangaben, Körperfett auch Prozent. Kein Schätzen anhand des Zahlenbereichs.
+- **HOS-03** behält den [Workout-v2-Vertrag](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/) und verlangt zusätzlich eine eindeutige Quelle. Geprüft werden unter anderem UUID, aktive Sekunden, Zeitgrenzen, Distanzen, Energie, Höhen, Geschwindigkeit und unterstützte Messreihen. Routen und zusätzliche Metadaten wie Wetter werden nicht übernommen. Ein Training bleibt zusammenhängend. HOS-01 und Trainingspakete bleiben insgesamt atomar.
+- **HTTP 207** bedeutet Teilimport. Nur unabhängige V2-Einzelreihen aus den fünf HOS-02-Messarten kommen infrage. Unbekannte Schlafphase oder unzulässige Einheit sperrt die gesamte betroffene Messart im Paket, auch über mehrere Blöcke hinweg. Die übrigen vollständigen Reihen werden erneut geprüft und gemeinsam gespeichert. Auch die ausgelassenen Messarten müssen vom Zugang abgedeckt sein. Keine Teilspeicherung bei gemischten Quellen, Struktur-, Identitäts-, Zeit- oder Berechtigungsfehlern oder nötiger manueller Prüfung.
+- **HTTP 422** bedeutet keine Messwertübernahme, **409** einen Konflikt. Pro Paket zeigt die Importhistorie die unterschiedlichen erkannten Formatfehler gemeinsam. Bei nicht lesbarem JSON, Sicherheits- und Größenlimits endet die Prüfung frühzeitig. Keine Garantie für Folgefehler, die erst nach Behebung einer beschädigten Struktur erkennbar werden.
+
+Nach Veröffentlichung vorhandenen Zugang beibehalten, Einheitenlokalisierung nach Möglichkeit ausschalten und HOS-02 mit Schlafanalyse und allen vier weiteren Messarten manuell senden. In Health OS unter Einstellungen die Importhistorie je Batch prüfen. Nach Korrektur denselben Zeitraum erneut senden. Identische Daten bleiben unverändert. Die Behandlung von 207 durch die iPhone-App ist noch am Gerät zu prüfen. HOS-03 separat mit einem Training ohne Route und optionale Serien testen.
+
+**Lokaler Nachweis mit synthetischen Daten.** 224 Frontend- und Unit-Tests, 396 Datenbanktests, Berechtigungsprüfung aller 60 Migrationen, HTTPS-Server, Edge Function und 36 gefüllte bzw. leere Browseransichten in Light und Dark bestanden. Das fehlerhafte HOS-02-Paket meldete beide Codes gemeinsam. Drei Körperwerte wurden übernommen, bei Wiederholung blieben alle drei unverändert. Das korrigierte Paket ergänzte sieben Schlafintervalle und einen VO₂max-Wert ohne Duplikate. HOS-01 einschließlich Stehstunden und HOS-03 einschließlich Wiederholung bestanden. Die Prüfung umfasst keine persönlichen Daten oder realen Geräteexporte.
+
+## Vorheriger Stand · V2-Korrektur vom 14.12.2026
 
 HOS-01 vom Nutzer einschließlich Stehstunden und Wiederholungsimport bestätigt. Lokal bestanden 219 Frontendtests, 380 Datenbanktests, Replay aller 59 Migrationen, Formatprüfung, Typprüfung, Lint und Build. Der HTTPS-Server und die lokale Edge Function verarbeiteten synthetische sieben Nächte, VO₂max, drei Körperwerte und ein Training mit wiederholtem Import. Eine widersprüchliche Dauer führte zu `SLEEP_DURATION` ohne Teilspeicherung. Fremde Zugriffsbereiche abgelehnt. Zusätzlich 36 Browseransichten in beiden Farbmodi geprüft.
 

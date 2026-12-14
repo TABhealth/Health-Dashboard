@@ -1,5 +1,9 @@
 # Health OS 2027 – Datenbankdesign
 
+## Health Auto Export · Sammeldiagnose, Migration 60
+
+`20261214000005_hae_series_diagnostics.sql` ergänzt optionale feste Fehlerkategorien in `hae_private.runs` und `hae_private.failures` sowie ausgelassene Messarten in den Läufen. Keine Nachbefüllung. Bestehende RLS und Eigentümerprüfung in `hae_status()` bleiben erhalten. Nur der Server über `service_role` darf `hae_format_batch` aufrufen. Die Funktion läuft mit der beschränkten Rolle `health_os_hae` und leerem Suchpfad. Sie prüft Kategorien, sperrt pro Eigentümer, kontrolliert Token und Geltungsbereich erneut und verwendet die bestehende Importtransaktion. Eine ausstehende Bestätigung führt zum Rollback der Teilübernahme. Keine direkten neuen Tabellenrechte. Reihenfolge bei Veröffentlichung zuerst Migration, dann Anzeige und Edge Function. [Statuscodes und Grenzen](HEALTH_AUTO_EXPORT.md).
+
 ## Quellenwechsel und Korrekturen · 14.12.2026
 
 Für V2 erweitert `20261214000004_hae_format_diagnostics.sql` ausschließlich die Liste zugelassener 422-Codes. Keine Nachbefüllung, Rechteänderungen oder neuen Datenfelder. Die 409-Liste und die Zulässigkeit eines fehlenden Detailcodes bleiben erhalten. Reihenfolge der Veröffentlichung ist zuerst die Migration, dann der Handler.

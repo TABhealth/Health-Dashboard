@@ -80,7 +80,7 @@ const reasons: Record<string, string> = {
     'Getrennte Werte aus mehreren Quellen. Eine Quelle oder eine gemeinsame Tagessumme wählen.',
   INVALID_TIMESTAMP: 'Datum oder UTC-Offset ungültig.',
   INVALID_AGGREGATE_BOUNDARY: 'Zeitgrenze passt nicht zur Gruppierung oder Zeitzone.',
-  INVALID_UNIT: 'Einheit prüfen. Schritte benötigen count.',
+  INVALID_UNIT: 'Einheit prüfen und Einheitenlokalisierung ausschalten.',
   INVALID_VALUE: 'Messwert fehlt oder ist ungültig.',
   UNSUPPORTED_METRIC: 'Unbekannter Messwert.',
   EMPTY_EXPORT: 'Keine Messungen im Export.',
@@ -116,8 +116,22 @@ type Change = {
 type Status = {
   tokens: Access[]
   streams: { family: string; source: string; kind: string; zone: string; since: string | null }[]
-  runs: { at: string; access: string | null; added: number; corrected: number; repeated: number }[]
-  failures: { at: string; access: string; status: number; reason: string | null }[]
+  runs: {
+    at: string
+    access: string | null
+    added: number
+    corrected: number
+    repeated: number
+    issues?: string[] | null
+    omitted?: string[] | null
+  }[]
+  failures: {
+    at: string
+    access: string
+    status: number
+    reason: string | null
+    issues?: string[] | null
+  }[]
   reviews: { id: string; access: string; at: string; changes: Change[]; size: number }[]
 }
 const plans = [
@@ -139,6 +153,27 @@ function problem(code: number | null, reason: string | null) {
 }
 const heading = 'text-lg font-semibold tracking-tight'
 const alertStyle = 'rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-sm'
+const seriesNames: Record<string, string> = {
+  sleep_analysis: 'Schlaf',
+  vo2_max: 'VO₂max',
+  weight: 'Gewicht',
+  lean_body_mass: 'Magere Körpermasse',
+  body_fat_percentage: 'Körperfett',
+}
+function omittedNames(keys: string[]) {
+  return keys.map((k) => seriesNames[k] ?? 'Messreihe').join(', ')
+}
+function Issues({ codes }: { codes: string[] }) {
+  return (
+    <ul className="space-y-1 text-sm">
+      {codes.map((c) => (
+        <li key={c}>
+          {problem(422, c)} <span className="text-xs">{c}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 function History({ data, zone }: { data: Status; zone: string }) {
   const rows = [...data.runs, ...data.failures].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   return (
@@ -178,7 +213,12 @@ function History({ data, zone }: { data: Status; zone: string }) {
                           <summary className="cursor-pointer font-semibold">
                             Fehler {r.status}
                           </summary>
-                          {problem(r.status, r.reason)} {r.reason}
+                          {(!r.issues?.length || r.status !== 422) && (
+                            <p>
+                              {problem(r.status, r.reason)} {r.reason}
+                            </p>
+                          )}
+                          <Issues codes={r.issues ?? []} />
                         </details>
                       </td>
                       <td className="p-2" colSpan={3}>
@@ -187,7 +227,17 @@ function History({ data, zone }: { data: Status; zone: string }) {
                     </>
                   ) : (
                     <>
-                      <td className="p-2 text-left font-medium text-primary">Erfolgreich</td>
+                      <td className="p-2 text-left font-medium">
+                        {r.omitted?.length ? (
+                          <details>
+                            <summary className="cursor-pointer">Teilimport · 207</summary>
+                            <p>Ausgelassen: {omittedNames(r.omitted)}</p>
+                            <Issues codes={r.issues ?? []} />
+                          </details>
+                        ) : (
+                          <span className="text-primary">Erfolgreich</span>
+                        )}
+                      </td>
                       <td className="p-2">{r.added}</td>
                       <td className="p-2">{r.corrected}</td>
                       <td className="p-2">{r.repeated}</td>
@@ -283,6 +333,10 @@ export function HealthExportSettings({ zone }: { zone: string }) {
     (t) => t.failed_at && (!t.synced || Date.parse(t.failed_at) > Date.parse(t.synced)),
   )
   const reviews = data?.reviews ?? []
+  const partials = active.flatMap((t) => {
+    const last = data?.runs.find((r) => r.access === t.id)
+    return last?.omitted?.length ? [{ token: t, run: last, omitted: last.omitted }] : []
+  })
   function access(t: Access) {
     const enabled = active.includes(t)
     return (
@@ -368,7 +422,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
       {data && (
         <>
           <Card className="grid gap-4 sm:grid-cols-3">
-            {['Letzter Erfolg', 'Status', 'Aktive Zugänge'].map((name, i) => (
+            {['Letzter Import', 'Status', 'Aktive Zugänge'].map((name, i) => (
               <div key={name}>
                 <p className="text-sm text-muted">{name}</p>
                 <p className="mt-1 text-xl font-semibold">
@@ -377,13 +431,15 @@ export function HealthExportSettings({ zone }: { zone: string }) {
                       data.runs[0] ? stamp(data.runs[0].at, zone) : 'Noch kein Import',
                       failed.length
                         ? 'Fehler prüfen'
-                        : reviews.length
-                          ? 'Prüfung offen'
-                          : !active.length
-                            ? 'Inaktiv'
-                            : !data.runs.length
-                              ? 'Bereit'
-                              : 'Empfangen',
+                        : partials.length
+                          ? 'Teilimport prüfen'
+                          : reviews.length
+                            ? 'Prüfung offen'
+                            : !active.length
+                              ? 'Inaktiv'
+                              : !data.runs.length
+                                ? 'Bereit'
+                                : 'Empfangen',
                       active.length,
                     ][i]
                   }
@@ -391,10 +447,24 @@ export function HealthExportSettings({ zone }: { zone: string }) {
               </div>
             ))}
           </Card>
+          {partials.map(({ token, run, omitted }) => (
+            <div role="alert" key={token.id} className={alertStyle}>
+              <strong>Teilimport · {token.source}</strong> · {stamp(run.at, zone)}
+              <p>Ausgelassen: {omittedNames(omitted)}</p>
+              <Issues codes={run.issues ?? []} />
+            </div>
+          ))}
           {failed.map((t) => (
             <div role="alert" className={alertStyle} key={t.id}>
               <strong>{t.source}</strong> · {stamp(t.failed_at!, zone)}
               <p>{problem(t.failed_status, t.failed_reason ?? null)}</p>
+              <Issues
+                codes={
+                  data.failures
+                    .find((f) => f.access === t.id && f.at === t.failed_at)
+                    ?.issues?.filter((c) => c !== t.failed_reason) ?? []
+                }
+              />
               <details>
                 <summary className="cursor-pointer py-1">Fehlerdetails</summary>HTTP{' '}
                 {t.failed_status} · {t.failed_reason}

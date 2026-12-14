@@ -689,7 +689,7 @@ try {
   const samples = packet(
     point('weight_body_mass', 'kg', 75),
     point('body_fat_percentage', '%', 20),
-    point('lean_body_mass', 'kg', 60),
+    point('lean_body_mass', 'kg', 54.4310844),
     point('vo2_max', 'mL/kg/min', 42),
     { name: 'sleep_analysis', units: 'hr', data: nights },
   )
@@ -705,8 +705,54 @@ try {
         .order('metric_code')
     ).data
   assert.deepEqual(await bodyRows(), [])
+  const mixed = structuredClone(samples)
+  mixed.data.metrics[4].data[0].value = 'Synthetic unknown'
+  mixed.data.metrics[3].units = 'L/min'
+  mixed.data.metrics[2].units = 'lbs'
+  mixed.data.metrics[2].data[0].qty = 120
+  const unusable = structuredClone(mixed)
+  unusable.data.metrics[1].units = 'fraction'
+  unusable.data.metrics[2].units = 'unknown'
+  unusable.data.metrics[0].units = 'unknown'
+  assert.equal(await send(unusable, secondPlan), 422)
+  assert.deepEqual(
+    new Set((await info()).failures[0].issues),
+    new Set(['INVALID_UNIT', 'LEAN_MASS_UNIT', 'VO2_UNIT', 'SLEEP_STAGE']),
+  )
+  const unsafe = structuredClone(mixed)
+  unsafe.data.metrics[4].data[2].source = 'Another Watch'
+  assert.equal(await send(unsafe, secondPlan), 422)
+  assert.ok((await info()).failures[0].issues.includes('MULTIPLE_SOURCES'))
+  assert.equal(await send(mixed, thirdPlan), 403)
+  assert.deepEqual(await bodyRows(), [])
+  assert.equal(await send(mixed, secondPlan), 207)
+  await counts([3, 0, 0])
+  const partial = (await info()).runs[0]
+  assert.deepEqual(new Set(partial.omitted), new Set(['sleep_analysis', 'vo2_max']))
+  assert.deepEqual(new Set(partial.issues), new Set(['SLEEP_STAGE', 'VO2_UNIT']))
+  const period = { p_from: '2026-12-01', p_to: '2026-12-08' }
+  assert.equal((await b.client.rpc('apple_health_report', period)).data.segments.length, 0)
+  assert.equal(await send(mixed, secondPlan), 207)
+  await counts([0, 0, 3])
+  if (process.argv.includes('--modules')) {
+    await page.goto('http://127.0.0.1:5173/einstellungen')
+    await page.getByText('Health Auto Export', { exact: true }).click()
+    const alert = page.getByRole('alert').filter({ hasText: 'Teilimport' })
+    await expect(alert).toContainText('SLEEP_STAGE')
+    await expect(alert).toContainText('VO2_UNIT')
+    await expect(page.getByText('Teilimport · 207', { exact: true }).first()).toBeVisible()
+    for (const theme of ['light', 'dark']) {
+      await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
+  }
+  samples.data.metrics[4].data[0].value = 'Kernschlaf'
+  samples.data.metrics[3].units = 'ml/(kg · Min.)'
   assert.equal(await send(samples, secondPlan), 204)
-  await counts([11, 0, 0])
+  await counts([8, 0, 3])
   samples.data.metrics[3].data = []
   assert.equal(await send(samples, secondPlan), 204)
   await counts([0, 0, 10])
@@ -714,7 +760,7 @@ try {
     (await bodyRows()).map((r) => [r.metric_code, r.value]),
     [
       ['body_fat_percent', 20],
-      ['fat_free_mass', 60],
+      ['fat_free_mass', 54.4311],
       ['weight', 75],
     ],
   )

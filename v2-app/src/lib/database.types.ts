@@ -1033,6 +1033,10 @@ export type Database = {
     Functions: {
       apple_health_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       hae_commit: { Args: { p_digest: string; p_rows: Json }; Returns: undefined }
+      hae_format_batch: {
+        Args: { p_digest: string; p_issues: string[]; p_omitted: string[]; p_rows: Json }
+        Returns: number
+      }
       hae_issue: {
         Args: {
           p_digest: string

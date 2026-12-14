@@ -2,7 +2,7 @@
 
 ## Apple Health · 14.12.2026
 
-Importverwaltung grafisch abgenommen. Der Nutzer bestätigt HOS-01 einschließlich Stehstunden und Duplikaterkennung. HOS-02 und HOS-03 sind lokal mit synthetischen Daten geprüft. Die Veröffentlichung für V2 ist freigegeben. Der Geräteabgleich steht noch aus. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
+Importverwaltung grafisch abgenommen. Der Nutzer bestätigt HOS-01 einschließlich Stehstunden und Duplikaterkennung. Nach den HOS-02-Gerätefehlern für Schlafphase und VO₂max sind erweiterte Formatprüfung, Sammeldiagnosen und kontrollierte Teilimporte lokal umgesetzt. Migration 60, Edge Function und Anzeige sind für die Veröffentlichung auf V2 freigegeben. Geräteabgleich von HOS-02, HTTP 207 und HOS-03 offen. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
 
 ## 13.12.2026 – V2-Produktivumstellung
 
