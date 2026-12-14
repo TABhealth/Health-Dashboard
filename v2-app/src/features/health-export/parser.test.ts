@@ -157,7 +157,7 @@ it('preserves independent daily sources without using an access label', () => {
     'Apple Watch',
     'Health',
   ])
-  for (const source of ['', '  ', 'Watch\nPhone', 'A'.repeat(201), 'Watch|Phone', null, 42]) {
+  for (const source of ['', '  ', 'Watch\nPhone', 'A'.repeat(201), 'Watch||Phone', null, 42]) {
     expect(() =>
       parseHealthExport(wrap('step_count', 'count', [{ date, qty: 20, source }]), options),
     ).toThrow()
@@ -165,9 +165,29 @@ it('preserves independent daily sources without using an access label', () => {
   const other = {
     name: 'active_energy_burned',
     units: 'kcal',
-    data: [{ date: '2026-12-11 00:00:00 +0100', qty: 50, source: 'Other' }],
+    data: [{ date: '2026-12-12 00:00:00 +0100', qty: 50, source: 'Other' }],
   }
   expect(() => parseHealthExport({ data: { metrics: [...metrics, other] } }, options)).toThrow(
+    'MULTIPLE_SOURCES',
+  )
+})
+it('accepts one combined daily result, never sums two device rows', () => {
+  const date = '2026-01-03 00:00:00 +0100',
+    options = { version: 2 as const, kind: 'aggregate' as const, timezone: 'Europe/Berlin' }
+  const daily = (...sources: string[]) =>
+    wrap(
+      'step_count',
+      'count',
+      sources.map((source) => ({ date, source, qty: 7100 })),
+    )
+  expect(parseHealthExport(daily('Watch | Phone'), options)).toMatchObject([
+    { source: 'Phone|Watch', value: 7100 },
+  ])
+  expect(() => parseHealthExport(daily('Watch', 'Phone'), options)).toThrow('MULTIPLE_SOURCES')
+  expect(() => parseHealthExport(daily('Watch|Phone'), { ...options, kind: 'sample' })).toThrow(
+    'MULTIPLE_SOURCES',
+  )
+  expect(() => parseHealthExport(daily('Watch|Phone'), { ...options, grouping: 'hour' })).toThrow(
     'MULTIPLE_SOURCES',
   )
 })

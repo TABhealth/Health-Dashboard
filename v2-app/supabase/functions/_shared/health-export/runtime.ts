@@ -13,6 +13,7 @@ export function importRuntime(base: string, key: string) {
       },
       body: JSON.stringify(args),
     })
+    if (name === 'hae_commit' && res.status === 202) throw Error('REVIEW_PENDING')
     if (res.status === 403) throw Error('SCOPE_DENIED')
     if (res.status === 409) throw Error('IMPORT_CONFLICT')
     if (!res.ok) throw Error('Importtransaktion fehlgeschlagen.')

@@ -1,5 +1,9 @@
 # Health OS 2027 – Roadmap
 
+## Apple Health · 14.12.2026
+
+Importverwaltung grafisch manuell abgenommen. Automatische Aktualisierung jüngster Tagessummen, einmalige Bestätigung neuer Tagesquellen, Korrekturprüfung und private Versionshistorie für V2. Offen bleibt der Geräteabgleich mit Apple Health für die drei Automationen. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
+
 ## 13.12.2026 – V2-Produktivumstellung
 
 Bestehendes Projekt auf persönlichen Betrieb umgestellt. [Sicherung und Bereinigung](CLOUD_DEPLOYMENT.md) abgeschlossen, keine Testkonten in der Cloud. Nächste Schritte sind persönliche Kontoeinrichtung, MFA, E-Mail-Wiederherstellung und erst nach weiterer Freigabe der [Ein-Tages-Pilot](HEALTH_AUTO_EXPORT.md#produktive-teilfreigabe). Frühere Planungsstände darunter sind historisch.

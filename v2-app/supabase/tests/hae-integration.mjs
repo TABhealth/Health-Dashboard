@@ -87,16 +87,24 @@ try {
   }
   assert.equal(await send(payload(78.25), generateImportToken()), 401)
   assert.deepEqual(await Promise.all([send(payload(78.25)), send(payload(78.25))]), [204, 204])
-  assert.equal(await send(payload(78.5)), 204)
+  const pending = async (client) => (await client.rpc('hae_status')).data.reviews[0]
+  const decide = async (client, item, accept) =>
+    client.rpc('hae_review', { p_id: item.id, p_accept: accept })
+  assert.equal(await send(payload(78.5)), 202)
+  const edit = await pending(a.client)
+  assert.ok(edit)
+  assert.ok((await decide(b.client, edit, true)).error)
+  assert.ok(!(await decide(a.client, edit, true)).error)
+  assert.ok((await decide(a.client, edit, true)).error)
   assert.equal(await send(payload(-2)), 422)
   const stale = payload(78.25)
   stale.data.metrics.unshift({
-    name: 'step_count',
+    name: 'body_mass_index',
     units: 'count',
     data: [{ ...stale.data.metrics[0].data[0], qty: 10 }],
   })
-  assert.equal(await send(stale), 409)
-  assert.equal(await send(payload(78.25)), 409)
+  assert.equal(await send(stale), 204)
+  assert.equal(await send(payload(78.25)), 204)
   const own = await a.client
     .from('body_measurement_versions')
     .select('measurement_id,revision,device')
@@ -112,16 +120,24 @@ try {
   assert.deepEqual(
     history.data.runs.map((r) => [r.added, r.corrected, r.repeated]),
     [
+      [0, 0, 1],
+      [1, 0, 1],
       [0, 1, 0],
       [0, 0, 1],
       [1, 0, 0],
     ],
   )
-  assert.equal(history.data.tokens[0].failed_status, 409)
-  assert.deepEqual((await b.client.rpc('hae_status')).data, { tokens: [], runs: [], streams: [] })
+  assert.equal(history.data.tokens[0].failed_status, 422)
+  assert.deepEqual((await b.client.rpc('hae_status')).data, {
+    tokens: [],
+    runs: [],
+    streams: [],
+    reviews: [],
+    failures: [],
+  })
   assert.deepEqual(
     history.data.streams.map((s) => s.family),
-    ['weight'],
+    ['body_mass_index', 'weight'],
   )
   assert.ok((await b.client.rpc('hae_revoke', { p_id: grant.data })).error)
   assert.ok(
@@ -136,7 +152,7 @@ try {
     executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
   })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ hasTouch: true })
   await page.route('**/*', (route) =>
     ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)
       ? route.continue()
@@ -149,7 +165,12 @@ try {
   await page.waitForURL('http://127.0.0.1:5173/')
   await page.goto('http://127.0.0.1:5173/einstellungen')
   await page.getByText('Health Auto Export', { exact: true }).click()
-  await expect(page.getByText(/1 korrigiert/)).toBeVisible()
+  await expect(
+    page.locator('tbody tr').filter({ hasText: 'Erfolgreich' }).nth(2).locator('td').nth(3),
+  ).toHaveText('1')
+  const create = page.getByRole('button', { name: 'Neuer Importzugang' })
+  const close = page.getByRole('button', { name: 'Schließen', exact: true })
+  await create.click()
   await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
   await page.getByLabel('Datenart').selectOption('sample')
   await page.getByLabel('Zugangsname').fill('Synthetic Tablet')
@@ -157,6 +178,7 @@ try {
   const tokenField = page.getByLabel('Einmalig sichtbarer Import-Token')
   await expect(tokenField).toBeVisible()
   const disposable = await tokenField.inputValue()
+  await close.click()
   const raw = {
     data: {
       metrics: [
@@ -176,12 +198,14 @@ try {
   assert.ok(Buffer.byteLength(JSON.stringify(raw)) > 1048576)
   assert.equal(await send(raw, disposable), 413)
   await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
-  await expect(page.getByText(/413 · Paket/)).toBeVisible()
+  await expect(page.getByRole('alert').getByText(/413 · Paket/)).toBeVisible()
   await page.getByRole('button', { name: 'Tageszugang für Schritte vorbereiten' }).click()
   await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
   await expect(page.getByLabel('Zugangsname')).toHaveValue('Synthetic Tablet')
   await expect(page.getByLabel('Schritte', { exact: true })).toBeChecked()
-  assert.equal((await a.client.rpc('hae_status')).data.runs.length, 3)
+  assert.equal((await a.client.rpc('hae_status')).data.runs.length, 5)
+  await close.click()
+  page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Widerrufen' }).click()
   await expect(page.getByRole('button', { name: 'Widerrufen' })).toHaveCount(0)
   await expect(tokenField).toHaveCount(0)
@@ -195,7 +219,22 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'horizontal overflow',
       )
+      await create.tap()
       await expect(page.getByLabel('Datenart')).toBeVisible()
+      const dialog = page.getByRole('dialog')
+      assert.ok(await dialog.evaluate((el) => el.clientWidth >= el.scrollWidth))
+      await dialog.getByRole('button', { name: 'Einzelmessungen', exact: true }).tap()
+      await expect(page.getByLabel('Datenart')).toHaveValue('sample')
+      await expect(dialog.getByLabel('Schlaf', { exact: true })).toBeChecked()
+      await expect(dialog.getByLabel('Schritte', { exact: true })).not.toBeChecked()
+      await dialog.getByRole('button', { name: 'Trainings', exact: true }).tap()
+      await expect(dialog.getByLabel('Trainings', { exact: true })).toBeChecked()
+      await expect(dialog.getByLabel('Schlaf', { exact: true })).not.toBeChecked()
+      await dialog.getByRole('button', { name: 'Tageswerte', exact: true }).tap()
+      await expect(dialog.getByLabel('Vitalwerte', { exact: true })).toBeChecked()
+      await expect(page.getByLabel('Datenart')).toHaveValue('aggregate')
+      await page.keyboard.press('Escape')
+      await expect(create).toBeFocused()
     }
   }
   await page.goto('http://127.0.0.1:5173/koerper')
@@ -255,12 +294,14 @@ try {
     await expect(page.getByText('Einstellungen gespeichert.', { exact: true })).toBeVisible()
     await page.reload()
     await page.getByText('Health Auto Export', { exact: true }).click()
+    await create.click()
     await page.getByLabel('Zugangsname').fill(label)
     await page.getByLabel('Datenart').selectOption('sample')
     await page.getByLabel('Datenart').selectOption('aggregate')
     await page.getByRole('button', { name: 'Import-Token erstellen' }).click()
     await expect(tokenField).toBeVisible()
     first = await tokenField.inputValue()
+    await close.click()
     const saved = (await b.client.rpc('hae_status')).data.tokens.find((t) => t.active)
     assert.equal(saved.kind, 'aggregate')
     assert.equal(saved.zone, 'Europe/Berlin')
@@ -289,14 +330,14 @@ try {
         m.data.push({
           ...m.data[0],
           source: 'Synthetic Watch 2',
-          date: '2024-01-06 00:00:00 +0100',
+          date: '2024-01-05 00:00:00 +0100',
         })
       },
       'MULTIPLE_SOURCES',
     ],
     [
       (m) => {
-        m.data[0].source = 'Watch|Phone'
+        m.data[0].source = 'Watch||Phone'
       },
       'MULTIPLE_SOURCES',
     ],
@@ -351,7 +392,10 @@ try {
   assert.ok(!(await a.client.rpc('hae_status')).data.tokens.some((t) => t.id === original.data))
   if (process.argv.includes('--modules')) {
     await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
-    await expect(page.getByText(/INVALID_AGGREGATE_BOUNDARY/)).toBeVisible()
+    await page.getByText('Fehlerdetails', { exact: true }).first().click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'INVALID_AGGREGATE_BOUNDARY' }),
+    ).toBeVisible()
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
       for (const width of [390, 768, 1440]) {
@@ -364,11 +408,19 @@ try {
   assert.equal(await send(daily, first), 204)
   const foreign = structuredClone(daily)
   foreign.data.metrics[0].data[0].source = 'Synthetic Watch 2'
-  assert.equal(await send(foreign, first), 409)
+  assert.equal(await send(foreign, first), 202)
+  assert.ok(!(await decide(b.client, await pending(b.client), false)).error)
   foreign.data.metrics[0].data[0].date = '2024-01-06 00:00:00 +0100'
-  assert.equal(await send(foreign, first), 409)
+  assert.equal(await send(foreign, first), 202)
+  assert.ok(!(await decide(b.client, await pending(b.client), false)).error)
   assert.deepEqual((await b.client.rpc('hae_status')).data.streams, [
-    { family: 'step_count', source: 'Apple Watch', zone: 'Europe/Berlin', kind: 'aggregate' },
+    {
+      family: 'step_count',
+      source: 'Apple Watch',
+      zone: 'Europe/Berlin',
+      kind: 'aggregate',
+      since: null,
+    },
   ])
   const second = generateImportToken()
   const parallelAccess = await b.client.rpc('hae_issue', {
@@ -380,7 +432,8 @@ try {
     p_scopes: ['steps'],
   })
   assert.ok(parallelAccess.data)
-  assert.equal(await send(foreign, second), 409)
+  assert.equal(await send(foreign, second), 202)
+  assert.ok(!(await decide(b.client, await pending(b.client), false)).error)
   assert.equal(await send(daily, second), 204)
   const latest = (await b.client.rpc('hae_status')).data.runs[0]
   assert.deepEqual([latest.added, latest.corrected, latest.repeated], [0, 0, 1])
@@ -405,8 +458,17 @@ try {
   assert.equal(await send(daily, fresh), 204)
   const revised = structuredClone(daily)
   revised.data.metrics[0].data[0].qty = 620
+  assert.equal(await send(revised, fresh), 202)
+  const proposal = await pending(b.client)
+  assert.equal(await send(revised, fresh), 202)
+  assert.equal((await pending(b.client)).id, proposal.id)
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    await page.getByRole('button', { name: 'Paket übernehmen' }).click()
+    await expect(page.getByRole('button', { name: 'Paket übernehmen' })).toHaveCount(0)
+  } else assert.ok(!(await decide(b.client, proposal, true)).error)
   assert.equal(await send(revised, fresh), 204)
-  assert.equal(await send(daily, fresh), 409)
+  assert.equal(await send(daily, fresh), 204)
   assert.equal(
     (await b.client.rpc('hae_status')).data.tokens.find(
       (t) => t.active && t.kind === 'aggregate' && t.source === label,
@@ -427,10 +489,75 @@ try {
       ],
     },
   }))
-  assert.deepEqual((await Promise.all(packets.map((p) => send(p, competing)))).sort(), [204, 409])
+  assert.deepEqual((await Promise.all(packets.map((p) => send(p, competing)))).sort(), [202, 204])
   const status = (await b.client.rpc('hae_status')).data
   assert.equal(status.streams.filter((s) => s.family === 'active_energy').length, 1)
   assert.ok(!status.streams.some((s) => s.family === 'weight'))
+  const combined = structuredClone(daily)
+  combined.data.metrics[0].data[0].source = 'Watch | Phone'
+  combined.data.metrics[0].data[0].qty = 810
+  assert.equal(await send(combined, fresh), 202)
+  const switchRequest = (await b.client.rpc('hae_status')).data.reviews.find(
+    (q) => q.changes[0].metric === 'step_count',
+  )
+  assert.ok(!(await decide(b.client, switchRequest, true)).error)
+  combined.data.metrics[0].data[0].source = 'Phone|Watch'
+  assert.equal(await send(combined, fresh), 204)
+  assert.equal(await send(revised, fresh), 204)
+  const report = await b.client.rpc('apple_health_report', {
+    p_from: '2024-01-05',
+    p_to: '2024-01-05',
+  })
+  const steps = report.data.daily.filter((r) => r.metric === 'step_count')
+  assert.equal(steps.length, 1)
+  assert.equal(steps[0].total, 810)
+  // Two devices propose different changes to the same revision. Only one can win.
+  const peer = generateImportToken()
+  assert.ok((await issueDay(b.client, peer)).data)
+  for (const [access, qty] of [
+    [fresh, 880],
+    [peer, 830],
+  ]) {
+    const change = structuredClone(combined)
+    change.data.metrics[0].data[0].qty = qty
+    assert.equal(await send(change, access), 202)
+  }
+  const proposals = (await b.client.rpc('hae_status')).data.reviews.filter(
+    (q) => q.changes[0].metric === 'step_count',
+  )
+  assert.equal(proposals.length, 2)
+  assert.ok(
+    !(
+      await decide(
+        b.client,
+        proposals.find((q) => q.changes[0].after === 880),
+        true,
+      )
+    ).error,
+  )
+  const late = proposals.find((q) => q.changes[0].after === 830)
+  assert.equal((await decide(b.client, late, true)).error?.code, 'PT409')
+  assert.ok(!(await decide(b.client, late, false)).error)
+  const rawDevice = generateImportToken()
+  const deviceGrant = await a.client.rpc('hae_issue', {
+    p_digest: await tokenHash(rawDevice),
+    p_source: 'Body',
+    p_zone: 'Europe/Berlin',
+    p_kind: 'sample',
+    p_version: 2,
+    p_scopes: ['body'],
+  })
+  assert.ok(deviceGrant.data)
+  const moved = payload(80)
+  moved.data.metrics[0].data[0].source = 'New Scale'
+  assert.equal(await send(moved, rawDevice), 409)
+  moved.data.metrics[0].data[0].date = '2030-01-03 08:00:00 +0100'
+  assert.equal(await send(moved, rawDevice), 202)
+  assert.ok(!(await decide(a.client, await pending(a.client), true)).error)
+  assert.equal(await send(moved, rawDevice), 204)
+  assert.equal(await send(payload(78.5), rawDevice), 204)
+  moved.data.metrics[0].data[0].date = '2029-01-04 08:00:00 +0100'
+  assert.equal(await send(moved, rawDevice), 409)
   console.log('PASS source isolation, conflicting first imports and owner diagnosis')
 } finally {
   await browser?.close()

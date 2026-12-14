@@ -120,6 +120,10 @@ try {
         "');",
     )
   }
+  sql(
+    a,
+    role(uid) + "select public.hae_review((public.hae_status()->'reviews'->0->>'id')::uuid,true);",
+  )
   sql(a, role(uid) + "select public.hae_revoke((public.hae_status()->'tokens'->0->>'id')::uuid);")
   const fingerprint = (db) =>
     sql(
@@ -129,6 +133,9 @@ try {
         'hae_private.streams',
         'hae_private.superseded',
         'hae_private.runs',
+        'hae_private.history',
+        'hae_private.reviews',
+        'hae_private.failures',
         'hae_private.tokens',
         'public.apple_health_goals',
         'public.apple_ring_history',

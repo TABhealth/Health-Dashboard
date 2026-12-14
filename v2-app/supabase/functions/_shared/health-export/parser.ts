@@ -117,11 +117,17 @@ export function parseHealthExport(
       /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
     )
       throw Error('INVALID_STRUCTURE')
-    if (value.includes('|') || (observed.has(family) && observed.get(family) !== value))
+    const daily = config.kind === 'aggregate' && (config.grouping ?? 'day') === 'day'
+    const parts = value.split('|').map((v) => v.trim())
+    if (
+      parts.some((v) => !v) ||
+      new Set(parts).size !== parts.length ||
+      (!daily && (parts.length > 1 || (observed.has(family) && observed.get(family) !== value)))
+    )
       throw Error('MULTIPLE_SOURCES')
     if (config.sources && config.sources[key] !== value) throw Error('SOURCE_NOT_SELECTED')
     observed.set(family, value)
-    return value
+    return parts.length > 1 ? parts.sort().join('|') : value
   }
   for (const raw of metrics) {
     const metric = object(raw)
@@ -389,11 +395,12 @@ export function parseHealthExport(
   }
   if (!output.length) throw Error('EMPTY_EXPORT')
   if (output.length > 10000) throw Error('BATCH_LIMIT')
-  const seen = new Set<string>()
+  const seen = new Map<string, string>()
   for (const row of output) {
     const id = JSON.stringify([row.metric, row.external_id ?? row.at])
-    if (seen.has(id)) throw Error('AMBIGUOUS_IDENTITY')
-    seen.add(id)
+    if (seen.has(id))
+      throw Error(seen.get(id) === row.source ? 'AMBIGUOUS_IDENTITY' : 'MULTIPLE_SOURCES')
+    seen.set(id, row.source)
     if (
       (row.metric === 'weight' && (row.value <= 0 || row.value > 1000)) ||
       (row.unit === '%' && row.value > 100) ||

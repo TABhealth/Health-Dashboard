@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { Button, Card, Input, Select } from '../../components/ui'
+import { Badge, Button, Card, Input, Select } from '../../components/ui'
 import { generateImportToken, tokenHash } from './handler'
 import { activityLabels, vitalLabels } from '../apple-health/model'
 const labels: Record<string, string> = {
@@ -39,7 +39,8 @@ const reasons: Record<string, string> = {
   INVALID_STRUCTURE: 'JSON-Struktur oder Messwertformat prüfen.',
   SOURCE_MISSING: 'Quellenangabe fehlt. Quelle prüfen.',
   SOURCE_NOT_SELECTED: 'Quellen stimmen nicht überein.',
-  MULTIPLE_SOURCES: 'Mehrere Quellen. Nur eine auswählen.',
+  MULTIPLE_SOURCES:
+    'Getrennte Werte aus mehreren Quellen. Eine Quelle oder eine gemeinsame Tagessumme wählen.',
   INVALID_TIMESTAMP: 'Datum oder UTC-Offset ungültig.',
   INVALID_AGGREGATE_BOUNDARY: 'Zeitgrenze passt nicht zur Gruppierung oder Zeitzone.',
   INVALID_UNIT: 'Einheit prüfen. Schritte benötigen count.',
@@ -51,22 +52,118 @@ const reasons: Record<string, string> = {
   UNSUPPORTED_DATA_TYPE: 'Zusätzliche Datenart im Export.',
 }
 
+type Access = {
+  id: string
+  source: string
+  active: boolean
+  revoked: boolean
+  scopes: string[]
+  expires: string
+  version: number
+  zone: string
+  kind: string
+  synced: string | null
+  failed_at: string | null
+  failed_status: number | null
+  failed_reason: string | null
+}
+type Change = {
+  metric: string
+  day: string
+  previous: string | null
+  source: string
+  before: number | null
+  after: number
+  unit: string
+}
 type Status = {
-  streams?: { family: string; source: string; kind: string; zone: string }[]
-  tokens: {
-    id: string
-    source: string
-    active: boolean
-    scopes: string[]
-    expires: string
-    version: number
-    zone: string
-    kind: string
-    failed_at: string | null
-    failed_status: number | null
-    failed_reason?: string | null
-  }[]
-  runs: { at: string; added: number; corrected: number; repeated: number }[]
+  tokens: Access[]
+  streams: { family: string; source: string; kind: string; zone: string; since: string | null }[]
+  runs: { at: string; access: string | null; added: number; corrected: number; repeated: number }[]
+  failures: { at: string; access: string; status: number; reason: string | null }[]
+  reviews: { id: string; access: string; at: string; changes: Change[]; size: number }[]
+}
+const plans = [
+  { name: 'Tageswerte', kind: 'aggregate', scopes: ['steps', 'activity', 'vitals'] },
+  { name: 'Einzelmessungen', kind: 'sample', scopes: ['fitness', 'sleep', 'body'] },
+  { name: 'Trainings', kind: 'sample', scopes: ['workouts'] },
+]
+function stamp(value: string, zone: string) {
+  return new Date(value).toLocaleString('de-DE', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: zone,
+  })
+}
+function problem(code: number | null, reason: string | null) {
+  if (code === 413) return '413 · Paket größer als 1 MiB. Zeitraum verkürzen.'
+  if (code === 409) return 'Konflikt. Offene Änderungen, Datenart und Zeitraum prüfen.'
+  return reason && Object.hasOwn(reasons, reason) ? reasons[reason] : 'Exportformat prüfen.'
+}
+const heading = 'text-lg font-semibold tracking-tight'
+const alertStyle = 'rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-sm'
+function History({ data, zone }: { data: Status; zone: string }) {
+  const rows = [...data.runs, ...data.failures].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  return (
+    <Card className="space-y-4">
+      <h2 className={heading}>Importhistorie</h2>
+      {!rows.length ? (
+        <p className="text-muted">Noch kein Import.</p>
+      ) : (
+        <div className="max-h-96 overflow-auto" tabIndex={0} aria-label="Importverlauf">
+          <table className="w-full text-right text-sm tabular-nums">
+            <thead className="sticky top-0 bg-card text-muted">
+              <tr>
+                {['Datum', 'Status', 'Neu', 'Korrigiert', 'Unverändert'].map((v, i) => (
+                  <th
+                    key={v}
+                    scope="col"
+                    className={'p-2 font-medium ' + (i < 2 ? 'text-left' : '')}
+                  >
+                    {v}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr className="border-t border-line align-top" key={i}>
+                  <td className="p-2 text-left">
+                    {stamp(r.at, zone)}
+                    <div className="max-w-56 break-words text-xs text-muted">
+                      {data.tokens.find((t) => t.id === r.access)?.source}
+                    </div>
+                  </td>
+                  {'status' in r ? (
+                    <>
+                      <td className="p-2 text-left">
+                        <details>
+                          <summary className="cursor-pointer font-semibold">
+                            Fehler {r.status}
+                          </summary>
+                          {problem(r.status, r.reason)} {r.reason}
+                        </details>
+                      </td>
+                      <td className="p-2" colSpan={3}>
+                        –
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="p-2 text-left font-medium text-primary">Erfolgreich</td>
+                      <td className="p-2">{r.added}</td>
+                      <td className="p-2">{r.corrected}</td>
+                      <td className="p-2">{r.repeated}</td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  )
 }
 export function HealthExportSettings({ zone }: { zone: string }) {
   const { client } = useAuth()
@@ -75,12 +172,46 @@ export function HealthExportSettings({ zone }: { zone: string }) {
     [kind, setKind] = useState('aggregate'),
     [version, setVersion] = useState(2)
   const [scopes, setScopes] = useState<string[]>(['steps'])
-  const editor = useRef<HTMLHeadingElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const [secret, setSecret] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  async function issue(previous?: Status['tokens'][number]) {
-    setSecret('')
+  const [checkedAt, setCheckedAt] = useState(Date.now)
+  useEffect(() => {
+    let live = true
+    const timer = window.setInterval(() => setCheckedAt(Date.now()), 60000)
+    void Promise.resolve(client.rpc('hae_status'))
+      .then((r) => {
+        if (live) {
+          if (r.error || !r.data) setError('Status nicht verfügbar.')
+          else setData(r.data as unknown as Status)
+        }
+      })
+      .catch(() => {
+        if (live) setError('Verbindung prüfen.')
+      })
+    return () => {
+      live = false
+      window.clearInterval(timer)
+    }
+  }, [client])
+  async function run(action?: () => Promise<void>) {
+    setBusy(true)
+    setError('')
+    try {
+      if (action) await action()
+      const result = await client.rpc('hae_status')
+      if (result.error || !result.data) throw Error()
+      setData(result.data as unknown as Status)
+      setCheckedAt(Date.now)
+    } catch {
+      setData(null)
+      setError('Stand nicht bestätigt. Bitte aktualisieren und erneut prüfen.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function issue(previous?: Access) {
     const token = generateImportToken()
     const result = await client.rpc('hae_issue', {
       p_digest: await tokenHash(token),
@@ -93,137 +224,272 @@ export function HealthExportSettings({ zone }: { zone: string }) {
     })
     if (result.error) throw Error()
     setSecret(token)
+    if (!dialog.current?.open) dialog.current?.showModal()
   }
-  const [checkedAt, setCheckedAt] = useState(Date.now)
-  useEffect(() => {
-    const timer = window.setInterval(() => setCheckedAt(Date.now()), 60000)
-    return () => window.clearInterval(timer)
-  }, [])
-  async function refresh() {
-    const result = await client.rpc('hae_status')
-    if (result.error) throw Error()
-
-    setData(result.data as unknown as Status)
+  function open(name = '') {
+    setSecret('')
+    setLabel(name)
+    setKind('aggregate')
+    setVersion(2)
+    setScopes(['steps'])
+    dialog.current?.showModal()
   }
-  async function run(action?: () => Promise<void>) {
-    setBusy(true)
-    setError('')
-    try {
-      await action?.()
-      await refresh()
-    } catch {
-      setSecret('')
-      setData(null)
-      setError('Importstatus oder Änderung konnte nicht bestätigt werden.')
-    } finally {
-      setBusy(false)
-    }
+  function decide(id: string, accept: boolean) {
+    void run(async () => {
+      const result = await client.rpc('hae_review', { p_id: id, p_accept: accept })
+      if (result.error) setError('Änderung nicht übernommen. Bitte aktuellen Stand prüfen.')
+    })
+  }
+  const active = data?.tokens.filter((t) => t.active && Date.parse(t.expires) > checkedAt) ?? []
+  const inactive = data?.tokens.filter((t) => !active.includes(t)) ?? []
+  const failed = active.filter(
+    (t) => t.failed_at && (!t.synced || Date.parse(t.failed_at) > Date.parse(t.synced)),
+  )
+  const reviews = data?.reviews ?? []
+  function access(t: Access) {
+    const enabled = active.includes(t)
+    return (
+      <li
+        key={t.id}
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-4"
+      >
+        <div className="min-w-0 flex-1 basis-60 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="break-all">{t.source}</strong>
+            <Badge>{enabled ? 'Aktiv' : t.revoked ? 'Widerrufen' : 'Abgelaufen'}</Badge>
+          </div>
+          <p className="text-sm">{t.scopes.map((id) => groups[id]).join(' · ')}</p>
+          <p className="text-sm text-muted">
+            {kinds[t.kind]} ·{' '}
+            {t.revoked
+              ? 'Gesperrt'
+              : 'Ablauf ' + new Date(t.expires).toLocaleDateString('de-DE', { timeZone: zone })}
+          </p>
+          {enabled && Date.parse(t.expires) - checkedAt <= 864000000 && (
+            <p role="status" className={alertStyle}>
+              Zugang läuft in höchstens zehn Tagen ab.
+            </p>
+          )}
+          <details className="text-sm text-muted">
+            <summary className="cursor-pointer py-1">Details</summary>JSON v{t.version} · {t.zone}
+            {t.synced && ' · ' + stamp(t.synced, zone)}
+          </details>
+        </div>
+        {enabled && (
+          <div className="flex flex-wrap gap-2">
+            {t.kind === 'sample' && t.scopes.includes('steps') && (
+              <Button disabled={busy} variant="secondary" onClick={() => open(t.source)}>
+                Tageszugang für Schritte vorbereiten
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Token ersetzen? Der bisherige Token und offene Vorschläge verfallen.',
+                  )
+                )
+                  void run(() => issue(t))
+              }}
+            >
+              Token ersetzen
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm('Zugang widerrufen und offene Vorschläge verwerfen?'))
+                  void run(async () => {
+                    const r = await client.rpc('hae_revoke', { p_id: t.id })
+                    if (r.error) throw Error()
+                  })
+              }}
+            >
+              Widerrufen
+            </Button>
+          </div>
+        )}
+      </li>
+    )
   }
   return (
-    <Card>
-      <details
-        onToggle={(event) => {
-          if (event.currentTarget.open) void run()
-          else setSecret('')
-        }}
-      >
-        <summary>Health Auto Export</summary>
-        <p role="status">{error || (busy ? 'Wird geladen …' : '')}</p>
-        {data && (
-          <>
-            <details className="space-y-2">
-              <summary>Erkannte Messwertquellen</summary>
-              {!data.streams?.length && <p>Noch keine bestätigte Messreihe.</p>}
-              {data.streams?.map((s) => (
-                <div key={s.family} className="break-words">
-                  <strong>{labels[s.family] ?? s.family}</strong> · <bdi>{s.source}</bdi>
-                  <p className="text-sm text-muted">
-                    {kinds[s.kind]} · {s.zone}
-                  </p>
-                </div>
-              ))}
-            </details>
-            <h3>Importzugänge</h3>
-            {data.tokens.map((t) => (
-              <div className="space-y-2 break-words" key={t.id}>
-                {t.source} · {t.active ? 'Aktiv' : 'Inaktiv'} · {kinds[t.kind]} · JSON v{t.version}{' '}
-                · {t.zone}
-                <p>
-                  {t.scopes.map((id) => groups[id]).join(', ')} ·{' '}
-                  {new Date(t.expires).toLocaleDateString('de-DE', { dateStyle: 'medium' })}{' '}
-                  (Ablauf)
+    <div className="min-w-0 space-y-5 break-words">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className={heading}>Synchronisierung</h2>
+        <Button variant="secondary" disabled={busy || (!data && !error)} onClick={() => void run()}>
+          Aktualisieren
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className={alertStyle}>
+          {error}
+        </p>
+      )}
+      {(busy || (!data && !error)) && <p role="status">Wird geladen …</p>}
+      {data && (
+        <>
+          <Card className="grid gap-4 sm:grid-cols-3">
+            {['Letzter Erfolg', 'Status', 'Aktive Zugänge'].map((name, i) => (
+              <div key={name}>
+                <p className="text-sm text-muted">{name}</p>
+                <p className="mt-1 text-xl font-semibold">
+                  {
+                    [
+                      data.runs[0] ? stamp(data.runs[0].at, zone) : 'Noch kein Import',
+                      failed.length
+                        ? 'Fehler prüfen'
+                        : reviews.length
+                          ? 'Prüfung offen'
+                          : !active.length
+                            ? 'Inaktiv'
+                            : !data.runs.length
+                              ? 'Bereit'
+                              : 'Empfangen',
+                      active.length,
+                    ][i]
+                  }
                 </p>
-                {t.active && Date.parse(t.expires) - checkedAt <= 10 * 86400000 && (
-                  <p role="status">Zugang läuft in höchstens zehn Tagen ab.</p>
-                )}
-                {t.active && (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          'Token ersetzen und bisherige Datenart beibehalten? Danach den Header auf dem iPhone aktualisieren.',
-                        )
-                      )
-                        void run(() => issue(t))
-                    }}
-                  >
-                    Token ersetzen
-                  </Button>
-                )}
-                {t.failed_at && (
-                  <span>
-                    {' '}
-                    · Letzter abgelehnter Import am {new Date(t.failed_at).toLocaleString(
-                      'de-DE',
-                    )}{' '}
-                    (
-                    {t.failed_status === 409
-                      ? 'Datenkonflikt'
-                      : t.failed_status === 413
-                        ? '413 · Paket größer als 1 MiB. Daten auf dem iPhone zusammenfassen.'
-                        : t.failed_reason && Object.hasOwn(reasons, t.failed_reason)
-                          ? `422 · ${reasons[t.failed_reason]} [${t.failed_reason}]`
-                          : '422 · Exportformat prüfen. Kein Detailcode verfügbar.'}
-                    )
-                  </span>
-                )}
-                {t.active && t.kind === 'sample' && t.scopes.includes('steps') && (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setSecret('')
-                      setLabel(t.source)
-                      setKind('aggregate')
-                      setVersion(2)
-                      setScopes(['steps'])
-                      editor.current?.focus()
-                    }}
-                  >
-                    Tageszugang für Schritte vorbereiten
-                  </Button>
-                )}
-                {t.active && (
-                  <Button
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        const r = await client.rpc('hae_revoke', { p_id: t.id })
-                        if (r.error) throw Error()
-                        setSecret('')
-                      })
-                    }
-                  >
-                    Widerrufen
-                  </Button>
-                )}
               </div>
             ))}
-            <h3 ref={editor} tabIndex={-1}>
-              Neuer Importzugang
-            </h3>
+          </Card>
+          {failed.map((t) => (
+            <div role="alert" className={alertStyle} key={t.id}>
+              <strong>{t.source}</strong> · {stamp(t.failed_at!, zone)}
+              <p>{problem(t.failed_status, t.failed_reason ?? null)}</p>
+              <details>
+                <summary className="cursor-pointer py-1">Fehlerdetails</summary>HTTP{' '}
+                {t.failed_status} · {t.failed_reason}
+              </details>
+            </div>
+          ))}
+          {reviews.map((q) => (
+            <Card key={q.id} className="space-y-3 border-primary">
+              <h2 className={heading}>
+                Änderungen prüfen · {data.tokens.find((t) => t.id === q.access)?.source}
+              </h2>
+              <p className="text-sm">
+                {stamp(q.at, zone)} · {q.size} Werte im Paket · 48 Stunden gültig
+              </p>
+              <p className="text-sm text-muted">
+                Nur übernehmen, wenn Quelle und Werte mit Apple Health übereinstimmen. Das gesamte
+                Paket wird gespeichert.
+              </p>
+              <ul className="max-h-72 divide-y divide-line overflow-auto">
+                {q.changes.map((c, i) => (
+                  <li className="grid gap-1 py-2 text-sm sm:grid-cols-3" key={i}>
+                    <strong>
+                      {c.day.split('-').reverse().join('.')} · {labels[c.metric] ?? c.metric}
+                    </strong>
+                    <bdi>
+                      {c.previous && c.previous !== c.source ? c.previous + ' → ' : ''}
+                      {c.source}
+                    </bdi>
+                    <span>
+                      {c.before?.toLocaleString('de-DE') ?? '–'} → {c.after.toLocaleString('de-DE')}{' '}
+                      {c.unit === 'count' ? '' : c.unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => decide(q.id, true)}>
+                  Paket übernehmen
+                </Button>
+                <Button disabled={busy} variant="secondary" onClick={() => decide(q.id, false)}>
+                  Verwerfen
+                </Button>
+              </div>
+            </Card>
+          ))}
+          <Card className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className={heading}>Importzugänge</h2>
+              <Button disabled={busy} onClick={() => open()}>
+                Neuer Importzugang
+              </Button>
+            </div>
+            {!active.length && <p className="text-muted">Keine aktiven Zugänge.</p>}
+            <ul>{active.map(access)}</ul>
+            {inactive.length > 0 && (
+              <details>
+                <summary className="cursor-pointer py-2">
+                  Inaktive Zugänge ({inactive.length})
+                </summary>
+                <ul>{inactive.map(access)}</ul>
+              </details>
+            )}
+          </Card>
+          <Card>
+            <details>
+              <summary className={heading + ' cursor-pointer'}>Erkannte Messwertquellen</summary>
+              {!data.streams?.length && (
+                <p className="mt-3 text-muted">Noch keine bestätigte Messreihe.</p>
+              )}
+              <div className="mt-3 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+                {data.streams?.map((s) => (
+                  <div className="border-t border-line py-3" key={s.family}>
+                    <strong>{labels[s.family] ?? s.family}</strong>
+                    <p>
+                      <bdi>{s.source}</bdi>
+                    </p>
+                    <p className="text-sm text-muted">
+                      {kinds[s.kind]} · {s.zone}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </Card>
+          <History data={data} zone={zone} />
+        </>
+      )}
+      <dialog
+        ref={dialog}
+        aria-labelledby="access-heading"
+        onCancel={(e) => {
+          if (busy) e.preventDefault()
+        }}
+        onClose={() => setSecret('')}
+        className="m-auto max-h-[90dvh] w-[min(34rem,94vw)] space-y-4 overflow-auto rounded-xl border border-line bg-card p-5 text-ink backdrop:bg-black/50"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="access-heading" className={heading}>
+            {secret ? 'Import-Token' : 'Neuer Importzugang'}
+          </h2>
+          <Button variant="secondary" disabled={busy} onClick={() => dialog.current?.close()}>
+            Schließen
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className={alertStyle}>
+            {error}
+          </p>
+        )}
+        {secret ? (
+          <label className="block">
+            Einmalig sichtbarer Import-Token
+            <Input readOnly autoComplete="off" value={secret} onFocus={(e) => e.target.select()} />
+          </label>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {plans.map((p, i) => (
+                <Button
+                  key={p.name}
+                  variant="secondary"
+                  onClick={() => {
+                    setKind(p.kind)
+                    setScopes(p.scopes)
+                    setVersion(2)
+                    setLabel('HOS-0' + (i + 1) + ' ' + p.name)
+                  }}
+                >
+                  {p.name}
+                </Button>
+              ))}
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="min-w-0 sm:col-span-2">
                 Zugangsname
@@ -275,44 +541,21 @@ export function HealthExportSettings({ zone }: { zone: string }) {
               <p className="text-sm text-muted">
                 Tagesgrenze: 00:00 Uhr ({zone}). Auf dem iPhone „Summarize Data“ einschalten und
                 „Day“ wählen.
-                {data.tokens.some(
+                {data?.tokens.some(
                   (t) => t.active && t.kind === 'sample' && t.scopes.includes('steps'),
                 ) &&
                   ' Der alte Zugang bleibt aktiv. Nach dem Wechsel separat widerrufen. Bei bereits importierten Einzelwerten zuerst den Datenbestand klären.'}
               </p>
             )}
             <Button
-              disabled={busy || !label.trim() || !scopes.length}
+              disabled={busy || !data || !label.trim() || !scopes.length}
               onClick={() => void run(() => issue())}
             >
               Import-Token erstellen
             </Button>
-            {secret && (
-              <label>
-                Einmalig sichtbarer Import-Token
-                <input
-                  className="block w-full"
-                  autoComplete="off"
-                  readOnly
-                  value={secret}
-                  onFocus={(e) => e.target.select()}
-                />
-              </label>
-            )}
-            <h3>Letzte Importe</h3>
-            {!data.runs.length && <p>Noch kein Import.</p>}
-            {data.runs.map((r, i) => (
-              <div key={i}>
-                {new Date(r.at).toLocaleString('de-DE')} · {r.added} neu · {r.corrected} korrigiert
-                · {r.repeated} unverändert
-              </div>
-            ))}
-            <Button disabled={busy} onClick={() => void run()}>
-              Aktualisieren
-            </Button>
           </>
         )}
-      </details>
-    </Card>
+      </dialog>
+    </div>
   )
 }
