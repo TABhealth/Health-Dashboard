@@ -651,6 +651,102 @@ try {
     await expect(page.getByText('8 h', { exact: true })).toBeVisible()
   }
   console.log('PASS HOS-01 stand minutes, stand hours, daily summary, retry and pending conflicts')
+  async function sampleAccess(label, scopes) {
+    const secret = generateImportToken()
+    const result = await b.client.rpc('hae_issue', {
+      p_digest: await tokenHash(secret),
+      p_source: label,
+      p_zone: zone,
+      p_kind: 'sample',
+      p_version: 2,
+      p_scopes: scopes,
+    })
+    assert.ok(result.data, 'issue sample access')
+    return secret
+  }
+  const secondPlan = await sampleAccess('HOS-02', ['body', 'sleep', 'fitness'])
+  const thirdPlan = await sampleAccess('HOS-03', ['workouts'])
+  const watch = 'Synthetic Watch'
+  const nights = Array.from({ length: 7 }, (_, i) => {
+    const start = '2026-12-0' + (i + 1) + ' 23:30:00 +0100'
+    const end = '2026-12-0' + (i + 2) + ' 00:30:00 +0100'
+    return {
+      start,
+      date: start,
+      startDate: start,
+      end,
+      endDate: end,
+      qty: 1,
+      value: 'Core',
+      source: watch,
+    }
+  })
+  const point = (name, units, qty, source = 'Synthetic Scale') => ({
+    name,
+    units,
+    data: [{ date: '2026-12-02 07:00:00 +0100', qty, source }],
+  })
+  const samples = packet(
+    point('weight_body_mass', 'kg', 75),
+    point('body_fat_percentage', '%', 20),
+    point('lean_body_mass', 'kg', 60),
+    point('vo2_max', 'mL/kg/min', 42),
+    { name: 'sleep_analysis', units: 'hr', data: nights },
+  )
+  const broken = structuredClone(samples)
+  broken.data.metrics.at(-1).data[6].qty = 2
+  assert.equal(await send(broken, secondPlan), 422)
+  assert.equal((await info()).failures[0].reason, 'SLEEP_DURATION')
+  const bodyRows = async () =>
+    (
+      await b.client
+        .from('body_measurement_values')
+        .select('metric_code,value')
+        .order('metric_code')
+    ).data
+  assert.deepEqual(await bodyRows(), [])
+  assert.equal(await send(samples, secondPlan), 204)
+  await counts([11, 0, 0])
+  samples.data.metrics[3].data = []
+  assert.equal(await send(samples, secondPlan), 204)
+  await counts([0, 0, 10])
+  assert.deepEqual(
+    (await bodyRows()).map((r) => [r.metric_code, r.value]),
+    [
+      ['body_fat_percent', 20],
+      ['fat_free_mass', 60],
+      ['weight', 75],
+    ],
+  )
+  const workout = {
+    id: randomUUID(),
+    name: 'Running',
+    source: { name: watch, identifier: 'test.synthetic' },
+    start: '2026-12-02 11:00:00 +0100',
+    end: '2026-12-02 11:30:00 +0100',
+    duration: 1700,
+    activeEnergyBurned: { qty: 200, units: 'kcal' },
+    distance: { qty: 5, units: 'km' },
+    speed: { qty: 10, units: 'km/hr' },
+  }
+  const workouts = { data: { workouts: [workout] } }
+  assert.equal(await send(workouts, secondPlan), 403)
+  assert.equal(await send(samples, thirdPlan), 403)
+  assert.equal(await send(workouts, thirdPlan), 204)
+  await counts([4, 0, 0])
+  assert.equal(await send(workouts, thirdPlan), 204)
+  await counts([0, 0, 4])
+  const result = await b.client.rpc('apple_health_report', {
+    p_from: '2026-12-01',
+    p_to: '2026-12-08',
+  })
+  assert.equal(result.data.segments.length, 7)
+  assert.equal(result.data.daily.find((r) => r.metric === 'vo2_max').mean, 42)
+  assert.equal(result.data.workouts.length, 1)
+  assert.equal(result.data.workouts[0].performance.workout_distance.value, 5000)
+  console.log(
+    'PASS HOS-02 and HOS-03 seven nights, rollback, diagnostics, body projection, workouts, scopes, replay',
+  )
 } finally {
   await browser?.close()
   server.close()

@@ -1,5 +1,26 @@
 ﻿# Health Auto Export – Health OS V2
 
+## HOS-02 und HOS-03 · V2-Korrektur vom 14.12.2026
+
+HOS-01 vom Nutzer einschließlich Stehstunden und Wiederholungsimport bestätigt. Lokal bestanden 219 Frontendtests, 380 Datenbanktests, Replay aller 59 Migrationen, Formatprüfung, Typprüfung, Lint und Build. Der HTTPS-Server und die lokale Edge Function verarbeiteten synthetische sieben Nächte, VO₂max, drei Körperwerte und ein Training mit wiederholtem Import. Eine widersprüchliche Dauer führte zu `SLEEP_DURATION` ohne Teilspeicherung. Fremde Zugriffsbereiche abgelehnt. Zusätzlich 36 Browseransichten in beiden Farbmodi geprüft.
+
+**Für V2 freigegeben.** Der am Gerät um 10:55 Uhr gemeldete 422 mit `INVALID_STRUCTURE` lässt keine eindeutige Rückbestimmung zu. Der bisherige Handler hat unter anderem Phasen-, Intervall-, Dauer- und Bereichsfehler zusammengefasst. Kein Zugriff auf Produktionsdaten. Einheitenfehler, fehlende Quellen und ein vollständig leerer Export hatten bereits eigene Codes.
+
+Abgleich mit [JSON-Messwerten](https://help.healthyapps.dev/en/health-auto-export/export-format/health-metrics/), [unterstützten Datenarten](https://help.healthyapps.dev/en/health-auto-export/getting-started/supported-data/) und [Workouts v2](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/). Die konkreten Einheitenvarianten der folgenden Tabelle beschreiben den lokalen Parser. Der Anbieter zeigt nicht für jede Messgröße einen eigenen Beispielexport.
+
+| Einzelwerte | Verarbeitung |
+| --- | --- |
+| Schlafanalyse | Start aus `date`, `start` oder `startDate`, Ende aus `end` oder `endDate`. Mehrere Angaben müssen denselben Zeitpunkt bezeichnen. Die sieben dokumentierten Phasen bleiben getrennt. Dauer in Stunden gegen tatsächlich verstrichene Sekunden prüfen, einschließlich Zeitumstellung. Keine Schätzung einer fehlenden Dauer. |
+| VO₂max | Gleichwertige Angaben wie `mL/kg/min` und `mL/min·kg` auf die bestehende Einheit normalisieren. |
+| Gewicht und magere Körpermasse | kg sowie lb und lbs in kg umrechnen. Magere Körpermasse wird als eigener Messwert übernommen. Keine Berechnung aus Gewicht und Körperfett. |
+| Körperfett | Prozentwert, keine automatische Umdeutung eines Anteils. |
+| Leere Reihen | Leeres Datenarray überspringen, auch ohne Einheit. Fehlende oder beschädigte Datenlisten ablehnen. Bei komplett leerem Paket weiterhin `EMPTY_EXPORT`, kein künstlicher Synchronisationserfolg. |
+| Trainings | ID im UUID-Format, Name, Beginn, Ende und aktive Dauer in Sekunden. Fehlende optionale Werte offen lassen. Bei fehlendem `avgSpeed` kann `speed` die mittlere Geschwindigkeit liefern. Keine Doppelzählung. |
+
+Health OS verlangt weiterhin eine eindeutige Quelle, auch wenn sie laut Hersteller fehlen darf. Für HOS-03 muss `source.name` vorhanden sein. Zusätzliche Serien mit fremder Quelle bleiben gesperrt. Trainingsrouten, Workout-Messreihen und Einheitenlokalisierung ausgeschaltet lassen.
+
+**Beim Geräteabgleich** HOS-01 unverändert lassen. HOS-02 zunächst manuell über zwei zusammenhängende Tage mit einer vollständigen Nacht prüfen, anschließend sieben Tage erneut senden. In der Importhistorie auch einzelne Batchanfragen prüfen. Bei `SLEEP_TIME`, `INCONSISTENT_INTERVAL`, `SLEEP_STAGE` oder `SLEEP_DURATION` ist das Schlafintervall betroffen. `LEAN_MASS_UNIT` und `VO2_UNIT` grenzen Einheitenprobleme ein. Für HOS-03 einen abgeschlossenen Trainingstag wählen. Zur Diagnose genügen Fehlercode und Zeitpunkt. Keine Exporte, Quellen, Messwerte oder Tokens weitergeben.
+
 ## HOS-01 · Stehstunden und HTTP 409 · 14.12.2026
 
 Lokale Abschlussprüfung mit synthetischen Konten bestanden. 215 Frontendtests, 380 Datenbanktests, 58 Migrationen unter restriktiven Rechten, Wiederherstellung, HTTPS- und Edge-Import, Browserabläufe einschließlich Tageswechsel per Datumsauswahl, gemeldeter Nullwerte und Aktualisierung bei Fokus nach Import. Keine produktiven Testimporte.

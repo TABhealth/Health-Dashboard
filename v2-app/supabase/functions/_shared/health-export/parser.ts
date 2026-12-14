@@ -1,7 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill'
 type ObjectValue = Record<string, unknown>
-function object(value: unknown): ObjectValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('INVALID_OBJECT')
+function object(value: unknown, reason = 'INVALID_STRUCTURE'): ObjectValue {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(reason)
   return value as ObjectValue
 }
 export function exportInstant(value: unknown) {
@@ -15,6 +15,19 @@ export function exportInstant(value: unknown) {
     throw Error('INVALID_TIMESTAMP')
   }
 }
+function sleepInstant(...aliases: unknown[]) {
+  const present = aliases.filter((v) => v !== undefined)
+  let times: string[]
+  try {
+    times = present.map(exportInstant)
+  } catch {
+    throw Error('SLEEP_TIME')
+  }
+  if (!times.length) throw Error('SLEEP_TIME')
+  if (new Set(times).size !== 1) throw Error('INCONSISTENT_INTERVAL')
+  return times[0]
+}
+const speeds = { 'm/s': 1, 'km/h': 1 / 3.6, 'km/hr': 1 / 3.6, mph: 0.44704, 'mi/hr': 0.44704 }
 const units: Record<string, Record<string, number>> = {
   recovery_hrv: { ms: 1 },
   heart_rate_recovery_one_minute: { 'count/min': 1 },
@@ -65,10 +78,17 @@ const units: Record<string, Record<string, number>> = {
   cycling_distance: { m: 1, km: 1000, mi: 1609.344 },
   swimming_distance: { m: 1, km: 1000 },
   apple_exercise_time: { min: 1 },
-  vo2_max: { 'mL/min·kg': 1 },
+  vo2_max: {
+    'mL/min·kg': 1,
+    'mL/kg/min': 1,
+    'ml/kg/min': 1,
+    'mL/(kg·min)': 1,
+    'mL/(kg*min)': 1,
+    'mL/min/kg': 1,
+  },
   weight: { kg: 1, lb: 0.45359237, lbs: 0.45359237 },
   body_fat_percentage: { '%': 1 },
-  lean_body_mass: { kg: 1, lb: 0.45359237 },
+  lean_body_mass: { kg: 1, lb: 0.45359237, lbs: 0.45359237 },
   resting_heart_rate: { 'count/min': 1 },
   respiratory_rate: { 'count/min': 1 },
   step_count: { count: 1 },
@@ -103,7 +123,7 @@ export function parseHealthExport(
   const data = object(object(payload).data)
   if (Object.keys(data).some((k) => k !== 'metrics' && k !== 'workouts'))
     throw Error('UNSUPPORTED_DATA_TYPE')
-  const metrics = data.metrics ?? []
+  const metrics = data.metrics === undefined ? [] : data.metrics
   if (!Array.isArray(metrics) || (!data.metrics && !data.workouts)) throw Error('INVALID_METRICS')
   const output: HealthReading[] = []
   // The token label is not a device identity. Optional pins are for explicit parser callers.
@@ -116,7 +136,7 @@ export function parseHealthExport(
       !value.trim() ||
       /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
     )
-      throw Error('INVALID_STRUCTURE')
+      throw Error('INVALID_SOURCE')
     const daily = config.kind === 'aggregate' && (config.grouping ?? 'day') === 'day'
     const parts = value.split('|').map((v) => v.trim())
     if (
@@ -130,9 +150,10 @@ export function parseHealthExport(
     return parts.length > 1 ? parts.sort().join('|') : value
   }
   for (const raw of metrics) {
-    const metric = object(raw)
-    if (typeof metric.name !== 'string' || !Array.isArray(metric.data))
+    const metric = object(raw, 'INVALID_METRIC')
+    if (typeof metric.name !== 'string' || !metric.name.trim() || !Array.isArray(metric.data))
       throw Error('INVALID_METRIC')
+    if (metric.data.length === 0) continue
     if (typeof metric.units !== 'string') throw Error('INVALID_UNIT')
     if (metric.data.length > 10000 || output.length + metric.data.length > 10000)
       throw Error('BATCH_LIMIT')
@@ -145,11 +166,16 @@ export function parseHealthExport(
       active_energy_burned: 'active_energy',
       resting_energy: 'basal_energy_burned',
     }
-    const name = aliases[metric.name] ?? metric.name
+    const name = Object.hasOwn(aliases, metric.name) ? aliases[metric.name] : metric.name
     for (const value of metric.data) {
-      const row = object(value)
+      const row = object(value, 'INVALID_SAMPLE')
       const source = sourceOf(row.source, name, metric.name)
-      const at = exportInstant(row.date)
+      const segment = name === 'sleep_analysis' && config.kind === 'sample'
+      if (segment && ('totalSleep' in row || 'sleepStart' in row))
+        throw Error('UNSUPPORTED_SLEEP_SUMMARY')
+      const at = segment
+        ? sleepInstant(row.date, row.start, row.startDate)
+        : exportInstant(row.date)
       if (config.kind === 'aggregate') {
         const local = Temporal.Instant.from(at).toZonedDateTimeISO(config.timezone)
         const group = config.grouping ?? 'day'
@@ -213,18 +239,13 @@ export function parseHealthExport(
       if (name === 'sleep_analysis') {
         if (config.kind !== 'sample' || metric.units !== 'hr')
           throw Error('UNSUPPORTED_SLEEP_SUMMARY')
-        const end = exportInstant(row.end ?? row.endDate)
+        const end = sleepInstant(row.end, row.endDate)
+        if (Temporal.Instant.compare(end, at) <= 0) throw Error('INVALID_SLEEP')
         if (
-          [row.start, row.startDate].some((x) => x !== undefined && exportInstant(x) !== at) ||
-          (row.endDate !== undefined && exportInstant(row.endDate) !== end)
-        )
-          throw Error('INCONSISTENT_INTERVAL')
-        if (
-          Temporal.Instant.compare(end, at) <= 0 ||
           typeof row.value !== 'string' ||
           !['Awake', 'Asleep', 'In Bed', 'Core', 'REM', 'Deep', 'Unspecified'].includes(row.value)
         )
-          throw Error('INVALID_SLEEP')
+          throw Error('SLEEP_STAGE')
         const seconds =
           Number(
             Temporal.Instant.from(end).epochMilliseconds -
@@ -233,9 +254,10 @@ export function parseHealthExport(
         if (
           typeof row.qty !== 'number' ||
           !Number.isFinite(row.qty) ||
+          row.qty < 0 ||
           Math.abs(row.qty * 3600 - seconds) > 1
         )
-          throw Error('INVALID_DURATION')
+          throw Error('SLEEP_DURATION')
         output.push({
           metric: name,
           source,
@@ -250,7 +272,11 @@ export function parseHealthExport(
       }
       if (!Object.hasOwn(units, name)) throw Error('UNSUPPORTED_METRIC')
       const factor = units[name][metric.units]
-      if (typeof factor !== 'number') throw Error('INVALID_UNIT')
+      if (typeof factor !== 'number') {
+        if (name === 'lean_body_mass') throw Error('LEAN_MASS_UNIT')
+        if (name === 'vo2_max') throw Error('VO2_UNIT')
+        throw Error('INVALID_UNIT')
+      }
       if (typeof row.qty !== 'number' || !Number.isFinite(row.qty) || row.qty < 0)
         throw Error('INVALID_VALUE')
       if (
@@ -269,13 +295,15 @@ export function parseHealthExport(
         end: null,
         value: row.qty * factor,
         unit:
-          name === 'weight' || name === 'lean_body_mass'
-            ? 'kg'
-            : name.endsWith('_distance') || name === 'distance_downhill_snow_sports'
-              ? 'm'
-              : name === 'active_energy'
-                ? 'kcal'
-                : metric.units,
+          name === 'vo2_max'
+            ? 'mL/min·kg'
+            : name === 'weight' || name === 'lean_body_mass'
+              ? 'kg'
+              : name.endsWith('_distance') || name === 'distance_downhill_snow_sports'
+                ? 'm'
+                : name === 'active_energy'
+                  ? 'kcal'
+                  : metric.units,
         kind: config.kind,
       })
     }
@@ -283,9 +311,9 @@ export function parseHealthExport(
   if (data.workouts !== undefined) {
     if (!Array.isArray(data.workouts)) throw Error('INVALID_WORKOUTS')
     for (const entry of data.workouts) {
-      const workout = object(entry)
+      const workout = object(entry, 'INVALID_WORKOUT')
       const source = sourceOf(
-        workout.source ? object(workout.source).name : undefined,
+        workout.source ? object(workout.source, 'INVALID_SOURCE').name : undefined,
         'workout',
         'workout',
       )
@@ -329,14 +357,15 @@ export function parseHealthExport(
         ['walkingAndRunningDistance', 'm', { m: 1, km: 1000, mi: 1609.344 }],
       ] as const) {
         const series = workout[field]
-        if (series === undefined || (field === 'activeEnergy' && config.version === 1)) continue
+        if (series == null || (field === 'activeEnergy' && config.version === 1)) continue
         if (!Array.isArray(series) || series.length > 10000) throw Error('INVALID_SERIES')
         for (const item of series) {
-          const sample = object(item),
+          const sample = object(item, 'INVALID_SERIES'),
             time = exportInstant(sample.date)
           if (sample.source !== undefined && sample.source !== source)
             throw Error('SOURCE_NOT_SELECTED')
-          const factor = (allowed as Record<string, number>)[String(sample.units)]
+          const factor =
+            typeof sample.units === 'string' && (allowed as Record<string, number>)[sample.units]
           if (typeof factor !== 'number') throw Error('INVALID_SERIES_UNIT')
           const keys =
             field.startsWith('heartRate') && sample.qty === undefined
@@ -384,13 +413,17 @@ export function parseHealthExport(
         ['totalEnergy', 'workout_total_energy', 'kcal', { kcal: 1, kJ: 1 / 4.184 }],
         ['elevationUp', 'workout_ascent', 'm', { m: 1, ft: 0.3048 }],
         ['elevationDown', 'workout_descent', 'm', { m: 1, ft: 0.3048 }],
-        ['avgSpeed', 'workout_average_speed', 'm/s', { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704 }],
-        ['maxSpeed', 'workout_max_speed', 'm/s', { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704 }],
+        ['avgSpeed', 'workout_average_speed', 'm/s', speeds],
+        ['maxSpeed', 'workout_max_speed', 'm/s', speeds],
         ['distance', 'workout_distance', 'm', { m: 1, km: 1000, mi: 1609.344 }],
       ] as const) {
-        if (workout[key] === undefined) continue
-        const part = object(workout[key]),
-          factor = (factors as Record<string, number>)[String(part.units)]
+        const raw =
+          key === 'avgSpeed' && config.version === 2
+            ? (workout.avgSpeed ?? workout.speed)
+            : workout[key]
+        if (raw == null) continue
+        const part = object(raw, 'INVALID_WORKOUT_QUANTITY'),
+          factor = typeof part.units === 'string' && (factors as Record<string, number>)[part.units]
         if (
           typeof factor !== 'number' ||
           typeof part.qty !== 'number' ||
