@@ -59,7 +59,15 @@ try {
       ],
     },
   })
-  function send(body, credential = token) {
+  async function send(body, credential = token) {
+    const status = await sendOnce(body, credential)
+    if (status !== 429) return status
+    // This suite spans more than one account-minute. No limiter reset or new credentials.
+    console.log('HTTP 429: waiting for the next local rate window')
+    await new Promise((resolve) => setTimeout(resolve, 61000 - (Date.now() % 60000)))
+    return sendOnce(body, credential)
+  }
+  function sendOnce(body, credential) {
     if (process.argv.includes('--edge'))
       return fetch(base + '/functions/v1/health-export', {
         method: 'POST',
@@ -790,6 +798,168 @@ try {
   assert.equal(result.data.daily.find((r) => r.metric === 'vo2_max').mean, 42)
   assert.equal(result.data.workouts.length, 1)
   assert.equal(result.data.workouts[0].performance.workout_distance.value, 5000)
+  const independent = {
+    ...workout,
+    id: randomUUID(),
+    source: { name: 'Synthetic Fitness' },
+    start: '2026-12-02 07:00:00 +0100',
+    end: '2026-12-02 07:50:00 +0100',
+    duration: 2700,
+    activeEnergyBurned: { qty: 230, units: 'kcal' },
+  }
+  const sessions = (...items) => ({ data: { workouts: items } })
+  assert.equal(await send(sessions(independent, workout), thirdPlan), 204)
+  await counts([4, 0, 4])
+  assert.equal(await send(sessions(workout, independent), thirdPlan), 204)
+  await counts([0, 0, 8])
+  assert.equal(await send(sessions({ ...independent, source: workout.source }), thirdPlan), 409)
+  assert.equal(await send(sessions({ ...independent, id: randomUUID() }), thirdPlan), 409)
+  const corrected = {
+    ...independent,
+    duration: 2760,
+    activeEnergyBurned: { qty: 240, units: 'kcal' },
+  }
+  assert.equal(await send(sessions(corrected), thirdPlan), 202)
+  const beforeApproval = await info()
+  const access = beforeApproval.tokens.find((t) => t.source === 'HOS-03')
+  const approval = beforeApproval.reviews.find((review) => review.access === access.id)
+  assert.equal(approval.changes.length, 2)
+  assert.equal((await decide(a.client, approval, true)).error?.code, 'PT409')
+  const saved = async () => (await b.client.rpc('apple_health_report', period)).data.workouts
+  assert.equal((await saved())[1].value, 2700)
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    const accept = page
+      .getByRole('heading', { name: 'Änderungen prüfen · HOS-03', exact: true })
+      .locator('..')
+      .getByRole('button', { name: 'Paket übernehmen', exact: true })
+    await expect(page.getByText(/· Trainingsdauer$/)).toBeVisible()
+    await expect(page.getByText(/· Aktivitätsenergie beim Training$/)).toBeVisible()
+    await expect(page.getByText('45 → 46 Min.', { exact: true })).toBeVisible()
+    await accept.click()
+    await expect(accept).toHaveCount(0)
+  } else assert.ok(!(await decide(b.client, approval, true)).error)
+  assert.deepEqual(
+    (await info()).reviews,
+    beforeApproval.reviews.filter((r) => r.id !== approval.id),
+  )
+  assert.equal((await decide(b.client, approval, true)).error?.code, 'PT409')
+  const updated = await saved()
+  assert.equal(updated.length, 2)
+  assert.deepEqual(
+    updated.map((w) => [w.value, w.performance.workout_active_energy.value]),
+    [
+      [1700, 200],
+      [2760, 240],
+    ],
+  )
+  assert.equal(await send(sessions(independent), thirdPlan), 204)
+  await counts([0, 0, 4])
+  assert.equal(
+    await send(
+      sessions({ ...independent, activeEnergyBurned: { qty: 250, units: 'kcal' } }),
+      thirdPlan,
+    ),
+    409,
+  )
+  assert.deepEqual(await saved(), updated)
+  // Independent historical day outside previous fixtures. Never add device totals.
+  const dayMetric = (name, unit, qty, source) => {
+    const m = metric(name, unit, qty)
+    m.data[0].date = '2026-01-21 00:00:00 +0100'
+    if (source) m.data[0].source = source
+    return m
+  }
+  const splitSteps = [
+    dayMetric('step_count', 'count', 3300, 'One'),
+    dayMetric('step_count', 'count', 2400, 'Two'),
+  ]
+  const brokenHeart = dayMetric('heart_rate', 'count/min', { Min: 50, Avg: 70, Max: 118 }, 'A||B')
+  const goodDistance = dayMetric('walking_running_distance', 'km', 2.3, 'Synthetic Watch')
+  const problemPacket = packet(...splitSteps, brokenHeart, goodDistance)
+  assert.equal(await send(packet(...splitSteps), hos), 422)
+  assert.ok((await info()).failures[0].issues.includes('SPLIT:step_count'))
+  assert.equal(await send(problemPacket, peer), 403)
+  assert.deepEqual(
+    await Promise.all([send(problemPacket, hos), send(problemPacket, hos)]),
+    [207, 207],
+  )
+  await counts([0, 0, 1])
+  const lastRun = (await info()).runs[0]
+  assert.deepEqual(new Set(lastRun.omitted), new Set(['step_count', 'heart_rate']))
+  assert.ok(lastRun.issues.includes('LABEL:heart_rate'))
+  const dayReport = async () =>
+    (await b.client.rpc('apple_health_report', { p_from: '2026-01-21', p_to: '2026-01-21' })).data
+      .daily
+  assert.deepEqual(
+    (await dayReport()).map((r) => r.metric),
+    ['walking_running_distance'],
+  )
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    const warning = page.getByRole('alert').filter({ hasText: 'Teilimport · HOS-01' })
+    await expect(warning).toContainText('Schritte · Mehrere getrennte Tageswerte')
+    await expect(warning).toContainText('Herzfrequenz · Quellenliste')
+    await warning.getByText('Quellenkonflikt lösen').click()
+    await expect(warning).toContainText('erneut senden')
+    for (const theme of ['light', 'dark']) {
+      await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
+  }
+  const fixedSteps = dayMetric('step_count', 'count', 3650, 'Watch | Phone')
+  const fixedHeart = dayMetric(
+    'heart_rate',
+    'count/min',
+    { Min: 50, Avg: 70, Max: 118 },
+    'Synthetic Watch',
+  )
+  assert.equal(await send(packet(fixedSteps, fixedHeart, goodDistance), hos), 204)
+  await counts([4, 0, 1])
+  fixedSteps.data[0].source = 'Phone|Watch'
+  assert.equal(await send(packet(goodDistance, fixedSteps, fixedHeart), hos), 204)
+  await counts([0, 0, 5])
+  assert.equal((await dayReport()).find((r) => r.metric === 'step_count').total, 3650)
+  const proposalDay = '2026-01-22 00:00:00 +0100'
+  const unknown = dayMetric('step_count', 'count', 2500, 'New synthetic source')
+  const acceptedDistance = structuredClone(goodDistance)
+  unknown.data[0].date = proposalDay
+  acceptedDistance.data[0].date = proposalDay
+  assert.equal(await send(packet(unknown, acceptedDistance), hos), 202)
+  const sourceReview = (await info()).reviews.find((q) => q.access === issued.data)
+  assert.equal(sourceReview.size, 1)
+  assert.equal(sourceReview.changes[0].metric, 'step_count')
+  if (process.argv.includes('--modules')) {
+    await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+    const alert = page.getByRole('alert').filter({ hasText: 'Teilimport · HOS-01' })
+    await expect(alert).toContainText('Noch nicht übernommen: Schritte')
+    await page
+      .getByText('New synthetic source', { exact: false })
+      .filter({ visible: true })
+      .first()
+      .waitFor()
+    const section = page
+      .getByRole('heading', { name: 'Änderungen prüfen · HOS-01', exact: true })
+      .locator('..')
+      .filter({ hasText: 'New synthetic source' })
+    await section.getByRole('button', { name: 'Verwerfen', exact: true }).click()
+    await expect(alert).toHaveCount(0)
+  } else assert.ok(!(await decide(b.client, sourceReview, false)).error)
+  const remained = await b.client.rpc('apple_health_report', {
+    p_from: '2026-01-22',
+    p_to: '2026-01-22',
+  })
+  assert.deepEqual(
+    remained.data.daily.map((r) => r.metric),
+    ['walking_running_distance'],
+  )
+  console.log(
+    'PASS HOS-01 simultaneous partials, scoped diagnostics, controlled retry, no device sum',
+  )
+  console.log('PASS HOS-03 independent sources, duplicate prevention, owner approval, stale replay')
   console.log(
     'PASS HOS-02 and HOS-03 seven nights, rollback, diagnostics, body projection, workouts, scopes, replay',
   )

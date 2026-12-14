@@ -1,5 +1,17 @@
 # Health OS 2027 – Datenbankdesign
 
+## Health Auto Export · Tagesquellen, Migration 62
+
+`20261214000007_hae_daily_sources.sql` erweitert die private Prüfung um optionale Kategorien und ausgelassene Reihen ohne Backfill. Das bestehende Server-RPC prüft den Zugang einschließlich ausgelassener Messarten. Für HOS-01 sind nur festgelegte Kombinationen aus `SPLIT` oder `LABEL` und zulässiger Messart möglich. Die Quelle für einen neuen Tag darf ausschließlich bereits bestätigte Bestandteile derselben Messart, Zeitzone und Person kombinieren. Bestehende Werte behalten den Revisionsschutz.
+
+Bei einer Quellenprüfung können unabhängige Messarten unter derselben Kontosperre sofort verarbeitet werden. Der Rest bleibt als separates Paket zur Entscheidung. Herzfrequenz-Minimum, -Mittel und -Maximum bleiben zusammen. Fehler rollen die Transaktion zurück. Die Bestätigung übernimmt die zugehörigen Diagnosekategorien in die Historie. Unveränderte öffentliche Signaturen und Ausführungsrechte.
+
+V2 am 14.12.2026 nach Migration 61 und 62 rein lesend geprüft. Keine ausstehenden Migrationen. Die Definitionen von `hae_commit`, `hae_format_batch`, `hae_review`, `hae_status`, `process` und `protect_reading` entsprechen dem lokalen Prüfstand. RLS, Eigentümerrichtlinien, Rollengrenzen und gesperrter direkter Zugriff auf die neuen Spalten bestätigt. Keine Prüfung personenbezogener Inhalte oder produktiven Testimporte.
+
+## Health Auto Export · Trainingsquellen, Migration 61
+
+`20261214000006_hae_workout_sources.sql` prüft JSON-v2-Trainings unter der bestehenden Kontosperre nach Eigentümer und UUID. Die Zeile für die Trainingsdauer bindet Quelle, Zeitfenster und Sportart. Zusatzwerte benötigen dasselbe Training, Serien weiterhin ihre eigene Zeitidentität. Der bisherige Stream sichert Datenart und Zeitzone. Die Statusansicht zeigt die tatsächlich gespeicherten Trainingsquellen. Kein Backfill, keine neuen öffentlichen Rechte oder Signaturen. Bestehende Prüfungen behalten Paket-, Revisions- und Änderungsvergleich. Eine Mischung aus abgelösten und neuen Werten desselben Trainings wird abgewiesen.
+
 ## Health Auto Export · Sammeldiagnose, Migration 60
 
 `20261214000005_hae_series_diagnostics.sql` ergänzt optionale feste Fehlerkategorien in `hae_private.runs` und `hae_private.failures` sowie ausgelassene Messarten in den Läufen. Keine Nachbefüllung. Bestehende RLS und Eigentümerprüfung in `hae_status()` bleiben erhalten. Nur der Server über `service_role` darf `hae_format_batch` aufrufen. Die Funktion läuft mit der beschränkten Rolle `health_os_hae` und leerem Suchpfad. Sie prüft Kategorien, sperrt pro Eigentümer, kontrolliert Token und Geltungsbereich erneut und verwendet die bestehende Importtransaktion. Eine ausstehende Bestätigung führt zum Rollback der Teilübernahme. Keine direkten neuen Tabellenrechte. Reihenfolge bei Veröffentlichung zuerst Migration, dann Anzeige und Edge Function. [Statuscodes und Grenzen](HEALTH_AUTO_EXPORT.md).

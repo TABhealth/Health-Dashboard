@@ -6,16 +6,119 @@ import { activityLabels, vitalLabels } from '../apple-health/model'
 const labels: Record<string, string> = {
   ...activityLabels,
   ...vitalLabels,
+  heart_rate: 'Herzfrequenz',
   heart_rate_min: 'Herzfrequenz (Minimum)',
   heart_rate_max: 'Herzfrequenz (Maximum)',
   sleep_analysis: 'Schlaf',
   workout: 'Trainings',
+  workout_duration: 'Trainingsdauer',
+  workout_elapsed: 'Verstrichene Trainingszeit',
+  workout_active_energy: 'Aktivitätsenergie beim Training',
+  workout_total_energy: 'Gesamtenergie beim Training',
+  workout_distance: 'Trainingsdistanz',
+  workout_ascent: 'Aufstieg',
+  workout_descent: 'Abstieg',
+  workout_average_speed: 'Durchschnittsgeschwindigkeit',
+  workout_max_speed: 'Höchstgeschwindigkeit',
+  apple_stand_time: 'Stehzeit',
+  apple_move_time: 'Bewegungszeit',
+  flights_climbed: 'Gestiegene Stockwerke',
+  basal_energy_burned: 'Ruheenergie',
+  walking_heart_rate_average: 'Herzfrequenz beim Gehen',
+  recovery_hrv: 'HRV nach Belastung',
+  heart_rate_recovery_one_minute: 'Herzfrequenzerholung nach einer Minute',
+  atrial_fibrillation_burden: 'Vorhofflimmerlast',
+  apple_sleeping_wrist_temperature: 'Handgelenktemperatur im Schlaf',
+  basal_body_temperature: 'Basaltemperatur',
+  breathing_disturbances: 'Atemstörungen',
+  forced_expiratory_volume_1: 'Einsekundenkapazität',
+  forced_vital_capacity: 'Forcierte Vitalkapazität',
+  peripheral_perfusion_index: 'Peripherer Perfusionsindex',
+  peak_expiratory_flow_rate: 'Maximaler Ausatemfluss',
+  blood_glucose: 'Blutzucker',
+  body_temperature: 'Körpertemperatur',
+  blood_pressure_systolic: 'Systolischer Blutdruck',
+  blood_pressure_diastolic: 'Diastolischer Blutdruck',
+  running_ground_contact_time: 'Bodenkontaktzeit',
+  running_stride_length: 'Schrittlänge beim Laufen',
+  running_vertical_oscillation: 'Vertikale Bewegung beim Laufen',
+  stair_speed_up: 'Geschwindigkeit treppauf',
+  stair_speed_down: 'Geschwindigkeit treppab',
+  six_minute_walking_test_distance: 'Sechs-Minuten-Gehtest',
+  distance_downhill_snow_sports: 'Abfahrtsstrecke im Wintersport',
+  wheelchair_distance: 'Rollstuhlstrecke',
+  push_count: 'Rollstuhlschübe',
+  swimming_stroke_count: 'Schwimmzüge',
+  cycling_cadence: 'Trittfrequenz',
+  cycling_functional_threshold_power: 'Funktionelle Schwellenleistung',
+  cycling_power: 'Radleistung',
+  running_power: 'Laufleistung',
+  cycling_speed: 'Radgeschwindigkeit',
+  running_speed: 'Laufgeschwindigkeit',
+  physical_effort: 'Körperliche Anstrengung',
+  underwater_depth: 'Tauchtiefe',
+  walking_speed: 'Gehgeschwindigkeit',
+  walking_step_length: 'Schrittlänge beim Gehen',
+  walking_asymmetry_percentage: 'Gangasymmetrie',
+  walking_double_support_percentage: 'Doppelstützzeit',
+  sleep_analysis_totalsleep: 'Schlafdauer',
+  sleep_analysis_asleep: 'Schlaf ohne Phasenzuordnung',
+  sleep_analysis_core: 'Kernschlaf',
+  sleep_analysis_deep: 'Tiefschlaf',
+  sleep_analysis_rem: 'REM-Schlaf',
+  sleep_analysis_inbed: 'Bettzeit',
+  sleep_analysis_awake: 'Wachzeit',
+  sleep_analysis_onset_clock: 'Einschlafzeit',
+  sleep_analysis_wake_clock: 'Aufwachzeit',
   weight: 'Gewicht',
   body_fat_percentage: 'Körperfett',
   lean_body_mass: 'Fettfreie Masse',
   body_mass_index: 'BMI',
   height: 'Körpergröße',
   waist_circumference: 'Taillenumfang',
+}
+const seriesLabels: Record<string, string> = {
+  heartRateData: 'Trainingspuls',
+  heartRateRecovery: 'Erholungspuls',
+  stepCount: 'Schritte',
+  activeEnergy: 'Aktivitätsenergie',
+  basalEnergy: 'Ruheenergie',
+  cyclingCadence: 'Trittfrequenz',
+  cyclingDistance: 'Radstrecke',
+  cyclingPower: 'Radleistung',
+  cyclingSpeed: 'Radgeschwindigkeit',
+  swimDistance: 'Schwimmstrecke',
+  swimStroke: 'Schwimmzüge',
+  walkingAndRunningDistance: 'Geh- und Laufdistanz',
+}
+function metricName(key: string) {
+  if (Object.hasOwn(labels, key)) return labels[key]
+  const series = /^workout_series_(\w+)_(Min|Avg|Max|qty)$/.exec(key)
+  if (!series || !Object.hasOwn(seriesLabels, series[1])) return 'Messwert'
+  const suffix: Record<string, string> = {
+    Min: ' (Minimum)',
+    Avg: ' (Mittelwert)',
+    Max: ' (Maximum)',
+    qty: '',
+  }
+  return seriesLabels[series[1]] + suffix[series[2]]
+}
+function changeValues(c: Change) {
+  const minutes = c.unit === 's' && ['workout_duration', 'workout_elapsed'].includes(c.metric)
+  const format = (n: number) =>
+    minutes
+      ? (n / 60).toLocaleString('de-DE', { maximumFractionDigits: 2 })
+      : n.toLocaleString('de-DE')
+  const unit = minutes
+    ? 'Min.'
+    : c.unit === 'count'
+      ? ''
+      : c.unit === 'count/min'
+        ? 'pro Min.'
+        : c.unit
+  return (
+    (c.before === null ? '' : format(c.before) + ' → ') + format(c.after) + (unit ? ' ' + unit : '')
+  )
 }
 const kinds: Record<string, string> = {
   aggregate: 'Tageswerte',
@@ -38,7 +141,8 @@ const reasons: Record<string, string> = {
   REVIEW_PENDING:
     'Ein anderes Paket wartet auf Prüfung. Erst übernehmen oder verwerfen, dann erneut senden.',
   STREAM_CONFLICT: 'Datenart oder Zeitzone weicht von der vorhandenen Messreihe ab.',
-  SOURCE_CONFLICT: 'Quelle passt nicht zur Messreihe.',
+  SOURCE_CONFLICT:
+    'Quelle oder Trainingszuordnung widersprüchlich. Bei Trainings Beginn, Sportart und Quelle prüfen.',
   SUPERSEDED_VALUE: 'Bereits abgelöster Messwert.',
   OVERLAPPING_DEVICE: 'Gerätewechsel überschneidet sich mit vorhandenen Messungen.',
   AMBIGUOUS: 'Mehrdeutige Messungen im Paket.',
@@ -132,7 +236,15 @@ type Status = {
     reason: string | null
     issues?: string[] | null
   }[]
-  reviews: { id: string; access: string; at: string; changes: Change[]; size: number }[]
+  reviews: {
+    id: string
+    access: string
+    at: string
+    changes: Change[]
+    size: number
+    issues?: string[] | null
+    omitted?: string[] | null
+  }[]
 }
 const plans = [
   { name: 'Tageswerte', kind: 'aggregate', scopes: ['steps', 'activity', 'vitals'] },
@@ -153,17 +265,39 @@ function problem(code: number | null, reason: string | null) {
 }
 const heading = 'text-lg font-semibold tracking-tight'
 const alertStyle = 'rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-sm'
-const seriesNames: Record<string, string> = {
-  sleep_analysis: 'Schlaf',
-  vo2_max: 'VO₂max',
-  weight: 'Gewicht',
-  lean_body_mass: 'Magere Körpermasse',
-  body_fat_percentage: 'Körperfett',
-}
 function omittedNames(keys: string[]) {
-  return keys.map((k) => seriesNames[k] ?? 'Messreihe').join(', ')
+  return keys.map(metricName).join(', ')
 }
 function Issues({ codes }: { codes: string[] }) {
+  const specific = codes.filter((c) => /^(SPLIT|LABEL):[a-z_]+$/.test(c))
+  const approval = codes.includes('AWAITING_APPROVAL')
+  if (specific.length)
+    return (
+      <>
+        {approval && <p>Weitere Messwerte wurden zur Prüfung vorgemerkt.</p>}
+        <ul className="space-y-1 text-sm">
+          {specific.map((code) => {
+            const [cause, metric] = code.split(':')
+            return (
+              <li key={code}>
+                <strong>{metricName(metric)}</strong>
+                {' · '}
+                {cause === 'SPLIT'
+                  ? 'Mehrere getrennte Tageswerte für denselben Tag.'
+                  : 'Quellenliste enthält leere oder doppelte Einträge.'}
+              </li>
+            )
+          })}
+        </ul>
+        <details className="text-sm">
+          <summary className="cursor-pointer">Quellenkonflikt lösen</summary>
+          In Health Auto Export nur die betroffene Messgröße für denselben Zeitraum mit
+          Tageszusammenfassung erneut senden. Eine gemeinsame Tagessumme oder eine einzelne passende
+          Quelle wählen. Vor einer Bestätigung mit Apple Health vergleichen.
+        </details>
+      </>
+    )
+  if (approval) return <p>Diese Werte wurden zur Bestätigung vorgemerkt.</p>
   return (
     <ul className="space-y-1 text-sm">
       {codes.map((c) => (
@@ -230,7 +364,11 @@ function History({ data, zone }: { data: Status; zone: string }) {
                       <td className="p-2 text-left font-medium">
                         {r.omitted?.length ? (
                           <details>
-                            <summary className="cursor-pointer">Teilimport · 207</summary>
+                            <summary className="cursor-pointer">
+                              {r.issues?.includes('AWAITING_APPROVAL')
+                                ? 'Teilimport · 202'
+                                : 'Teilimport · 207'}
+                            </summary>
                             <p>Ausgelassen: {omittedNames(r.omitted)}</p>
                             <Issues codes={r.issues ?? []} />
                           </details>
@@ -324,7 +462,16 @@ export function HealthExportSettings({ zone }: { zone: string }) {
   function decide(id: string, accept: boolean) {
     void run(async () => {
       const result = await client.rpc('hae_review', { p_id: id, p_accept: accept })
-      if (result.error) setError('Änderung nicht übernommen. Bitte aktuellen Stand prüfen.')
+      if (result.error) {
+        const { code, message } = result.error
+        setError(
+          code === 'PT409' && Object.hasOwn(reasons, message)
+            ? reasons[message]
+            : code === 'PT403'
+              ? 'Importzugang abgelaufen oder nicht berechtigt.'
+              : 'Änderung nicht übernommen. Bitte aktuellen Stand prüfen.',
+        )
+      }
     })
   }
   const active = data?.tokens.filter((t) => t.active && Date.parse(t.expires) > checkedAt) ?? []
@@ -335,6 +482,20 @@ export function HealthExportSettings({ zone }: { zone: string }) {
   const reviews = data?.reviews ?? []
   const partials = active.flatMap((t) => {
     const last = data?.runs.find((r) => r.access === t.id)
+    if (last?.issues?.includes('AWAITING_APPROVAL') && !reviews.some((q) => q.access === t.id)) {
+      const omitted = last.issues
+        .filter((c) => /^(SPLIT|LABEL):/.test(c))
+        .map((c) => c.split(':')[1])
+      return omitted.length
+        ? [
+            {
+              token: t,
+              run: { ...last, issues: last.issues.filter((c) => c !== 'AWAITING_APPROVAL') },
+              omitted: [...new Set(omitted)],
+            },
+          ]
+        : []
+    }
     return last?.omitted?.length ? [{ token: t, run: last, omitted: last.omitted }] : []
   })
   function access(t: Access) {
@@ -450,7 +611,7 @@ export function HealthExportSettings({ zone }: { zone: string }) {
           {partials.map(({ token, run, omitted }) => (
             <div role="alert" key={token.id} className={alertStyle}>
               <strong>Teilimport · {token.source}</strong> · {stamp(run.at, zone)}
-              <p>Ausgelassen: {omittedNames(omitted)}</p>
+              <p>Noch nicht übernommen: {omittedNames(omitted)}</p>
               <Issues codes={run.issues ?? []} />
             </div>
           ))}
@@ -476,27 +637,29 @@ export function HealthExportSettings({ zone }: { zone: string }) {
               <h2 className={heading}>
                 Änderungen prüfen · {data.tokens.find((t) => t.id === q.access)?.source}
               </h2>
+              {q.omitted?.length ? (
+                <div className={alertStyle}>
+                  <strong>Ausgelassen: {omittedNames(q.omitted)}</strong>
+                  <Issues codes={q.issues ?? []} />
+                </div>
+              ) : null}
               <p className="text-sm">
                 {stamp(q.at, zone)} · {q.size} Werte im Paket · 48 Stunden gültig
               </p>
               <p className="text-sm text-muted">
-                Nur übernehmen, wenn Quelle und Werte mit Apple Health übereinstimmen. Das gesamte
-                Paket wird gespeichert.
+                Nur übernehmen, wenn Quelle und Werte mit Apple Health übereinstimmen.
               </p>
               <ul className="max-h-72 divide-y divide-line overflow-auto">
                 {q.changes.map((c, i) => (
                   <li className="grid gap-1 py-2 text-sm sm:grid-cols-3" key={i}>
                     <strong>
-                      {c.day.split('-').reverse().join('.')} · {labels[c.metric] ?? c.metric}
+                      {c.day.split('-').reverse().join('.')} · {metricName(c.metric)}
                     </strong>
                     <bdi>
                       {c.previous && c.previous !== c.source ? c.previous + ' → ' : ''}
                       {c.source}
                     </bdi>
-                    <span>
-                      {c.before?.toLocaleString('de-DE') ?? '–'} → {c.after.toLocaleString('de-DE')}{' '}
-                      {c.unit === 'count' ? '' : c.unit}
-                    </span>
+                    <span>{changeValues(c)}</span>
                   </li>
                 ))}
               </ul>
@@ -536,8 +699,11 @@ export function HealthExportSettings({ zone }: { zone: string }) {
               )}
               <div className="mt-3 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
                 {data.streams?.map((s) => (
-                  <div className="border-t border-line py-3" key={s.family}>
-                    <strong>{labels[s.family] ?? s.family}</strong>
+                  <div
+                    className="border-t border-line py-3"
+                    key={JSON.stringify([s.family, s.source, s.kind, s.zone])}
+                  >
+                    <strong>{metricName(s.family)}</strong>
                     <p>
                       <bdi>{s.source}</bdi>
                     </p>

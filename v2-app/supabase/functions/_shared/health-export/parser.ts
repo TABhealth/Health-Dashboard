@@ -151,6 +151,22 @@ export type HealthReading = {
   external_id?: string
   stage?: string
 }
+export const dailyFamilies = new Set([
+  'step_count',
+  'walking_running_distance',
+  'active_energy',
+  'apple_exercise_time',
+  'apple_stand_hour',
+  'apple_stand_time',
+  'heart_rate',
+  'resting_heart_rate',
+  'heart_rate_variability',
+  'respiratory_rate',
+  'oxygen_saturation',
+])
+export const dailyFamily = (metric: string) =>
+  /^heart_rate_(min|avg|max)$/.test(metric) ? 'heart_rate' : metric
+
 export function parseHealthExport(
   payload: unknown,
   config: {
@@ -160,6 +176,7 @@ export function parseHealthExport(
     grouping?: 'minute' | 'hour' | 'day' | 'week' | 'month'
     timezone: string
   },
+  dailyConflicts?: Map<string, Set<'SPLIT' | 'LABEL'>>,
 ): HealthReading[] {
   if (config.version !== 1 && config.version !== 2) throw Error('UNSUPPORTED_VERSION')
   Temporal.Now.instant().toZonedDateTimeISO(config.timezone)
@@ -169,6 +186,14 @@ export function parseHealthExport(
   const metrics = data.metrics === undefined ? [] : data.metrics
   if (!Array.isArray(metrics) || (!data.metrics && !data.workouts)) throw Error('INVALID_METRICS')
   const output: HealthReading[] = []
+  const daily = config.kind === 'aggregate' && (config.grouping ?? 'day') === 'day'
+  function conflict(family: string, reason: 'SPLIT' | 'LABEL') {
+    if (!daily || !dailyConflicts || config.version !== 2 || !dailyFamilies.has(family))
+      throw Error('MULTIPLE_SOURCES')
+    const codes = dailyConflicts.get(family) ?? new Set<'SPLIT' | 'LABEL'>()
+    codes.add(reason)
+    dailyConflicts.set(family, codes)
+  }
   // The token label is not a device identity. Optional pins are for explicit parser callers.
   const observed = new Map<string, string>()
   function sourceOf(value: unknown, family: string, key: string) {
@@ -180,17 +205,20 @@ export function parseHealthExport(
       /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
     )
       throw Error('INVALID_SOURCE')
-    const daily = config.kind === 'aggregate' && (config.grouping ?? 'day') === 'day'
     const parts = value.split('|').map((v) => v.trim())
     if (
       parts.some((v) => !v) ||
       new Set(parts).size !== parts.length ||
       (!daily && (parts.length > 1 || (observed.has(family) && observed.get(family) !== value)))
     )
-      throw Error('MULTIPLE_SOURCES')
+      conflict(family, 'LABEL')
     if (config.sources && config.sources[key] !== value) throw Error('SOURCE_NOT_SELECTED')
     observed.set(family, value)
-    return parts.length > 1 ? parts.sort().join('|') : value
+    return parts.length > 1
+      ? parts.sort().join('|')
+      : daily && config.version === 2
+        ? parts[0]
+        : value
   }
   for (const raw of metrics) {
     const metric = object(raw, 'INVALID_METRIC')
@@ -343,9 +371,10 @@ export function parseHealthExport(
     if (!Array.isArray(data.workouts)) throw Error('INVALID_WORKOUTS')
     for (const entry of data.workouts) {
       const workout = object(entry, 'INVALID_WORKOUT')
+      if (config.version === 2 && !validWorkoutId(workout.id)) throw Error('INVALID_WORKOUT_ID')
       const source = sourceOf(
         workout.source ? object(workout.source, 'INVALID_SOURCE').name : undefined,
-        'workout',
+        config.version === 2 ? 'workout:' + String(workout.id).toLowerCase() : 'workout',
         'workout',
       )
       if (config.kind !== 'sample') throw Error('WORKOUT_SOURCE_REQUIRED')
@@ -359,7 +388,6 @@ export function parseHealthExport(
         workout.name.length > 100
       )
         throw Error('INVALID_WORKOUT')
-      if (config.version === 2 && !validWorkoutId(workout.id)) throw Error('INVALID_WORKOUT_ID')
       const base = {
         at,
         end,
@@ -439,8 +467,10 @@ export function parseHealthExport(
   const seen = new Map<string, string>()
   for (const row of output) {
     const id = JSON.stringify([row.metric, row.external_id ?? row.at])
-    if (seen.has(id))
-      throw Error(seen.get(id) === row.source ? 'AMBIGUOUS_IDENTITY' : 'MULTIPLE_SOURCES')
+    if (seen.has(id)) {
+      if (seen.get(id) === row.source) throw Error('AMBIGUOUS_IDENTITY')
+      conflict(dailyFamily(row.metric), 'SPLIT')
+    }
     seen.set(id, row.source)
     if (
       (row.metric === 'weight' && (row.value <= 0 || row.value > 1000)) ||
@@ -449,5 +479,8 @@ export function parseHealthExport(
     )
       throw Error('INVALID_RANGE')
   }
-  return output
+  // Never return any part of an ambiguous series, including heart-rate min/avg/max.
+  return dailyConflicts?.size
+    ? output.filter((r) => !dailyConflicts.has(dailyFamily(r.metric)))
+    : output
 }

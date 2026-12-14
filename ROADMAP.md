@@ -2,7 +2,9 @@
 
 ## Apple Health · 14.12.2026
 
-Importverwaltung grafisch abgenommen. Der Nutzer bestätigt HOS-01 einschließlich Stehstunden und Duplikaterkennung. Nach den HOS-02-Gerätefehlern für Schlafphase und VO₂max sind erweiterte Formatprüfung, Sammeldiagnosen und kontrollierte Teilimporte lokal umgesetzt. Migration 60, Edge Function und Anzeige sind für die Veröffentlichung auf V2 freigegeben. Geräteabgleich von HOS-02, HTTP 207 und HOS-03 offen. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
+HOS-02 auf dem iPhone bestätigt. Gemeinsame V2-Freigabe für HOS-01 und HOS-03 mit Quellenbindung pro Trainings-ID, messwertbezogenen Tagesdiagnosen und Teilimporten. Migrationen 61 und 62 auf V2 angewendet. RLS, Zugriffsrechte und Übereinstimmung der sechs geprüften Importfunktionen mit dem lokalen Stand bestätigt. Die Freigabe umfasst Importverwaltung und Edge Function. Der Geräteabgleich für den HOS-01-Konflikt und die HOS-03-Bestätigung bleibt offen.
+
+Importverwaltung grafisch abgenommen. Migration 60, Edge Function und Anzeige für Sammeldiagnosen und kontrollierte Teilimporte sind auf V2 veröffentlicht. Die Reaktion der iPhone-App auf HTTP 207 ist noch nicht separat bestätigt. [Einrichtung, Prüfregeln und Grenzen](HEALTH_AUTO_EXPORT.md).
 
 ## 13.12.2026 – V2-Produktivumstellung
 

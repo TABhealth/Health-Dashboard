@@ -1,5 +1,7 @@
 import {
   metricKey,
+  dailyFamily,
+  dailyFamilies,
   parseHealthExport,
   exportInstant,
   validWorkoutId,
@@ -83,7 +85,20 @@ export function inspectBatch(payload: unknown, config: Settings): Batch {
   const omitted = new Set<string>()
   const rejected = (): Batch => ({ rows: [], issues: [...issues], omitted: [] })
   try {
-    return { rows: parseHealthExport(payload, config), issues: [], omitted: [] }
+    const conflicts = new Map<string, Set<'SPLIT' | 'LABEL'>>()
+    const rows = parseHealthExport(payload, config, conflicts)
+    if (!conflicts.size) return { rows, issues: [], omitted: [] }
+    if (rows.some((r) => !dailyFamilies.has(dailyFamily(r.metric)))) throw Error('MULTIPLE_SOURCES')
+    return {
+      rows,
+      omitted: [...conflicts.keys()],
+      issues: [
+        'MULTIPLE_SOURCES',
+        ...Array.from(conflicts, ([name, codes]) =>
+          Array.from(codes, (code) => code + ':' + name),
+        ).flat(),
+      ],
+    }
   } catch (error) {
     issues.add(formatCode(error))
   }

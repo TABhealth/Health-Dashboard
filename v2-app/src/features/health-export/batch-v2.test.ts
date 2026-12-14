@@ -16,6 +16,42 @@ const nap = (value: string) => ({
   data: [{ startDate: date, endDate: end, value, qty: 1, source }],
 })
 const read = (...metrics: unknown[]) => inspectBatch({ data: { metrics } }, cfg)
+const daily = (...metrics: unknown[]) =>
+  inspectBatch({ data: { metrics } }, { ...cfg, kind: 'aggregate', grouping: 'day' })
+const day = '2026-12-01 00:00:00 +0100'
+const counter = (name: string, source: string, qty: number, units = 'count', date = day) => ({
+  name,
+  units,
+  data: [{ date, source, qty }],
+})
+it('isolates overlapping daily aliases across blocks and excludes all three pulse components', () => {
+  const pulse = (source: string) => ({
+    name: 'heart_rate',
+    units: 'count/min',
+    data: [{ date: day, source, Min: 60, Avg: 78, Max: 124 }],
+  })
+  const result = daily(
+    counter('active_energy', 'Watch', 240, 'kcal'),
+    pulse('Phone'),
+    counter('active_energy_burned', 'Phone', 90, 'kcal'),
+    pulse('Watch'),
+    counter('step_count', 'Watch | Phone', 5200),
+  )
+  expect(result.rows).toMatchObject([{ metric: 'step_count', source: 'Phone|Watch', value: 5200 }])
+  expect(result.issues).toEqual(['MULTIPLE_SOURCES', 'SPLIT:active_energy', 'SPLIT:heart_rate'])
+  expect(JSON.stringify(result.issues)).not.toContain('Watch')
+})
+it('keeps changing daily origins across days and refuses malformed data behind a conflict', () => {
+  const steps = counter('step_count', 'Phone', 5000)
+  expect(
+    daily(steps, counter('step_count', 'Watch', 6000, 'count', '2026-12-02 00:00:00 +0100')).rows,
+  ).toHaveLength(2)
+  const malformed = counter('apple_stand_hour', 'A||B', 5)
+  expect(daily(steps, malformed).issues).toEqual(['MULTIPLE_SOURCES', 'LABEL:apple_stand_hour'])
+  expect(daily(steps, counter('apple_stand_hour', 'A||B', 31)).rows).toEqual([])
+  expect(daily(steps, malformed, counter('step_count', 'Watch', 45, 'km')).rows).toEqual([])
+  expect(daily(steps, steps).issues).toContain('AMBIGUOUS_IDENTITY')
+})
 it('keeps German stages and HealthKit spellings distinct across midnight', () => {
   for (const [label, stage] of Object.entries({
     Wach: 'Awake',

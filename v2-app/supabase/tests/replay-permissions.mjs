@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 60)
+assert.equal(files.length, 62)
 const sql = `begin;
 grant health_os_routine_rpc to postgres;
 grant health_os_body_rpc to postgres;
@@ -74,7 +74,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '60 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '62 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

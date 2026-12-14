@@ -13,7 +13,8 @@ export function importRuntime(base: string, key: string) {
       },
       body: JSON.stringify(args),
     })
-    if (name === 'hae_commit' && res.status === 202) throw Error('REVIEW_PENDING')
+    if ((name === 'hae_commit' || name === 'hae_format_batch') && res.status === 202)
+      throw Error('REVIEW_PENDING')
     if (res.status === 403) throw Error('SCOPE_DENIED')
     if (res.status === 409) {
       const conflict = await res.json().catch(() => null)
