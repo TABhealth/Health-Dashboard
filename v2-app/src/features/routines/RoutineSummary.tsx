@@ -1,3 +1,6 @@
+import { Checklist } from '../supplements/Checklist'
+import { setActivity } from './actions'
+import type { Activity } from './engine'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Temporal } from '@js-temporal/polyfill'
@@ -18,6 +21,29 @@ function Summary({
   const service = useMemo(() => createRoutineService(client), [client])
   const [result, setResult] = useState<Awaited<ReturnType<typeof service.dayPlan>>>()
   const [week, setWeek] = useState<Awaited<ReturnType<typeof service.weekPlan>>>()
+  const [revision, refresh] = useState(0),
+    [busy, wait] = useState(false),
+    [error, fail] = useState('')
+  const reload = () => refresh((n) => n + 1)
+  async function mark(a: Activity) {
+    if (!result?.ok || busy) return
+    wait(true)
+    fail('')
+    try {
+      const r = await setActivity(
+        service,
+        result.data,
+        a,
+        a.status === 'completed' ? 'planned' : 'completed',
+      )
+      if (!r.ok) fail(r.error.message)
+    } catch {
+      fail('Änderung nicht bestätigt.')
+    } finally {
+      reload()
+      wait(false)
+    }
+  }
   useEffect(() => {
     let active = true
     let generation = 0
@@ -47,7 +73,7 @@ function Summary({
       window.clearTimeout(timer)
       window.removeEventListener('focus', load)
     }
-  }, [service])
+  }, [service, revision])
   return (
     <Card>
       <h2 className="text-xl font-semibold">Deine Routinen heute</h2>
@@ -67,13 +93,64 @@ function Summary({
               max={result.data.progress.planned}
             />
           )}
-          {result.data.upcoming.slice(0, 3).map((a) => (
-            <p key={a.id}>
-              {a.localTime || 'Ohne Uhrzeit'} · {a.title} ·{' '}
-              {a.category === 'tasks' ? 'Aufgaben' : a.category} ·{' '}
-              {a.status === 'moved' ? 'Verschoben' : 'Geplant'}
-            </p>
-          ))}
+          {error && <p role="alert">{error}</p>}
+          <div className="divide-y divide-line">
+            {result.data.activities.map((a) =>
+              a.automatic === 'supplements' ? (
+                <div key={a.id} className="py-3">
+                  <Link className="font-semibold text-primary" to="/supplements">
+                    Supplements
+                  </Link>
+                  <Checklist
+                    key={revision}
+                    compact
+                    date={a.date}
+                    entries={result.data.supplementDays.get(a.date)!}
+                    refresh={(message) => {
+                      fail(message)
+                      reload()
+                    }}
+                  />
+                </div>
+              ) : (
+                <div key={a.id ?? 'task'} className="flex items-center gap-3 py-2">
+                  {!a.automatic &&
+                  a.status !== 'paused' &&
+                  !a.timeResolution?.state?.startsWith('invalid') ? (
+                    <label className="flex min-h-11 flex-1 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-primary"
+                        checked={a.status === 'completed'}
+                        disabled={busy}
+                        onChange={() => void mark(a)}
+                      />
+                      <span className={a.status === 'completed' ? 'text-muted line-through' : ''}>
+                        {a.title}
+                      </span>
+                    </label>
+                  ) : (
+                    <span>
+                      {a.title} ·{' '}
+                      {a.status === 'paused'
+                        ? 'Ausgesetzt'
+                        : a.status === 'completed'
+                          ? 'Automatisch erledigt'
+                          : 'Im Modul prüfen'}
+                    </span>
+                  )}
+                  {a.localTime && (
+                    <span className="text-sm text-muted">{a.localTime.slice(0, 5)}</span>
+                  )}
+                  {a.modulePath && (
+                    <Link className="text-primary" to={a.modulePath}>
+                      Öffnen
+                    </Link>
+                  )}
+                </div>
+              ),
+            )}
+          </div>
           {!result.data.activities.length && !result.data.weeklyTargets.length && (
             <p>Noch keine Routinen für heute. Starte mit deiner ersten Routine.</p>
           )}
@@ -119,16 +196,19 @@ function Summary({
             ))}
           </div>
           {week.data.weeklyTargets.map((t) => (
-            <p key={`${t.routineId}:${t.weekStart}`}>
-              Flexibles Wochenziel: {t.progress.completed} von {t.target}
-            </p>
+            <div key={t.routineId + ':' + t.weekStart}>
+              {t.title && <strong>{t.title}</strong>}
+              <p>
+                Flexibles Wochenziel: {t.progress.completed} von {t.target}
+              </p>
+            </div>
           ))}
         </>
       )}
       <div className="mt-3 flex flex-wrap gap-4">
-        <Link to="/mein-tag">Mein Tag und Aufgabe erstellen</Link>
-        <Link to="/wochenplan">Wochenübersicht</Link>
-        <Link to="/routinen">Routine erstellen</Link>
+        <Link to="/mein-tag">Mein Tag</Link>
+        <Link to="/wochenplan">Wochenplan</Link>
+        <Link to="/routinen">Routinen</Link>
       </div>
     </Card>
   )

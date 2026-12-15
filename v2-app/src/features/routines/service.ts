@@ -1,3 +1,9 @@
+import {
+  daysBetween,
+  indexPlan,
+  summary,
+  type Snapshot as SupplementData,
+} from '../supplements/model.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Temporal } from '@js-temporal/polyfill'
 import type { Database, TablesInsert, Tables } from '../../lib/database.types'
@@ -231,7 +237,59 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       })
     }
     const today = Temporal.Now.instant().toZonedDateTimeISO(p.timezone).toPlainDate().toString()
+    const supplements = await client.rpc('supplement_snapshot', { p_start: start, p_end: end })
+    if (supplements.error) throw supplements.error
+    const entries = indexPlan(supplements.data as unknown as SupplementData)
+    const supplementDays = new Map<string, ReturnType<typeof entries>>()
+    for (const day of daysBetween(start, end)) {
+      const rows = entries(day)
+      if (!rows.length) continue
+      supplementDays.set(day, rows)
+      const counts = summary(rows)
+      const id = 'supplements:' + day
+      items.set(id, {
+        id,
+        date: day,
+        title: 'Supplements',
+        modulePath: '/supplements',
+        automatic: 'supplements',
+        routineId: null,
+        versionId: null,
+        category: 'Supplements',
+        localTime: null,
+        durationMinutes: null,
+        dayPeriod: null,
+        movedTo: null,
+        exception: null,
+        status:
+          counts.taken === rows.length
+            ? 'completed'
+            : counts.skipped && !counts.open
+              ? 'skipped'
+              : 'planned',
+      })
+    }
     const all = [...items.values()]
+    const paths = new Map(snap.versions.map((v) => [v.id, v.module_path]))
+    for (const a of all) if (a.versionId) a.modulePath = paths.get(a.versionId)
+    const linked = all.filter((a) => a.instanceId && a.status === 'completed')
+    for (let i = 0; i < linked.length; i += 100) {
+      const chunk = linked.slice(i, i + 100)
+      const links = await client
+        .from('strength_routine_links')
+        .select('instance_id')
+        .eq('user_id', uid)
+        .in(
+          'instance_id',
+          chunk.map((a) => a.instanceId!),
+        )
+      if (links.error) throw links.error
+      for (const row of chunk)
+        if (links.data.some((l) => l.instance_id === row.instanceId)) {
+          row.automatic = 'strength'
+          row.modulePath = '/krafttraining?ansicht=history'
+        }
+    }
     const activities = all
       .filter(
         (a) =>
@@ -242,6 +300,14 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const weeklyTargets = plan.weeklyTargets.map((target) => ({
       ...target,
+      title: versions.find((v) => v.id === target.versionId)?.title,
+      modulePath: paths.get(target.versionId),
+      entries: all.filter(
+        (a) =>
+          a.routineId === target.routineId &&
+          a.date >= target.weekStart &&
+          a.date <= Temporal.PlainDate.from(target.weekStart).add({ days: 6 }).toString(),
+      ),
       progress: calculateWeeklyTargetProgress(
         target,
         all
@@ -257,6 +323,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       timezone: p.timezone,
       weekStartsOn: s.week_starts_on,
       activities,
+      supplementDays,
       weeklyTargets,
       days: Array.from(
         {
@@ -394,9 +461,11 @@ export function createRoutineService(client: SupabaseClient<Database>) {
         if (count === null || count > data.length) throw { code: '22023' }
         return data
       }),
-    createRoutine: (input: Functions['health_os_v2_create_routine']['Args']) =>
+    createRoutine: (input: Functions['health_os_v2_create_routine']['Args'], modulePath?: string) =>
       run(async () => {
-        const { data, error } = await client.rpc('health_os_v2_create_routine', input)
+        const { data, error } = modulePath
+          ? await client.rpc('create_linked_routine', { ...input, p_module_path: modulePath })
+          : await client.rpc('health_os_v2_create_routine', input)
         if (error) throw error
         return data
       }),

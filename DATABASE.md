@@ -1,5 +1,15 @@
 # Health OS 2027 – Datenbankdesign
 
+## Supplements und Routinen · Migration 66
+
+Am 15.12.2026 lokal geprüft und im V2-Produktionsprojekt angewendet. Die anschließende Prüfung der Systemkataloge bestätigte den Migrationsstand, RLS mit Eigentümer- und MFA-Regeln, eingeschränkte Schreibrechte und die Ausführungsrechte beider öffentlichen Funktionen. Keine Abfrage von Nutzerdaten.
+
+`20261215000001_supplements.sql` ergänzt zwei Tabellen ohne Bestandsänderung. `supplement_versions` enthält pro Konto und Supplement fortlaufende Fassungen mit lokalem Gültigkeitsbeginn, Name, Tagesmenge, Form und Aktivstatus. Die feste Wirkstoffliste einer Fassung ist ein gemeinsam validiertes JSONB-Array mit Name, positiver Tagesdosis und Einheit. Die Dosis gilt für die gesamte Tagesmenge. Keine Multiplikation mit der Stückzahl.
+
+`supplement_intakes` referenziert die konkrete Fassung über Konto, Supplement und Versionsnummer. Jede Bestätigung, bewusste Auslassung oder Rücknahme erzeugt einen neuen Stand je lokalem Tag. Zeitstempel werden serverseitig erzeugt. RLS mit restriktiver MFA-Regel, Eigentümerprüfung und expliziten Spaltenrechten. Nur eigene Zeilen lesen und anfügen. Keine direkten Änderungen oder Löschungen. Eine Transaktionssperre je Konto und Supplement serialisiert parallele Eingaben. Veraltete Revisionen, künftige Einnahmen und nachträgliche Planänderungen auf bereits protokollierten Tagen werden abgewiesen.
+
+`supplement_snapshot` liefert Fassungen und die jeweils letzte Entscheidung in einem gemeinsamen Lesestand. Die Routine-Engine leitet daraus den Tagesabschluss ab. Kein weiterer Statusdatensatz. `routine_versions.module_path` ist ein optionaler, auf interne Modulpfade begrenzter Verweis. `create_linked_routine` legt Definition und erste Fassung atomar unter den Rechten des Aufrufers an.
+
 ## Krafttraining · Migrationen 63–65
 
 `20261214000008_strength_completed.sql` ergänzt `strength_sessions.calories_kcal` (optional, 0 bis 999999, höchstens zwei Nachkommastellen) und `strength_routine_links.completion_revision`. Kein Backfill. Ein fehlender Verbrauch bleibt NULL und wird nicht als Nahrungszufuhr oder Apple-Aktivitätsenergie verbucht.

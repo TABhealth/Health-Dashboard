@@ -1,5 +1,12 @@
 # Health OS V2 – Designsystem und App Shell
 
+## Tageslisten, Routinen und Supplements
+
+- Seitenkopf, Breite, Reiter und Abstände folgen der Körperentwicklung. Zusammengehörige Zeilen durch Trennlinien gliedern. Lange Namen und Einheiten dürfen umbrechen.
+- Erstellen und Bearbeiten im Dialog. Nur die zur Regel passenden Eingaben anzeigen. Eine Klartextvorschau aktualisiert sich mit der Auswahl. Nebenaktionen ins Aktionsmenü.
+- Manuell bestätigbare Aktivitäten direkt bedienbar machen. Automatische Abschlüsse mit Herkunft oder Modulzugang zeigen. Keine zweite Abschlussaktion für denselben Vorgang.
+- Erledigte Einträge zurücknehmen, Korrekturen erreichbar lassen. Kalendertage zusätzlich zur Farbe mit Zahlen oder Symbolen unterscheiden und für Screenreader vollständig beschriften. Dosierungsverläufe mit Gültigkeitszeitraum, Zahlenwert und Originaleinheit anzeigen.
+
 ## Verbindliche Text- und Informationshierarchie
 
 Seit Modul 1.2.1 (3. Dezember 2026) gilt für sämtliche zukünftigen Module: **Komplexität im Hintergrund, Einfachheit in der Bedienung.** Die Hauptansicht zeigt Werte, Zustände und Aktionen. Fachlich relevante Informationen bleiben erhalten; ihr Anzeigezeitpunkt richtet sich nach dem konkreten Bedarf.

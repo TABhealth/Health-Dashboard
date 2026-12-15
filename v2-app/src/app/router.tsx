@@ -1,3 +1,4 @@
+import { SupplementsPage } from '../pages/SupplementsPage'
 import { ApplePage } from '../features/apple-health/ApplePage'
 import { createBrowserRouter } from 'react-router-dom'
 import { RootLayout } from '../layouts/RootLayout'
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
           { path: 'wochenplan', element: <RoutinesPage mode="week" /> },
           { path: 'routinen', element: <RoutinesPage mode="manage" /> },
           { path: 'koerper', element: <BodyPage /> },
+          { path: 'supplements', element: <SupplementsPage /> },
           { path: 'krafttraining', element: <StrengthPage /> },
           { path: 'ernaehrung', element: <NutritionPage /> },
           ...(['vitalwerte', 'schlaf', 'aktivitaet'] as const).map((section) => ({
@@ -53,6 +55,7 @@ export const router = createBrowserRouter([
                     '/koerper',
                     '/ernaehrung',
                     '/krafttraining',
+                    '/supplements',
                     '/vitalwerte',
                     '/schlaf',
                     '/aktivitaet',

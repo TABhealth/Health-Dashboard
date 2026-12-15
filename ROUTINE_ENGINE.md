@@ -1,5 +1,15 @@
 # Routine Engine – Zwischenstand Teil 2
 
+## Aktueller Stand · 15.12.2026
+
+Die Verwaltung gruppiert nach Gesundheitsbereich und unterscheidet aktive, pausierte, beendete und archivierte Einträge. Änderungen erzeugen weiterhin neue Fassungen. Die vorhandenen Kalender- und Pausensperren gelten auch für die Vorauswahl einer einzelnen Routine. „Einmalig“ verwendet eine Tagesregel mit identischem Start- und Enddatum. Freie Einzelaufgaben bleiben verfügbar.
+
+Der Wochenplan zeigt Montag bis Sonntag. Flexible Wochenziele folgen weiterhin der gespeicherten Wochengrenze. Bei Sonntagsbeginn können zwei Zielwochen sichtbar sein. Eintrag und Korrektur beziehen sich auf das ausgewählte Datum. Dashboard und Tagesliste benutzen denselben Statusdienst. Der Stand wird nach Änderungen und beim erneuten Fensterfokus geladen.
+
+Bei mindestens einem vorgesehenen Supplement erscheint genau eine abgeleitete Tagesaktivität. Alle bestätigt bedeutet erledigt. Sind alle Entscheidungen erfasst und mindestens eine ausgelassen, gilt die Aktivität als übersprungen. Eine fehlende Entscheidung lässt sie offen. Korrekturen wirken in beide Richtungen. Die Aktivität wird in der Supplementverwaltung gesteuert. Verknüpfte Krafttrainings nutzen weiterhin die bestehende Zuordnung. Optionale Modulverweise anderer Routinen dienen der Navigation. Allein das Öffnen einer Seite oder ein beliebiger Messwert löst keine Erledigung aus.
+
+Die folgenden Abschnitte dokumentieren frühere Entwicklungsstände.
+
 ## Abschließender UI-Feinschliff
 
 Dashboard: alte Tagesplan-Platzhalter und die zweite Wochenanzeige entfernt; Gesundheitskennzahlen und übrige Bereiche bleiben erhalten. Echte Routinedaten zeigen Tagesfortschritt, nächste Aktivitäten mit Metadaten und eine kompakte Siebentagesleiste. Tage ohne bewertbare Verpflichtungen sind neutral. Vorschau bleibt getrennt.

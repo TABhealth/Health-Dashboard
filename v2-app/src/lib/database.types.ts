@@ -722,6 +722,7 @@ export type Database = {
           id: string
           interval_count: number | null
           local_time: string | null
+          module_path: string | null
           month_day: number | null
           priority: number
           recurrence_kind: string
@@ -743,6 +744,7 @@ export type Database = {
           id?: string
           interval_count?: number | null
           local_time?: string | null
+          module_path?: string | null
           month_day?: number | null
           priority?: number
           recurrence_kind: string
@@ -763,6 +765,7 @@ export type Database = {
           id?: string
           interval_count?: number | null
           local_time?: string | null
+          module_path?: string | null
           month_day?: number | null
           priority?: number
           recurrence_kind?: string
@@ -1051,6 +1054,85 @@ export type Database = {
         }
         Relationships: []
       }
+      supplement_intakes: {
+        Row: {
+          created_at: string
+          local_date: string
+          revision: number
+          status: string
+          supplement_id: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          local_date: string
+          revision: number
+          status: string
+          supplement_id: string
+          user_id?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          local_date?: string
+          revision?: number
+          status?: string
+          supplement_id?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'supplement_intakes_user_id_supplement_id_version_fkey'
+            columns: ['user_id', 'supplement_id', 'version']
+            isOneToOne: false
+            referencedRelation: 'supplement_versions'
+            referencedColumns: ['user_id', 'supplement_id', 'revision']
+          },
+        ]
+      }
+      supplement_versions: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          form: string
+          ingredients: NonNullable<Json>
+          name: string
+          revision: number
+          starts_on: string
+          supplement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          form: string
+          ingredients: NonNullable<Json>
+          name: string
+          revision: number
+          starts_on: string
+          supplement_id?: string
+          user_id?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          form?: string
+          ingredients?: NonNullable<Json>
+          name?: string
+          revision?: number
+          starts_on?: string
+          supplement_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           created_at: string
@@ -1111,6 +1193,26 @@ export type Database = {
     }
     Functions: {
       apple_health_report: { Args: { p_from: string; p_to: string }; Returns: Json }
+      create_linked_routine: {
+        Args: {
+          p_category: string
+          p_day_period?: string
+          p_description?: string
+          p_duration_minutes?: number
+          p_effective_from: string
+          p_end_date?: string
+          p_interval_count?: number
+          p_local_time?: string
+          p_module_path: string
+          p_month_day?: number
+          p_priority?: number
+          p_recurrence_kind: string
+          p_title: string
+          p_weekdays?: number[]
+          p_weekly_target?: number
+        }
+        Returns: string
+      }
       hae_commit: { Args: { p_digest: string; p_rows: Json }; Returns: undefined }
       hae_format_batch: {
         Args: { p_digest: string; p_issues: string[]; p_omitted: string[]; p_rows: Json }
@@ -1397,6 +1499,7 @@ export type Database = {
         Returns: undefined
       }
       strength_start_template: { Args: { p_source: string; p_zone: string }; Returns: string }
+      supplement_snapshot: { Args: { p_end?: string; p_start?: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

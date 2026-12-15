@@ -1,5 +1,15 @@
 # Health OS 2027 – Roadmap
 
+## 15.12.2026 · Modul 5 und Routinen
+
+- [Migration 66](DATABASE.md) im V2-Projekt angewendet und Berechtigungen geprüft. Gemeinsame Veröffentlichung der abgenommenen Ansichten über `health-os-v2` auf [Health OS](https://health-os-v2.vercel.app). Funktionsprüfungen ausschließlich lokal mit synthetischen Konten.
+
+- Modul 4 durch den Nutzer funktional abgenommen. HOS-01, HOS-02 und HOS-03 funktionieren auf dem iPhone. Die Synchronisierung bleibt bewusst manuell.
+- Supplements mit Tagesliste, nachträglichen Korrekturen, versionierten Plänen, Kalender, Quoten und Dosierungsverlauf. Der Nenner umfasst alle vorgesehenen Einnahmen bis einschließlich heute. Fehlende und ausdrücklich ausgelassene Einträge sind getrennt ausgewiesen. Tage ohne Plan zählen nicht. Nach einem Eintrag für heute beginnt die nächste Änderung frühestens morgen.
+- [Routinen](ROUTINE_ENGINE.md) mit Gruppierung, Regeldialog, Tagescheckliste, Wochenplan, Modulzugängen und Dashboardaktionen. Supplements, Routinenverwaltung, Mein Tag und Wochenplan am 15.12.2026 gemeinsam manuell abgenommen. Keine Änderung der Apple-Health-Automatisierung.
+
+Lokale Prüfung mit synthetischen Konten bestanden. 478 Datenbanktests, 229 Frontend- und Unit-Tests, 66 Migrationen im zurückgerollten Testlauf unter restriktiven Standardrechten. Getrennte API-Tests für konkurrierende Einnahmen und Planänderungen, Nutzertrennung und Schreibsperren. Browserabläufe bei 390, 768 und 1440 CSS-Pixeln in beiden Farbmodi einschließlich Kalender, Rücknahme, Wochenzielkorrektur und Dashboard. Bestehende Service-, Import-, Auth-, Wiederherstellungs- und Offline-Prüfungen sowie Format, Typprüfung, Lint, Build und CSP erfolgreich. Die bestehende Größenwarnung beim Build bleibt offen.
+
 ## 14.12.2026 · Gemeinsame Freigabe für HOS-01 und Krafttraining
 
 - HOS-02 und HOS-03 auf dem iPhone vom Nutzer bestätigt. HOS-01 bereinigt uneindeutig formatierte Quellenlisten innerhalb eines Tagesaggregats. [Wiederholungsimport und Grenzen](HEALTH_AUTO_EXPORT.md).
