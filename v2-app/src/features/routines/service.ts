@@ -1,4 +1,9 @@
 import {
+  latest as latestPrograms,
+  mobilityPlan,
+  type Data as MobilityData,
+} from '../mobility/model.ts'
+import {
   daysBetween,
   indexPlan,
   summary,
@@ -99,10 +104,14 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     if (s.week_starts_on !== 0 && s.week_starts_on !== 1) throw { code: '22023' }
     const first = periodBounds(start, 'week', s.week_starts_on).start,
       last = periodBounds(end, 'week', s.week_starts_on).end
-    const { data, error } = await client.rpc('health_os_v2_plan_snapshot', {
-      p_start: first,
-      p_end: last,
-    })
+    // A logout can finish while the calendar settings are loading.
+    if ((await client.auth.getSession()).data.session?.user.id !== uid)
+      throw { code: 'AUTH_REQUIRED' }
+    const [{ data, error }, supplements, mobility] = await Promise.all([
+      client.rpc('health_os_v2_plan_snapshot', { p_start: first, p_end: last }),
+      client.rpc('supplement_snapshot', { p_start: start, p_end: end }),
+      client.rpc('mobility_snapshot', { p_start: start, p_end: end }),
+    ])
     if (error) throw error
     type Snapshot = {
       definitions: Tables<'routine_definitions'>[]
@@ -237,7 +246,6 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       })
     }
     const today = Temporal.Now.instant().toZonedDateTimeISO(p.timezone).toPlainDate().toString()
-    const supplements = await client.rpc('supplement_snapshot', { p_start: start, p_end: end })
     if (supplements.error) throw supplements.error
     const entries = indexPlan(supplements.data as unknown as SupplementData)
     const supplementDays = new Map<string, ReturnType<typeof entries>>()
@@ -269,7 +277,10 @@ export function createRoutineService(client: SupabaseClient<Database>) {
               : 'planned',
       })
     }
-    const all = [...items.values()]
+    if (mobility.error) throw mobility.error
+    const mobilityData = mobility.data as unknown as MobilityData
+    const mobilityRows = mobilityPlan(mobilityData, start, end)
+    const all = [...items.values(), ...mobilityRows]
     const paths = new Map(snap.versions.map((v) => [v.id, v.module_path]))
     for (const a of all) if (a.versionId) a.modulePath = paths.get(a.versionId)
     const linked = all.filter((a) => a.instanceId && a.status === 'completed')
@@ -324,6 +335,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       weekStartsOn: s.week_starts_on,
       activities,
       supplementDays,
+      mobilityScheduled: latestPrograms(mobilityData.programs, end).some((p) => p.weekdays.length),
       weeklyTargets,
       days: Array.from(
         {

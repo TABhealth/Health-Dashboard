@@ -1,5 +1,9 @@
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
 
+## Mobilität & Haltung
+
+Mit lokalem V2-Stack einschließlich Migration 67 und Vite auf 127.0.0.1:5173 im Ordner `v2-app` zuerst `node supabase/tests/mobility-api.mjs`, dann `node supabase/tests/mobility-ui.mjs` ausführen. Beide nutzen eigene synthetische Konten. Der Browserablauf prüft auch die Auswirkung von Korrekturen und Löschungen. Die SQL-Prüfungen gehören zu `npm.cmd run db:test`. Den bestehenden Test `import-service.mjs` separat ausführen, da er den Bestand vor und nach dem Lauf vergleicht und parallele Änderungen anderer Tests diesen Vergleich beeinflussen können.
+
 **13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
 
 ## Modul 1.3.3a – Protokollvorbereitung ohne Aktivierung

@@ -1,5 +1,15 @@
 # Health OS 2027 – Datenbankdesign
 
+## Mobilität & Haltung · Migration 67
+
+Am 15.12.2026 nach lokaler Prüfung als einzige ausstehende Migration im V2-Produktionsprojekt angewendet. Die anschließende Prüfung der Systemkataloge bestätigte Versionsstand, RLS, Eigentümer- und MFA-Regeln, Spaltenrechte und Funktionszugriffe. Keine Abfrage von Nutzerdaten.
+
+`20261215000002_mobility.sql` ergänzt ausschließlich neue Objekte. Kein Backfill. Eigene Übungen (`mobility_exercises`), Programme (`mobility_programs`) und Einheiten (`mobility_sessions`) haben getrennte, fortlaufende Revisionen pro Konto und ID. Die zwölf Bibliotheksschlüssel sind in der Anwendung und der Datenbankprüfung aufeinander abgestimmt. Ein Programm umfasst 1–100 geordnete Schritte mit Übungsreferenz, 1–3600 Sekunden und 1–999 Wiederholungen. Eigene Übungen werden bei Trainingsstart aus der aktuellen Bibliothek aufgelöst.
+
+Einheiten referenzieren eine konkrete Programmfassung über einen kontogebundenen Fremdschlüssel. Lokaler Tag und Profilzeitzone bleiben bei reinen Dauerkorrekturen erhalten. Die letzte Revision entscheidet vor der Zeitraumfilterung, auch bei Verschiebungen und logischem Löschen. Alte Revisionen bleiben gespeichert. Die Lesefunktion `mobility_snapshot` arbeitet mit den Rechten des Aufrufers und liefert für den Routinenplan keine Übungsanleitungen oder Schrittlisten.
+
+RLS mit Eigentümerprüfung und restriktiver MFA-Regel auf allen drei Tabellen. Nur authentifizierte Nutzer dürfen eigene Zeilen lesen und definierte Spalten anfügen. Kontokennung und Zeitzone werden serverseitig bestimmt. Eine Transaktionssperre je Konto, Revisionsprüfung und zusammengesetzte Primärschlüssel schützen vor konkurrierenden Überschreibungen. Keine direkten Änderungs- oder Löschrechte.
+
 ## Supplements und Routinen · Migration 66
 
 Am 15.12.2026 lokal geprüft und im V2-Produktionsprojekt angewendet. Die anschließende Prüfung der Systemkataloge bestätigte den Migrationsstand, RLS mit Eigentümer- und MFA-Regeln, eingeschränkte Schreibrechte und die Ausführungsrechte beider öffentlichen Funktionen. Keine Abfrage von Nutzerdaten.

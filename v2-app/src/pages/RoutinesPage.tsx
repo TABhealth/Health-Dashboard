@@ -383,7 +383,9 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
                               : a.category === 'Supplements' && a.automatic
                                 ? 'Automatisch'
                                 : a.category}
-                            {a.automatic === 'strength' ? ' · Automatisch' : ''}
+                            {a.automatic === 'strength' || a.automatic === 'mobility'
+                              ? ' · Automatisch'
+                              : ''}
                           </p>
                         </div>
                         {a.modulePath && (
@@ -618,6 +620,16 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
               </Select>
             </label>
           </div>
+          {plan?.mobilityScheduled &&
+            (!category || category === 'Mobilität & Haltung') &&
+            ['active', 'all'].includes(statusFilter) && (
+              <Link
+                className="block rounded-xl border border-line bg-card p-4 font-semibold text-primary"
+                to="/mobilitaet"
+              >
+                Mobilität & Haltung · Automatisch →
+              </Link>
+            )}
           {plan?.supplementDays?.size &&
           (!category || category === 'Supplements') &&
           ['active', 'all'].includes(statusFilter) ? (

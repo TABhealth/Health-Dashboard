@@ -349,6 +349,128 @@ export type Database = {
           },
         ]
       }
+      mobility_exercises: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          instruction: string
+          name: string
+          region: string
+          revision: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id: string
+          instruction: string
+          name: string
+          region: string
+          revision: number
+          user_id?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          instruction?: string
+          name?: string
+          region?: string
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mobility_programs: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          revision: number
+          starts_on: string
+          steps: NonNullable<Json>
+          timezone: string
+          user_id: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          name: string
+          revision: number
+          starts_on?: string
+          steps: NonNullable<Json>
+          timezone?: string
+          user_id?: string
+          weekdays: number[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          revision?: number
+          starts_on?: string
+          steps?: NonNullable<Json>
+          timezone?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      mobility_sessions: {
+        Row: {
+          created_at: string
+          deleted: boolean
+          id: string
+          local_date: string
+          program_id: string
+          program_revision: number
+          revision: number
+          seconds: number
+          skipped: number[]
+          timezone: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted?: boolean
+          id: string
+          local_date: string
+          program_id: string
+          program_revision: number
+          revision: number
+          seconds: number
+          skipped?: number[]
+          timezone?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          deleted?: boolean
+          id?: string
+          local_date?: string
+          program_id?: string
+          program_revision?: number
+          revision?: number
+          seconds?: number
+          skipped?: number[]
+          timezone?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'mobility_sessions_user_id_program_id_program_revision_fkey'
+            columns: ['user_id', 'program_id', 'program_revision']
+            isOneToOne: false
+            referencedRelation: 'mobility_programs'
+            referencedColumns: ['user_id', 'id', 'revision']
+          },
+        ]
+      }
       nutrition_goals: {
         Row: {
           carbs: number | null
@@ -1462,6 +1584,7 @@ export type Database = {
       }
       health_os_v2_valid_food_items: { Args: { items: Json }; Returns: boolean }
       health_os_v2_valid_food_values: { Args: { items: Json }; Returns: boolean }
+      mobility_snapshot: { Args: { p_end?: string; p_start?: string }; Returns: Json }
       save_apple_goals: {
         Args: { p_minutes: number; p_revision: number; p_sleep: number; p_steps: number }
         Returns: undefined

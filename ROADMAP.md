@@ -1,5 +1,15 @@
 # Health OS 2027 – Roadmap
 
+## 15.12.2026 · Modul 6 – Mobilität & Haltung
+
+[Migration 67](DATABASE.md) im V2-Projekt angewendet und Berechtigungen geprüft. Veröffentlichung über `health-os-v2` auf [Mobilität & Haltung](https://health-os-v2.vercel.app/mobilitaet). Die abschließende lokale Regression einschließlich des separat ausgeführten Importdiensttests bestand vollständig.
+
+Am 15.12.2026 manuell abgenommen. Fünf Reiter mit zwölf Bibliotheksübungen, eigenen Übungen, wiederverwendbaren Programmen, geführtem Training, korrigierbarer Historie und sechs Wochen Statistik. Die [automatische Zuordnung](ROUTINE_ENGINE.md) gilt für Dashboard, Mein Tag und Wochenplan. Die Dashboard-Zeile wurde nach der Abnahme an die übrigen Routinen angeglichen. Der Browserablauf prüft beide Checkboxzustände, den Schutz vor doppelter Bestätigung und den Modulzugang.
+
+Die Dauer eines Schritts umfasst alle angegebenen Wiederholungen. Pausen, Wartezeiten und übersprungene Schritte zählen nicht zur Trainingsdauer. Der Starttag zählt in der Profilzeitzone. Ein laufendes Training bleibt bis zum Abschluss im geöffneten Reiter, ohne Wiederherstellung nach Neuladen. Erst „Training speichern“ bestätigt die Einheit.
+
+Lokale Prüfung mit synthetischen Konten bestanden. 494 Datenbanktests, 232 Frontend- und Unit-Tests, 67 Migrationen im zurückgerollten Rechteprüflauf. API-Tests für Nutzertrennung und gleichzeitiges Speichern/Löschen. Browserprüfung mit 390, 768 und 1440 CSS-Pixeln in beiden Farbmodi einschließlich Tastatur, Touch-Emulation, Überlauf, Diagrammen und erneutem Laden nach simuliertem Fehler. Ein verspäteter Dashboard-Abruf bei Abmeldung wurde korrigiert und erneut geprüft. Bestehende Service-, Browser-, Import-, Offline-, Auth- und Recovery-Prüfungen bestanden. Der zunächst im Parallelbetrieb fehlgeschlagene Importdiensttest bestand isoliert einschließlich Bestandsvergleich. Format, Typprüfung, Lint, Build und Hostingprüfung bestanden. Die bekannte Größenwarnung bleibt bestehen.
+
 ## 15.12.2026 · Modul 5 und Routinen
 
 - [Migration 66](DATABASE.md) im V2-Projekt angewendet und Berechtigungen geprüft. Gemeinsame Veröffentlichung der abgenommenen Ansichten über `health-os-v2` auf [Health OS](https://health-os-v2.vercel.app). Funktionsprüfungen ausschließlich lokal mit synthetischen Konten.

@@ -1,5 +1,11 @@
 # Health OS V2 – Designsystem und App Shell
 
+## Geführte Programme
+
+Mobilitätsroutinen verwenden auf dem Dashboard dieselbe Zeile, Checkbox, Typografie und Erledigt-Markierung wie manuelle Routinen. Die Checkbox zeigt den Status schreibgeschützt an. „Öffnen“ führt ins Modul. Screenreader geben den automatischen Abschluss aus.
+
+Mobilität & Haltung folgt den Reitern und Kennzahlen der Körperentwicklung. Im Training stehen aktuelle Anleitung, Wiederholungen, Countdown und Fortschritt im Vordergrund. Zwischen Übungen wartet der nächste Countdown auf den Start. Wochenbalken zeigen Zeitraum und Wert direkt an. „Kein Plan“ unterscheidet einen fehlenden Nenner von null Prozent.
+
 ## Tageslisten, Routinen und Supplements
 
 - Seitenkopf, Breite, Reiter und Abstände folgen der Körperentwicklung. Zusammengehörige Zeilen durch Trennlinien gliedern. Lange Namen und Einheiten dürfen umbrechen.

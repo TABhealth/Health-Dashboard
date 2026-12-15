@@ -2,6 +2,10 @@
 
 ## Aktueller Stand · 15.12.2026
 
+Mobilität & Haltung verwendet die Wochentage im Programm als Plan. Ohne Auswahl ist ein Programm frei startbar. Die zuletzt ab dem jeweiligen lokalen Tag gültige Programmfassung legt die Termine fest. Die Zuordnung läuft über Programm-ID und Datum, unabhängig vom Namen. Pro geplantem Tag und Programm gibt es genau eine automatische Aktivität. Mindestens eine gespeicherte Einheit erfüllt sie, auch wenn einzelne Übungen übersprungen wurden. Ohne vollständig durchlaufene Übung gibt es keinen geführten Abschluss. Jede weitere Einheit zählt zur Dauer und Häufigkeit, die Erfüllungsquote steigt dadurch nicht erneut.
+
+Nachträge, Datumsänderungen und Löschungen wirken beim erneuten Laden auf alle Ansichten. Die letzte verbleibende Einheit entscheidet über den Abschluss. Freie Einheiten und Nachträge vor Planbeginn zählen nur zum Trainingsumfang. Die Quote verwendet die gemeinsame Fortschrittsfunktion bis einschließlich heute. Wochentage werden im Programmeditor geändert, es entsteht keine zusätzliche manuell abzuhakende Routine.
+
 Die Verwaltung gruppiert nach Gesundheitsbereich und unterscheidet aktive, pausierte, beendete und archivierte Einträge. Änderungen erzeugen weiterhin neue Fassungen. Die vorhandenen Kalender- und Pausensperren gelten auch für die Vorauswahl einer einzelnen Routine. „Einmalig“ verwendet eine Tagesregel mit identischem Start- und Enddatum. Freie Einzelaufgaben bleiben verfügbar.
 
 Der Wochenplan zeigt Montag bis Sonntag. Flexible Wochenziele folgen weiterhin der gespeicherten Wochengrenze. Bei Sonntagsbeginn können zwei Zielwochen sichtbar sein. Eintrag und Korrektur beziehen sich auf das ausgewählte Datum. Dashboard und Tagesliste benutzen denselben Statusdienst. Der Stand wird nach Änderungen und beim erneuten Fensterfokus geladen.

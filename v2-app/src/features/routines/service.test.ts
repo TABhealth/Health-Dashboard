@@ -12,6 +12,28 @@ const args = {
 const fake = (client: unknown) => createRoutineService(client as SupabaseClient<Database>)
 
 describe('Routine-Service Fehlerzustände', () => {
+  it('stoppt vor dem Planabruf bei einem Kontowechsel während der Kalenderabfrage', async () => {
+    let requests = 0
+    const query = {
+      select: () => query,
+      eq: () => query,
+      single: async () => ({ data: { week_starts_on: 1, timezone: 'UTC' }, error: null }),
+    }
+    const service = fake({
+      auth: {
+        getUser: async () => ({ data: { user: { id: 'synthetic-a' } } }),
+        getSession: async () => ({ data: { session: { user: { id: 'synthetic-b' } } } }),
+      },
+      from: () => query,
+      rpc: () => requests++,
+    })
+    expect(await service.dayPlan('2026-12-15')).toMatchObject({
+      ok: false,
+      error: { code: 'auth' },
+    })
+    expect(requests).toBe(0)
+  })
+
   it('meldet eine fehlende Anmeldung', async () => {
     const service = fake({ auth: { getUser: async () => ({ data: { user: null }, error: null }) } })
     expect(await service.listRoutines()).toMatchObject({ ok: false, error: { code: 'auth' } })

@@ -52,6 +52,7 @@ function Summary({
       setResult(undefined)
       setWeek(undefined)
       const catalog = await service.catalog()
+      if (!active || current !== generation) return
       if (!catalog.ok) {
         if (active && current === generation) setResult(catalog)
         return
@@ -114,20 +115,29 @@ function Summary({
                 </div>
               ) : (
                 <div key={a.id ?? 'task'} className="flex items-center gap-3 py-2">
-                  {!a.automatic &&
+                  {(!a.automatic || a.automatic === 'mobility') &&
                   a.status !== 'paused' &&
                   !a.timeResolution?.state?.startsWith('invalid') ? (
-                    <label className="flex min-h-11 flex-1 items-center gap-3">
+                    <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
                       <input
                         type="checkbox"
                         className="size-5 shrink-0 accent-primary"
                         checked={a.status === 'completed'}
-                        disabled={busy}
-                        onChange={() => void mark(a)}
+                        disabled={busy || a.automatic === 'mobility'}
+                        onChange={a.automatic ? undefined : () => void mark(a)}
                       />
-                      <span className={a.status === 'completed' ? 'text-muted line-through' : ''}>
+                      <span
+                        className={`min-w-0 break-words ${a.status === 'completed' ? 'text-muted line-through' : ''}`}
+                      >
                         {a.title}
                       </span>
+                      {a.automatic === 'mobility' && (
+                        <span className="sr-only">
+                          {a.status === 'completed'
+                            ? 'Automatisch erledigt'
+                            : 'Automatisch nach dem Training'}
+                        </span>
+                      )}
                     </label>
                   ) : (
                     <span>
@@ -143,7 +153,10 @@ function Summary({
                     <span className="text-sm text-muted">{a.localTime.slice(0, 5)}</span>
                   )}
                   {a.modulePath && (
-                    <Link className="text-primary" to={a.modulePath}>
+                    <Link
+                      className="inline-flex min-h-11 shrink-0 items-center text-primary"
+                      to={a.modulePath}
+                    >
                       Öffnen
                     </Link>
                   )}

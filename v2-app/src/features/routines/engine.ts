@@ -29,7 +29,7 @@ export type RoutineException = {
 export type OneOffTask = { id: string; title: string; category: string; localDate: LocalDate }
 export type Activity = {
   modulePath?: string | null
-  automatic?: 'supplements' | 'strength'
+  automatic?: 'supplements' | 'strength' | 'mobility'
   instanceId?: string
   taskId?: string
   revision?: number
