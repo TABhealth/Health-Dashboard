@@ -1,3 +1,4 @@
+import { DailyCounter } from './DailyCounter'
 import type { ReactNode } from 'react'
 import { Panel } from '../dashboard/Elements'
 import { minutes } from '../mobility/model'
@@ -35,7 +36,7 @@ function Summary({
     [busy, wait] = useState(false),
     [error, fail] = useState('')
   const reload = () => refresh((n) => n + 1)
-  async function mark(a: Activity) {
+  async function mark(a: Activity, status?: 'planned' | 'completed') {
     if (!result?.ok || busy) return
     wait(true)
     fail('')
@@ -44,7 +45,7 @@ function Summary({
         service,
         result.data,
         a,
-        a.status === 'completed' ? 'planned' : 'completed',
+        status ?? (a.status === 'completed' ? 'planned' : 'completed'),
       )
       if (!r.ok) fail(r.error.message)
     } catch {
@@ -122,9 +123,16 @@ function Summary({
           <div className="dash-checks">
             {rows.map((a) => (
               <div key={a.id ?? 'task'} className="flex items-center gap-3">
-                {(!a.automatic || a.automatic === 'mobility') &&
-                a.status !== 'paused' &&
-                !a.timeResolution?.state?.startsWith('invalid') ? (
+                {a.dailyTarget &&
+                !a.exception &&
+                a.timeResolution?.state !== 'invalid_local_time' ? (
+                  <>
+                    <span className="flex-1 min-w-0 break-words">{a.title}</span>
+                    <DailyCounter a={a} busy={busy} change={(s) => void mark(a, s)} />
+                  </>
+                ) : (!a.automatic || a.automatic === 'mobility') &&
+                  a.status !== 'paused' &&
+                  !a.timeResolution?.state?.startsWith('invalid') ? (
                   <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
                     <input
                       type="checkbox"

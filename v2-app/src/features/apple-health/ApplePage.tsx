@@ -1,3 +1,4 @@
+import { duration } from '../../lib/duration'
 import { ringRows } from './ringRows'
 import { GoalHistory } from '../goals/GoalHistory'
 import { goalsOn, useGoalHistory } from '../goals/history'
@@ -136,6 +137,7 @@ function Chart({
       </header>
       <BodyChart
         title={title}
+        formatValue={unit === 'h min' ? duration : undefined}
         unit={unit}
         period={period}
         compact
@@ -290,6 +292,13 @@ function GoalsEditor({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
+    const hours = form.get('sleepHours'),
+      remainder = form.get('sleepMinutes')
+    const sleep = hours === '' && remainder === '' ? null : Number(hours) * 60 + Number(remainder)
+    if (sleep !== null && (!Number.isInteger(sleep) || sleep < 1 || sleep > 1440)) {
+      setError('Das Schlafziel muss zwischen 1 Minute und 24 Stunden liegen.')
+      return
+    }
     const read = (key: string) => (form.get(key) === '' ? null! : Number(form.get(key)))
     setBusy(true)
     setError('')
@@ -299,7 +308,7 @@ function GoalsEditor({
         p_exercise: read('exercise'),
         p_stand: read('stand'),
         p_revision: goals?.revision ?? 0,
-        p_sleep: read('sleep'),
+        p_sleep: sleep!,
         p_steps: read('steps'),
         p_minutes: read('minutes'),
       })
@@ -339,9 +348,35 @@ function GoalsEditor({
           <h2 id="apple-goal-title" className="text-xl font-semibold">
             Persönliche Ziele
           </h2>
+          <fieldset className="grid grid-cols-2 gap-3">
+            <legend>Schlaf pro Nacht</legend>
+            <label>
+              Stunden
+              <Input
+                name="sleepHours"
+                type="number"
+                step={1}
+                min={0}
+                max={24}
+                defaultValue={
+                  goals?.sleep_minutes == null ? '' : Math.floor(goals.sleep_minutes / 60)
+                }
+              />
+            </label>
+            <label>
+              Minuten
+              <Input
+                name="sleepMinutes"
+                type="number"
+                step={1}
+                min={0}
+                max={59}
+                defaultValue={goals?.sleep_minutes == null ? '' : goals.sleep_minutes % 60}
+              />
+            </label>
+          </fieldset>
           {(
             [
-              ['sleep', 'Schlaf pro Nacht (min)', 1440, goals?.sleep_minutes],
               ['steps', 'Schritte pro Tag', 200000, goals?.daily_steps],
               ['minutes', 'Trainingsminuten pro Woche', 10080, goals?.weekly_minutes],
               ['move', 'Bewegen (kcal/Tag)', 100000, goals?.move_kcal],
@@ -386,11 +421,7 @@ const phaseColors: Record<string, string> = {
   Asleep: 'var(--success)',
   Unspecified: 'var(--muted)',
 }
-function duration(minutes?: number | null) {
-  if (minutes == null) return '—'
-  const rounded = Math.round(minutes)
-  return Math.floor(rounded / 60) + ' h ' + (rounded % 60) + ' min'
-}
+
 function Sleep({
   report,
   period,
@@ -446,7 +477,7 @@ function Sleep({
               clock(night?.start, night?.startClock) + ' – ' + clock(night?.end, night?.endClock)
             }
           />
-          <Tile label="Wachzeit" value={num(night?.awakeMinutes, 'min')} />
+          <Tile label="Wachzeit" value={duration(night?.awakeMinutes)} />
           <Tile label="Schlafziel" value={duration(goals?.sleep_minutes)} />
           <Tile label="Schlafeffizienz" value={num(efficiency, '%')} />
           <Tile label="Wachphasen" value={num(night?.awake)} />
@@ -525,7 +556,7 @@ function Sleep({
                     className="mr-2 inline-block h-2 w-2 rounded-full"
                     style={{ backgroundColor: phaseColors[p.stage] }}
                   />
-                  {stages[p.stage]} · {num(p.minutes, 'min')}
+                  {stages[p.stage]} · {duration(p.minutes)}
                 </p>
               ))}
             </div>
@@ -536,12 +567,10 @@ function Sleep({
       </Card>
       <Chart
         title="Schlafdauer im Verlauf"
-        unit="h"
+        unit="h min"
         period={period}
         controls={<PeriodSelect {...range} />}
-        points={all.flatMap((n) =>
-          n.minutes === null ? [] : [{ day: n.day, value: n.minutes / 60 }],
-        )}
+        points={all.flatMap((n) => (n.minutes === null ? [] : [{ day: n.day, value: n.minutes }]))}
       />
       <Value
         label="Ø Schlafdauer"

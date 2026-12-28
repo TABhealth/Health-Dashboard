@@ -32,6 +32,9 @@ export type Activity = {
   automatic?: 'supplements' | 'strength' | 'mobility'
   instanceId?: string
   taskId?: string
+  dailyTarget?: number
+  executions?: number
+  linkedCredit?: boolean
   revision?: number
   id: string
   routineId: string | null

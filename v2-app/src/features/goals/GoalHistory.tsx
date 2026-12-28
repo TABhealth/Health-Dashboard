@@ -1,3 +1,4 @@
+import { duration } from '../../lib/duration'
 import type { useGoalHistory } from './history'
 const labels: Record<string, string> = {
   kcal: 'Energie (kcal)',
@@ -9,7 +10,7 @@ const labels: Record<string, string> = {
   fibre: 'Ballaststoffe (g)',
   daily_steps: 'Schritte',
   weekly_minutes: 'Training (min/Woche)',
-  sleep_minutes: 'Schlaf (min)',
+  sleep_minutes: 'Schlaf',
   weekly: 'Einheiten/Woche',
   yearly: 'Einheiten/Jahr',
 }
@@ -28,7 +29,8 @@ export function GoalHistory({ result }: { result: ReturnType<typeof useGoalHisto
             return (
               (old ?? null) !== v && (
                 <p key={key}>
-                  {labels[key] ?? key} · {old ?? '—'} → {v ?? '—'}
+                  {labels[key] ?? key} · {key === 'sleep_minutes' ? duration(old) : (old ?? '—')} →{' '}
+                  {key === 'sleep_minutes' ? duration(v) : (v ?? '—')}
                 </p>
               )
             )

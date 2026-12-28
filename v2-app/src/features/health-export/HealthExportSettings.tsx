@@ -1,3 +1,4 @@
+import { duration } from '../../lib/duration'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Badge, Button, Card, Input, Select } from '../../components/ui'
@@ -104,6 +105,8 @@ function metricName(key: string) {
   return seriesLabels[series[1]] + suffix[series[2]]
 }
 function changeValues(c: Change) {
+  if (c.metric.startsWith('sleep_analysis_') && c.unit === 'hr')
+    return (c.before === null ? '' : duration(c.before * 60) + ' → ') + duration(c.after * 60)
   const minutes = c.unit === 's' && ['workout_duration', 'workout_elapsed'].includes(c.metric)
   const format = (n: number) =>
     minutes

@@ -300,3 +300,46 @@ assert.equal(
 console.log(
   'Routine-Paralleltests bestanden: Materialisierung, Revisionen, Verschiebung, Isolation und direkte Zugriffe.',
 )
+
+const dailyId = randomUUID(),
+  dailyVersion = randomUUID()
+await insert('routine_definitions', { id: dailyId, user_id: a.id })
+await insert('routine_versions', {
+  id: dailyVersion,
+  user_id: a.id,
+  routine_id: dailyId,
+  effective_from: '2026-01-01',
+  title: 'Synthetic count',
+  category: 'Sonstiges',
+  recurrence_kind: 'daily',
+  daily_target: 2,
+})
+const instance = await materialize({
+  ...material,
+  p_routine_id: dailyId,
+  p_version_id: dailyVersion,
+})
+assert.equal(instance.status, 200)
+const plus = () =>
+  rpc('health_os_v2_change_routine_status', {
+    p_instance_id: instance.data.id,
+    p_task_id: null,
+    p_status: 'completed',
+    p_moved_to_date: null,
+    p_expected_revision: 0,
+    p_client_request_id: randomUUID(),
+  })
+const race = await Promise.all([plus(), plus()])
+assert.equal(race.filter((r) => r.status === 200).length, 1)
+assert.equal(race.find((r) => r.status === 200).data.executions, 1)
+const tracker = {
+  p_owner: a.id,
+  p_id: randomUUID(),
+  p_revision: 0,
+  p_action: 'create_many',
+  p_name: 'Test',
+}
+assert.ok((await rpc('edit_tracker', tracker)).status < 300)
+const inc = () =>
+  rpc('edit_tracker', { ...tracker, p_action: 'increment', p_day: '2026-03-29', p_revision: 1 })
+assert.equal((await Promise.all([inc(), inc()])).filter((r) => r.status < 300).length, 1)

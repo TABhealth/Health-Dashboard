@@ -47,6 +47,7 @@ export function Editor({
   const [rule, change] = useState(
     v && v.end_date === v.effective_from ? 'once' : (v?.recurrence_kind ?? 'daily'),
   )
+  const [target, setTarget] = useState(v?.daily_target ?? 1)
   const [days, select] = useState(v?.weekdays ?? [])
   const [n, setN] = useState(v?.interval_count ?? v?.weekly_target ?? v?.month_day ?? 1)
   const start = v
@@ -108,6 +109,21 @@ export function Editor({
               ))}
             </Select>
           </label>
+          {rule !== 'weekly_target' && rule !== 'once' && (
+            <label>
+              Durchführungen pro Tag
+              <Input
+                name="dailyTarget"
+                type="number"
+                step={1}
+                min={1}
+                max={32767}
+                required
+                value={target || ''}
+                onChange={(e) => setTarget(Number(e.target.value))}
+              />
+            </label>
+          )}
           {rule === 'weekdays' && (
             <fieldset className="sm:col-span-2">
               <legend>Wochentage</legend>
@@ -160,6 +176,9 @@ export function Editor({
           )}
           <p className="self-end rounded-lg bg-primary/10 p-3 font-semibold text-primary sm:col-span-2">
             {labelRule(rule, days, n)}
+            {target > 1 && rule !== 'weekly_target' && rule !== 'once'
+              ? ' · ' + target + '× pro Tag'
+              : ''}
             {rule === 'once' && date ? ' am ' + stamp(date) : ''}
           </p>
           <label>

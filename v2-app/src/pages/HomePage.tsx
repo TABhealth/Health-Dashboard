@@ -1,3 +1,4 @@
+import { duration } from '../lib/duration'
 import { Tracker } from '../features/dashboard/Tracker'
 import '../features/dashboard/dashboard.css'
 import { Metric, Panel, DashboardGrid } from '../features/dashboard/Elements'
@@ -68,7 +69,7 @@ function Dashboard({ owner }: { owner: string }) {
   const distance = find('walking_running_distance')?.total
   const vo2 = appleReport && dailyRows(appleReport, 'vo2_max').at(-1)
   const live: Record<string, [typeof Moon, string, string | undefined, string]> = {
-    sleep: [Moon, num(night?.minutes, 'min'), night?.day, '/schlaf'],
+    sleep: [Moon, duration(night?.minutes), night?.day, '/schlaf'],
     'resting-heart-rate': [HeartPulse, num(pulse?.latest, 'bpm'), pulse?.day, '/vitalwerte'],
     hrv: [Activity, num(variability?.latest, 'ms'), variability?.day, '/vitalwerte'],
     steps: [Footprints, num(find('step_count')?.total), find('step_count')?.day, '/aktivitaet'],

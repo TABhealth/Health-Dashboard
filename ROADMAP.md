@@ -1,5 +1,9 @@
 # Health OS 2027 – Roadmap
 
+## Tageszähler und Schlafdarstellung · Migration 73
+
+Mehrfach- und Jahresansicht des Trackers, sechs zusätzliche Routinekategorien, Tageshäufigkeiten und einheitliche Schlafdauer umgesetzt. Manuell abgenommen und zur Veröffentlichung freigegeben. Migration 73 in V2 angewendet. 539 Datenbanktests und 242 Frontendtests lokal bestanden. RLS, MFA und Schreibrechte produktiv anhand der Systemkataloge überprüft.
+
 ## Dashboard und Aktivitätstracker · manuell abgenommen
 
 Das Dashboard ist verbindliche Designreferenz. Neun Bereiche und acht Kennzahlen sind konfigurierbar. Der Aktivitätstracker ist zusätzlich unter Übersicht & Planung nach Routinen sowie mobil über Mehr erreichbar. Beide Ansichten verwenden denselben Monatskalender und dieselben kontobezogenen Einträge. Aktualisierung beim Laden und Fensterfokus. Migrationen 68–72 im V2-Produktionsprojekt angewendet. RLS, MFA und effektive Zugriffsrechte der fünf neuen Tabellen sowie Tracker-Schreibfunktion anhand der Systemkataloge geprüft. Die folgenden Stände sind historisch.

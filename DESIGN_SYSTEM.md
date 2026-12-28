@@ -2,6 +2,8 @@
 
 ## Dashboard · verbindliche Designreferenz
 
+Tracker zeigen Tage und Durchführungen getrennt. Im Mehrfachmodus erhöht Antippen den Stand, Minus und Plus bearbeiten den ausgewählten Tag. Die Jahresübersicht verwendet zwölf kleine Monatskalender mit Montag als erster Spalte. Routinen verwenden denselben Tageszähler auf Dashboard, Tages- und Wochenplan. Schlafdauer wird erst zur Anzeige auf Minuten gerundet und in Stunden und Minuten ausgegeben, auch in Diagrammen und Detailwerten.
+
 Die geschützte Seite /aktivitaetstracker verwendet dieselbe Trackerkarte mit einer Seitenüberschrift und begrenzter Kalenderbreite. Mobil über Mehr erreichbar. Der Aktivitätstracker bleibt frei verschiebbar. Montag eröffnet die Kalenderwoche. Petrolfläche und gedrückter Zustand zeigen Markierungen an, eine feine Kontur kennzeichnet heute. Archivierte Kalender bleiben lesbar. Plus und Einstellungen öffnen den Namensdialog.
 
 Das abgenommene Dashboard ersetzt Körperentwicklung als verbindliche Referenz für alle Module. Bestehende Ansichten werden erst auf gesonderten Auftrag angepasst. Umsetzung in [dashboard.css](v2-app/src/features/dashboard/dashboard.css) und [Elements.tsx](v2-app/src/features/dashboard/Elements.tsx).

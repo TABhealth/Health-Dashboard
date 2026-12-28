@@ -1,3 +1,4 @@
+import { duration } from '../../lib/duration'
 import { useState } from 'react'
 import { Button, Input, Select } from '../../components/ui'
 import { useAuth } from '../auth/AuthContext'
@@ -17,7 +18,11 @@ export function Corrections({ points, reload }: { points: Point[]; reload: () =>
   const last = p.history[0]
   const active = last?.original === p.value ? last.replacement : null
   const display = (v: string) =>
-    p.unit === 'Phase' ? stages[v] : v.replace('.', ',') + ' ' + p.unit
+    p.section === 'schlaf' && p.unit === 'hr'
+      ? duration(Number(v) * 60)
+      : p.unit === 'Phase'
+        ? stages[v]
+        : v.replace('.', ',') + ' ' + p.unit
   async function save(v: string | null) {
     if (!session || busy) return
     if (v !== null && !valid(p, v)) {

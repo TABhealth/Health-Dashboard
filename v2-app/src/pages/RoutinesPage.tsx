@@ -1,3 +1,4 @@
+import { DailyCounter } from '../features/routines/DailyCounter'
 import { PageHeader } from '../components/ui'
 import { describe } from '../features/routines/rules'
 import { Editor } from '../features/routines/Editor'
@@ -48,6 +49,12 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
   const [showForm, setShowForm] = useState(false)
   const categories = Array.from(
     new Set([
+      'Sonstiges',
+      'Körperpflege & Hygiene',
+      'Kognition & Lernen',
+      'Koordination',
+      'Mentales Wohlbefinden',
+      'Organisation & Planung',
       ...navigationGroups[1].items.map((i) => i[0]),
       ...(catalog?.routines.flatMap((r) => r.routine_versions.map((v) => v.category)) ?? []),
     ]),
@@ -155,6 +162,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const nullable = (name: string) => String(f.get(name) || '') || undefined
+    const dailyTarget = Number(f.get('dailyTarget') ?? 1)
     const args = {
       p_title: String(f.get('title')),
       p_category: String(f.get('category')),
@@ -177,6 +185,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
       await perform(() =>
         service.createVersion({
           routine_id: edit,
+          daily_target: dailyTarget,
           title: args.p_title,
           category: args.p_category,
           description: args.p_description,
@@ -192,7 +201,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
           weekly_target: args.p_weekly_target,
         }),
       )
-    else await perform(() => service.createRoutine(args, nullable('module')))
+    else await perform(() => service.createRoutine(args, nullable('module'), dailyTarget))
   }
   async function change(a: Activity, status: Activity['status'], move?: string) {
     if (plan) await perform(() => setActivity(service, plan, a, status, move))
@@ -409,7 +418,13 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
                             }
                           </span>
                         )}
-                        {!a.automatic &&
+                        {a.dailyTarget &&
+                          !a.exception &&
+                          a.timeResolution?.state !== 'invalid_local_time' && (
+                            <DailyCounter a={a} busy={busy} change={(s) => void change(a, s)} />
+                          )}
+                        {!a.dailyTarget &&
+                          !a.automatic &&
                           !a.exception &&
                           a.timeResolution?.state !== 'invalid_local_time' &&
                           a.status !== 'completed' && (
@@ -440,6 +455,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
                         <ErrorState>{a.timeResolution.message}</ErrorState>
                       ) : (
                         !a.automatic &&
+                        !(a.dailyTarget && a.executions) &&
                         !a.exception && (
                           <details>
                             <summary className="cursor-pointer py-2 text-sm text-muted">
@@ -652,6 +668,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
                         <h3 className="text-lg font-semibold">{v.title}</h3>
                         <p className="text-sm text-muted">
                           {describe(v)}
+                          {v.daily_target > 1 ? ' · ' + v.daily_target + '× pro Tag' : ''}
                           {v.local_time ? ' · ' + v.local_time.slice(0, 5) : ''}
                           {v.duration_minutes ? ' · ' + v.duration_minutes + ' Min.' : ''}
                         </p>

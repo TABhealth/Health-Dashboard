@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 72)
+assert.equal(files.length, 73)
 const sql = `begin;
 do $$begin if exists(select from pg_roles where rolname='health_os_strength_edit') then
  grant health_os_strength_edit to postgres;
@@ -83,7 +83,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '72 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '73 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

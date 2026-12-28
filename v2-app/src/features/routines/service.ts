@@ -210,6 +210,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       const event = snap.events.find((e) => e.instance_id === i.id)
       items.set(i.id, {
         instanceId: i.id,
+        executions: event?.executions ?? (event?.status === 'completed' ? 1 : 0),
         revision: event?.revision ?? 0,
         id: i.id,
         routineId: i.routine_id,
@@ -280,10 +281,15 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     if (mobility.error) throw mobility.error
     const mobilityData = mobility.data as unknown as MobilityData
     const mobilityRows = mobilityPlan(mobilityData, start, end)
-    const all = [...items.values(), ...mobilityRows]
-    const paths = new Map(snap.versions.map((v) => [v.id, v.module_path]))
-    for (const a of all) if (a.versionId) a.modulePath = paths.get(a.versionId)
-    const linked = all.filter((a) => a.instanceId && a.status === 'completed')
+    const all: Activity[] = [...items.values(), ...mobilityRows]
+    const paths = new Map(snap.versions.map((v) => [v.id, v]))
+    for (const a of all)
+      if (a.versionId) {
+        const v = paths.get(a.versionId)
+        a.modulePath = v?.module_path
+        if (v && v.daily_target > 1) a.dailyTarget = v.daily_target
+      }
+    const linked = all.filter((a) => a.instanceId && (a.status === 'completed' || !!a.executions))
     for (let i = 0; i < linked.length; i += 100) {
       const chunk = linked.slice(i, i + 100)
       const links = await client
@@ -297,7 +303,8 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       if (links.error) throw links.error
       for (const row of chunk)
         if (links.data.some((l) => l.instance_id === row.instanceId)) {
-          row.automatic = 'strength'
+          if (row.dailyTarget) row.linkedCredit = true
+          else row.automatic = 'strength'
           row.modulePath = '/krafttraining?ansicht=history'
         }
     }
@@ -312,7 +319,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     const weeklyTargets = plan.weeklyTargets.map((target) => ({
       ...target,
       title: versions.find((v) => v.id === target.versionId)?.title,
-      modulePath: paths.get(target.versionId),
+      modulePath: paths.get(target.versionId)?.module_path,
       entries: all.filter(
         (a) =>
           a.routineId === target.routineId &&
@@ -477,11 +484,22 @@ export function createRoutineService(client: SupabaseClient<Database>) {
         if (count === null || count > data.length) throw { code: '22023' }
         return data
       }),
-    createRoutine: (input: Functions['health_os_v2_create_routine']['Args'], modulePath?: string) =>
+    createRoutine: (
+      input: Functions['health_os_v2_create_routine']['Args'],
+      modulePath?: string,
+      dailyTarget = 1,
+    ) =>
       run(async () => {
-        const { data, error } = modulePath
-          ? await client.rpc('create_linked_routine', { ...input, p_module_path: modulePath })
-          : await client.rpc('health_os_v2_create_routine', input)
+        const { data, error } =
+          dailyTarget > 1
+            ? await client.rpc('create_counted_routine', {
+                ...input,
+                p_daily_target: dailyTarget,
+                p_module_path: modulePath ?? null,
+              } as Functions['create_counted_routine']['Args'])
+            : modulePath
+              ? await client.rpc('create_linked_routine', { ...input, p_module_path: modulePath })
+              : await client.rpc('health_os_v2_create_routine', input)
         if (error) throw error
         return data
       }),

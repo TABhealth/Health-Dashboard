@@ -28,6 +28,7 @@ export type ChartSeries = {
 export function BodyChart({
   series,
   period,
+  formatValue,
   unit,
   title,
   hasMeasurements = true,
@@ -38,6 +39,7 @@ export function BodyChart({
 }: {
   series: ChartSeries[]
   period: Period
+  formatValue?: (value: number) => string
   unit: string
   title: string
   hasMeasurements?: boolean
@@ -77,7 +79,7 @@ export function BodyChart({
   const start = dayNumber(period.start),
     end = dayNumber(period.end) + 1,
     height = 260,
-    left = 55,
+    left = formatValue ? 88 : 55,
     right = width - 20,
     top = 18,
     bottom = 222
@@ -106,7 +108,7 @@ export function BodyChart({
   const labels: { cx: number; cy: number; label: string }[] = []
   let boundary = right + 1
   for (const p of [...(primary?.points ?? [])].sort((a, b) => b.x - a.x)) {
-    const label = formatNumber(p.value) + ' ' + unit
+    const label = formatValue ? formatValue(p.value) : formatNumber(p.value) + ' ' + unit
     const half = label.length * 3.8 + 5
     const cx = Math.max(left + half, Math.min(right - half, x(p.x)))
     if (cx + half > boundary || Math.abs(cx - x(p.x)) > half) continue
@@ -291,7 +293,7 @@ export function BodyChart({
                     fontSize="12"
                     fill="currentColor"
                   >
-                    {formatNumber(value)}
+                    {formatValue ? formatValue(value) : formatNumber(value)}
                   </text>
                 </g>
               )
@@ -380,7 +382,11 @@ export function BodyChart({
                 {selected.series} · {displayDay(selected.day)}
                 {selected.measuredAt &&
                   ` · ${new Date(selected.measuredAt).toISOString().slice(11, 16)} UTC`}{' '}
-                · {formatNumber(selected.value)} {unit} · {sourceLabel(selected.source)}
+                ·{' '}
+                {formatValue
+                  ? formatValue(selected.value)
+                  : formatNumber(selected.value) + ' ' + unit}{' '}
+                · {sourceLabel(selected.source)}
                 {selected.kind &&
                   ` · ${selected.kind === 'estimated' ? 'Geschätzt' : selected.kind === 'calculated' ? 'Berechnet' : 'Gemessen'}`}
               </span>
@@ -396,7 +402,8 @@ export function BodyChart({
               <ul className="space-y-2 text-sm">
                 {points.slice(page * 50, (page + 1) * 50).map((p, i) => (
                   <li key={`${page}-${i}`}>
-                    {displayDay(p.day)} · {p.series}: {formatNumber(p.value)} {unit} ·{' '}
+                    {displayDay(p.day)} · {p.series}:{' '}
+                    {formatValue ? formatValue(p.value) : formatNumber(p.value) + ' ' + unit} ·{' '}
                     {sourceLabel(p.source)}
                   </li>
                 ))}

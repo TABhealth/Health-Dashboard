@@ -1,3 +1,4 @@
+import { duration } from '../../lib/duration'
 import { Link } from 'react-router-dom'
 import { dailyRows, nights, num } from '../apple-health/model'
 import { ringRows } from '../apple-health/ringRows'
@@ -73,10 +74,7 @@ export function ActivityPanel({ apple, today }: Props) {
             <Link to="/schlaf">
               Ø Schlaf{' '}
               {sleep.length
-                ? num(
-                    Math.round(sleep.reduce((v, r) => v + (r.minutes ?? 0), 0) / sleep.length),
-                    'min',
-                  )
+                ? duration(sleep.reduce((v, r) => v + r.minutes!, 0) / sleep.length)
                 : '—'}{' '}
               · {sleep.length}/7 Nächte
             </Link>

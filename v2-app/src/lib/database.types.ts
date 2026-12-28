@@ -5,17 +5,20 @@ export type Database = {
     Tables: {
       activity_marks: {
         Row: {
+          executions: number
           local_date: string
           tracker_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          executions?: number
           local_date: string
           tracker_id: string
           user_id: string
         }
         Update: {
+          executions?: number
           local_date?: string
           tracker_id?: string
           user_id?: string
@@ -34,6 +37,7 @@ export type Database = {
         Row: {
           archived: boolean
           id: string
+          multiple: boolean
           name: string
           revision: number
           user_id: string
@@ -42,6 +46,7 @@ export type Database = {
         Insert: {
           archived?: boolean
           id: string
+          multiple?: boolean
           name: string
           revision?: number
           user_id: string
@@ -49,6 +54,7 @@ export type Database = {
         Update: {
           archived?: boolean
           id?: string
+          multiple?: boolean
           name?: string
           revision?: number
           user_id?: string
@@ -883,11 +889,13 @@ export type Database = {
         Row: {
           client_request_id: string
           created_at: string
+          executions: number | null
           expected_revision: number
           id: string
           instance_id: string | null
           moved_to_date: string | null
           occurred_at: string
+          requested_status: string | null
           revision: number
           status: string
           task_id: string | null
@@ -897,11 +905,13 @@ export type Database = {
         Insert: {
           client_request_id: string
           created_at?: string
+          executions?: number | null
           expected_revision: number
           id?: string
           instance_id?: string | null
           moved_to_date?: string | null
           occurred_at?: string
+          requested_status?: string | null
           revision: number
           status: string
           task_id?: string | null
@@ -910,11 +920,13 @@ export type Database = {
         Update: {
           client_request_id?: string
           created_at?: string
+          executions?: number | null
           expected_revision?: number
           id?: string
           instance_id?: string | null
           moved_to_date?: string | null
           occurred_at?: string
+          requested_status?: string | null
           revision?: number
           status?: string
           task_id?: string | null
@@ -975,6 +987,7 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          daily_target: number
           day_period: string | null
           description: string | null
           duration_minutes: number | null
@@ -997,6 +1010,7 @@ export type Database = {
         Insert: {
           category: string
           created_at?: string
+          daily_target?: number
           day_period?: string | null
           description?: string | null
           duration_minutes?: number | null
@@ -1018,6 +1032,7 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          daily_target?: number
           day_period?: string | null
           description?: string | null
           duration_minutes?: number | null
@@ -1454,6 +1469,27 @@ export type Database = {
     }
     Functions: {
       apple_health_report: { Args: { p_from: string; p_to: string }; Returns: Json }
+      create_counted_routine: {
+        Args: {
+          p_category: string
+          p_daily_target: number
+          p_day_period?: string
+          p_description?: string
+          p_duration_minutes?: number
+          p_effective_from: string
+          p_end_date?: string
+          p_interval_count?: number
+          p_local_time?: string
+          p_module_path: string
+          p_month_day?: number
+          p_priority?: number
+          p_recurrence_kind: string
+          p_title: string
+          p_weekdays?: number[]
+          p_weekly_target?: number
+        }
+        Returns: string
+      }
       create_linked_routine: {
         Args: {
           p_category: string
@@ -1523,11 +1559,13 @@ export type Database = {
         Returns: {
           client_request_id: string
           created_at: string
+          executions: number | null
           expected_revision: number
           id: string
           instance_id: string | null
           moved_to_date: string | null
           occurred_at: string
+          requested_status: string | null
           revision: number
           status: string
           task_id: string | null
@@ -1637,11 +1675,13 @@ export type Database = {
         Returns: {
           client_request_id: string
           created_at: string
+          executions: number | null
           expected_revision: number
           id: string
           instance_id: string | null
           moved_to_date: string | null
           occurred_at: string
+          requested_status: string | null
           revision: number
           status: string
           task_id: string | null

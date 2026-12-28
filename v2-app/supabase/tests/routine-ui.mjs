@@ -182,6 +182,28 @@ try {
         })
       }
   await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('http://127.0.0.1:5173/routinen')
+  await page.getByRole('button', { name: 'Neue Routine', exact: true }).click()
+  await page.getByLabel('Name', { exact: true }).fill('Test doppelter Eintrag')
+  await page.getByLabel('Gesundheitskategorie').selectOption('Sonstiges')
+  await page.getByLabel('Durchführungen pro Tag').fill('2')
+  await page.getByRole('button', { name: 'Routine speichern', exact: true }).click()
+  await page.getByText('Gespeichert.', { exact: true }).waitFor()
+  const plus = page.getByRole('button', {
+    name: 'Eine Durchführung bestätigen: Test doppelter Eintrag',
+  })
+  const undo = page.getByRole('button', {
+    name: 'Eine Durchführung zurücknehmen: Test doppelter Eintrag',
+  })
+  await page.goto('http://127.0.0.1:5173/mein-tag')
+  await plus.click()
+  await page.getByText('1/2', { exact: true }).first().waitFor()
+  await page.goto('http://127.0.0.1:5173/')
+  await plus.click()
+  await page.getByText('2/2', { exact: true }).first().waitFor()
+  await page.goto('http://127.0.0.1:5173/wochenplan')
+  await undo.first().click()
+  await page.getByText('1/2', { exact: true }).first().waitFor()
   await page.getByLabel('Benutzerkonto').click()
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
   await page.waitForURL('**/login')
