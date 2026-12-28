@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { GoalHistory } from '../goals/GoalHistory'
+import { useGoalHistory } from '../goals/history'
 import { AnalyticsVisuals } from './AnalyticsVisuals'
 import { createBodyService } from '../body/service'
 import { representativeMeasurements, dayInZone } from '../body/analytics/prepare'
@@ -14,25 +17,44 @@ import { Button } from '../../components/ui'
 
 type SetRow = Tables<'strength_sets'>
 export function StrengthStats({
+  calendar,
   compact = false,
   refresh = 0,
 }: {
+  calendar?: { today: string; weekStart: number }
   compact?: boolean
   refresh?: number
 }) {
   const session = useContext(AuthContext)?.session
   return (
     session && (
-      <Report key={session.user.id} owner={session.user.id} compact={compact} refresh={refresh} />
+      <Report
+        key={session.user.id}
+        owner={session.user.id}
+        compact={compact}
+        calendar={calendar}
+        refresh={refresh}
+      />
     )
   )
 }
-function Report({ owner, compact, refresh }: { owner: string; compact: boolean; refresh: number }) {
+function Report({
+  owner,
+  compact,
+  refresh,
+  calendar,
+}: {
+  calendar?: { today: string; weekStart: number }
+  owner: string
+  compact: boolean
+  refresh: number
+}) {
   const { client } = useAuth()
   const [sessions, setSessions] = useState<Tables<'strength_sessions'>[]>()
   const [rows, setRows] = useState<SetRow[]>([])
   const [catalog, library] = useState<Tables<'strength_exercises'>[]>([])
   const [goal, goals] = useState<Tables<'strength_goals'> | null>(null)
+  const goalHistory = useGoalHistory(compact ? '' : 'strength_goals', goal)
   const [context, setContext] = useState<
     Record<string, { weight?: number; kcal: number | null; complete: boolean }>
   >({})
@@ -45,7 +67,7 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
       const workouts: Tables<'strength_sessions'>[] = [],
         sets: SetRow[] = []
       for (let offset = 0; ; offset += 500) {
-        const r = await client
+        const query = client
           .from('strength_sessions')
           .select('*')
           .eq('user_id', owner)
@@ -53,6 +75,15 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
           .order('started_at')
           .order('id')
           .range(offset, offset + 499)
+        if (compact)
+          query.gte(
+            'started_at',
+            Temporal.Now.plainDateISO()
+              .with({ month: 1, day: 1 })
+              .subtract({ days: 8 })
+              .toString() + 'T00:00:00Z',
+          )
+        const r = await query
         if (r.error) throw r.error
         workouts.push(...r.data)
         if (r.data.length < 500) break
@@ -137,8 +168,11 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
       active = false
     }
   }, [client, owner, compact, refresh, revision])
-  const today = Temporal.Now.plainDateISO()
-  const week = today.subtract({ days: today.dayOfWeek - 1 }),
+  const today =
+    compact && calendar ? Temporal.PlainDate.from(calendar.today) : Temporal.Now.plainDateISO()
+  const week = today.subtract({
+      days: (today.dayOfWeek - (compact ? (calendar?.weekStart ?? 1) : 1) + 7) % 7,
+    }),
     year = today.with({ month: 1, day: 1 })
   const start =
     period === 'all'
@@ -166,6 +200,27 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
       }) ?? []
     )
   }
+  if (compact)
+    return (
+      <Link className="dash-line" to="/krafttraining">
+        <span>Krafttraining</span>
+        {error ? (
+          <span role="alert">{error}</span>
+        ) : !sessions ? (
+          <span>…</span>
+        ) : (
+          <span>
+            <span className="sr-only">Diese Woche </span>
+            {between(week, today).length}
+            {goal?.weekly ? ' / ' + goal.weekly : ''} Einheiten
+            <small className="block text-muted">
+              Dieses Jahr {between(year, today).length}
+              {goal?.yearly ? ' / ' + goal.yearly : ''}
+            </small>
+          </span>
+        )}
+      </Link>
+    )
   const current = between(start, today)
   const ids = new Set(current.map((s) => s.id)),
     selected = rows.filter((s) => ids.has(s.session_id))
@@ -183,9 +238,7 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
             {goal?.weekly ? ' / ' + goal.weekly : ''} · Dieses Jahr {between(year, today).length}
             {goal?.yearly ? ' / ' + goal.yearly : ''}
           </p>
-          {compact ? (
-            <a href="/krafttraining">Training öffnen</a>
-          ) : (
+          {
             <>
               <select
                 className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
@@ -325,8 +378,9 @@ function Report({ owner, compact, refresh }: { owner: string; compact: boolean; 
                   <Button>Ziele speichern</Button>
                 </form>
               </details>
+              <GoalHistory result={goalHistory} />
             </>
-          )}
+          }
         </>
       )}
     </section>

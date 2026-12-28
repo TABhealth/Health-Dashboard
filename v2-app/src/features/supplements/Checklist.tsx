@@ -6,11 +6,13 @@ export function Checklist({
   entries,
   date,
   compact = false,
+  stacked = false,
   refresh,
 }: {
   entries: Entry[]
   date: string
   compact?: boolean
+  stacked?: boolean
   refresh: (message: string) => void
 }) {
   const { client } = useAuth()
@@ -61,7 +63,18 @@ export function Checklist({
                 onChange={(e) => void mark(item, e.target.checked ? 'taken' : 'open')}
               />
               <span className="min-w-0 break-words">
-                <strong>{p.name}</strong> · {fmt(p.amount)} {p.form}
+                {stacked ? (
+                  <>
+                    <span className="block font-normal">{p.name}</span>
+                    <span className="block text-muted dash-dose">
+                      {fmt(p.amount)} {p.form}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{p.name}</strong> · {fmt(p.amount)} {p.form}
+                  </>
+                )}
                 {!compact && (
                   <span className="block text-sm text-muted">
                     {p.ingredients

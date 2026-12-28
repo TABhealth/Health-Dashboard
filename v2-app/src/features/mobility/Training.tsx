@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, ProgressBar } from '../../components/ui'
 import { clock, type Exercise, type Program } from './model'
-type Timer = {
+export type Timer = {
   index: number
   remaining: number
   until: number | null
@@ -18,6 +18,8 @@ function advance(t: Timer, skip = false): Timer {
   }
 }
 export function Training({
+  storage,
+  initial,
   program: p,
   exercises,
   close,
@@ -25,6 +27,8 @@ export function Training({
   busy,
   error,
 }: {
+  storage: { key: string; id: string; day: string }
+  initial?: Timer
   program: Program
   exercises: Exercise[]
   close: () => void
@@ -32,13 +36,28 @@ export function Training({
   busy: boolean
   error: string
 }) {
-  const [timer, set] = useState<Timer>(() => ({
-    index: 0,
-    remaining: p.steps[0].seconds * 1000,
-    until: Date.now() + p.steps[0].seconds * 1000,
+  const [timer, set] = useState<Timer>(
+    () =>
+      initial ?? {
+        index: 0,
+        remaining: p.steps[0].seconds * 1000,
+        until: Date.now() + p.steps[0].seconds * 1000,
 
-    skipped: [],
-  }))
+        skipped: [],
+      },
+  )
+  const [storageError, warn] = useState(false)
+  const { id, key, day } = storage
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({ id, day, programId: p.id, revision: p.revision, timer }),
+      )
+    } catch {
+      queueMicrotask(() => warn(true))
+    }
+  }, [id, day, key, p.id, p.revision, timer])
   const [now, tick] = useState(() => Date.now())
   const elapsed = p.steps
     .slice(0, timer.index)
@@ -113,6 +132,9 @@ export function Training({
             </Button>
           )}
         </div>
+      )}
+      {storageError && (
+        <p role="alert">Zwischenspeichern nicht möglich. Bitte Seite geöffnet lassen.</p>
       )}
       {error && <p role="alert">{error}</p>}
       <Button

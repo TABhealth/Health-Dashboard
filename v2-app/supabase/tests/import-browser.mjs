@@ -2,7 +2,6 @@ import './browser-policy.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { chromium, expect } from '@playwright/test'
 import { syntheticWithingsHistory } from '../../src/features/imports/synthetic.ts'
@@ -119,7 +118,6 @@ try {
   await page.getByLabel('Passwort', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await page.waitForURL('http://127.0.0.1:5173/')
-  mkdirSync('qa-screenshots/imports', { recursive: true })
   for (const path of ['koerper', ''])
     for (const width of [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
@@ -131,26 +129,48 @@ try {
             page.getByRole('img', { name: /Körpergewicht im Zeitverlauf/ }),
           ).toBeVisible()
           await expect(page.getByText('Withings', { exact: false }).first()).toBeVisible()
-          const svg = page.getByRole('img').first()
-          const shown = await svg.screenshot()
-          const series = page.locator('[data-series-group="seven"]')
-          await series.evaluate((n) => (n.style.visibility = 'hidden'))
-          assert.ok(!shown.equals(await svg.screenshot()), 'imported trend is not painted')
-          await series.evaluate((n) => (n.style.visibility = ''))
-        } else
-          await expect(
-            page
-              .getByRole('article', { name: 'Gewicht im Hauptdashboard' })
-              .getByText(new RegExp(`7-Tage-Trend: ${formatNumber(analysis.endSeven.value)} kg`)),
-          ).toBeVisible()
+          const line = page.locator('path[data-series="seven"]')
+          await expect(line).toBeVisible()
+          assert.ok(
+            await line.evaluate((path) => {
+              const style = getComputedStyle(path)
+              const box = path.getBBox()
+              const frame = path.ownerSVGElement.viewBox.baseVal
+              return (
+                path.getTotalLength() > 0 &&
+                style.stroke !== 'none' &&
+                parseFloat(style.strokeWidth) > 0 &&
+                path.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+                box.x < frame.width &&
+                box.x + box.width > 0 &&
+                box.y < frame.height &&
+                box.y + box.height > 0
+              )
+            }),
+            'imported trend is not visible inside the chart',
+          )
+        } else {
+          const card = page.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
+          const trend = card.getByText(
+            '7-Tage-Trend: ' + formatNumber(analysis.endSeven.value) + ' kg',
+            { exact: true },
+          )
+          await expect(card.locator('.dash-number')).toHaveText(
+            formatNumber(analysis.latest.value) + ' kg',
+          )
+          await expect(trend).toBeAttached()
+          if (width === 390) {
+            await expect(trend).toBeHidden()
+            await expect(card.locator('.dash-spark')).toBeHidden()
+            await expect(card.locator('a')).toHaveAccessibleName(
+              'Gewicht ' + formatNumber(analysis.latest.value) + ' kg',
+            )
+          } else await expect(trend).toBeVisible()
+        }
         await page.waitForLoadState('networkidle')
         await page.keyboard.press('Tab')
         assert.ok(await page.evaluate(() => document.activeElement !== document.body))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-        await page.screenshot({
-          path: `qa-screenshots/imports/${path || 'dashboard'}-${width}-${theme}.png`,
-          fullPage: true,
-        })
       }
   await page.goto('http://127.0.0.1:5173/koerper')
   await page.getByText('Messwerthistorie', { exact: true }).click()
@@ -163,7 +183,7 @@ try {
   assert.deepEqual(errors, [])
   assert.deepEqual(blocked, [])
   console.log(
-    'Import browser passed: real local mock import, normal login, existing body/dashboard analyses, painted 7-day trend, protected imported history, keyboard and 12 light/dark screenshots at 390/768/1440; no provider/cloud requests.',
+    'Import browser passed: real local mock import, normal login, existing body/dashboard analyses, visible 7-day SVG trend, protected imported history, keyboard and 12 light/dark layouts at 390/768/1440; no provider/cloud requests.',
   )
 } catch {
   console.error('Local import browser failed; credential and URL details suppressed.')

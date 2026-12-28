@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
@@ -7,20 +8,18 @@ import { RoutineSummary } from './RoutineSummary'
 vi.mock('./service', () => ({
   createRoutineService: () => ({
     catalog: async () => ({ ok: true, data: { timezone: 'UTC' } }),
-    dayPlan: async () => ({
-      ok: true,
-      data: {
-        progress: { completed: 2, open: 1 },
-        upcoming: [],
-        activities: [{}],
-        weeklyTargets: [],
-      },
-    }),
     weekPlan: async () => ({
       ok: true,
       data: {
         progress: { completed: 4, open: 3, paused: 2 },
-        days: [{ date: '2026-12-01', progress: { completed: 2, open: 1, paused: 1 } }],
+        activities: [],
+        days: [
+          {
+            date: Temporal.Now.plainDateISO('UTC').toString(),
+            progress: { completed: 2, open: 1, paused: 0 },
+          },
+          { date: '2026-12-01', progress: { completed: 2, open: 1, paused: 1 } },
+        ],
         weeklyTargets: [
           { routineId: 'r', weekStart: '2026-11-30', target: 3, progress: { completed: 1 } },
         ],

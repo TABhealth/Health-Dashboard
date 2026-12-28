@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 67)
+assert.equal(files.length, 72)
 const sql = `begin;
 do $$begin if exists(select from pg_roles where rolname='health_os_strength_edit') then
  grant health_os_strength_edit to postgres;
@@ -22,6 +22,8 @@ grant health_os_hae to postgres;
 drop schema hae_private cascade;
 drop schema imports_private cascade;
 drop schema public cascade;
+drop owned by hos_tracker_writer;
+drop role hos_tracker_writer;
 do $$begin if exists(select from pg_roles where rolname='health_os_strength_edit') then
  drop owned by health_os_strength_edit;
  drop role health_os_strength_edit;
@@ -81,7 +83,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '67 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '72 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

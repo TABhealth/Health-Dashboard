@@ -1,3 +1,5 @@
+import { keyFor, recover } from './resume'
+import type { Timer } from './Training'
 import { useEffect, useRef, useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { useAuth } from '../auth/AuthContext'
@@ -33,7 +35,13 @@ function Workspace({ owner }: { owner: string }) {
   const [state, set] = useState<Awaited<ReturnType<typeof readMobility>>>()
   const [tab, go] = useState(tabs[0]),
     [edit, show] = useState<Edit>(),
-    [run, start] = useState<{ program: Program; id: string; day: string; exercises: Exercise[] }>()
+    [run, start] = useState<{
+      program: Program
+      timer?: Timer
+      id: string
+      day: string
+      exercises: Exercise[]
+    }>()
   const [busy, wait] = useState(false),
     [error, fail] = useState(''),
     [notice, say] = useState(''),
@@ -53,6 +61,8 @@ function Workspace({ owner }: { owner: string }) {
       readMobility(client, owner)
         .then((s) => {
           if (alive && id === seq && !lock.current) {
+            const pending = recover(owner, s.data)
+            if (pending) start({ ...pending, exercises: [...s.data.exercises, ...library] })
             set(s)
           }
         })
@@ -72,6 +82,13 @@ function Workspace({ owner }: { owner: string }) {
   }, [client, owner, revision])
   const close = () => {
     show(undefined)
+    if (run) {
+      try {
+        sessionStorage.removeItem(keyFor(owner))
+      } catch {
+        /* Browser storage disabled. */
+      }
+    }
     start(undefined)
     fail('')
     say('')
@@ -121,6 +138,8 @@ function Workspace({ owner }: { owner: string }) {
   if (run)
     return (
       <Training
+        storage={{ id: run.id, day: run.day, key: keyFor(owner) }}
+        initial={run.timer}
         program={run.program}
         exercises={run.exercises}
         busy={busy}

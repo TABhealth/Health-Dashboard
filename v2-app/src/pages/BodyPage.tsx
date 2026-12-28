@@ -1,3 +1,4 @@
+import { Corrections } from '../features/adjustments/Corrections'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
@@ -290,6 +291,12 @@ function BodyContent({ timezone }: { timezone?: string }) {
                       </ul>
                     </details>
                   </div>
+                  {m.source !== 'manual' && (
+                    <Corrections
+                      points={snapshot.adjustments?.filter((p) => p.section === m.id) ?? []}
+                      reload={() => void load()}
+                    />
+                  )}
                   {m.source === 'manual' && (
                     <div className="flex flex-wrap gap-2">
                       <Button

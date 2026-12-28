@@ -1,3 +1,7 @@
+import { AmountRow } from '../features/dashboard/Elements'
+import { GoalHistory } from '../features/goals/GoalHistory'
+import { goalsOn, useGoalHistory } from '../features/goals/history'
+import { PageHeader } from '../components/ui'
 import { itemsOf, valuesOf, type Item } from '../features/nutrition/snapshot'
 import { useContext } from 'react'
 import { AuthContext } from '../features/auth/AuthContext'
@@ -74,6 +78,7 @@ export function NutritionSummary({ zone }: { zone?: string }) {
 function SummaryRows({ owner, zone }: { owner: string; zone: string }) {
   const { client } = useAuth()
   const [data, setData] = useState<Item[]>()
+  const [goals, setGoals] = useState<Goals | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -92,7 +97,16 @@ function SummaryRows({ owner, zone }: { owner: string; zone: string }) {
         items.push(...result.data.flatMap((r) => r.items as unknown as Item[]))
         if (result.data.length < 200) break
       }
-      if (active) setData(items)
+      const response = await client
+        .from('nutrition_goals')
+        .select('*')
+        .eq('user_id', owner)
+        .maybeSingle()
+      if (response.error) throw response.error
+      if (active) {
+        setGoals(response.data)
+        setData(items)
+      }
     }
     void load().catch(() => {
       if (active) setFailed(true)
@@ -104,7 +118,31 @@ function SummaryRows({ owner, zone }: { owner: string; zone: string }) {
   return failed ? (
     <p role="alert">Tageswerte nicht verfügbar.</p>
   ) : data ? (
-    <Totals items={data} />
+    <div className="dash-food">
+      {nutrientKeys.map((key) => {
+        const total = summarize(data.map(valuesOf), key)
+        return (
+          <AmountRow
+            key={key}
+            label={nutrients[key]}
+            value={total.value}
+            unit={key === 'kcal' ? 'kcal' : 'g'}
+            goal={goals?.[key]}
+            partial={total.value !== null && !total.complete}
+          />
+        )
+      })}
+      <AmountRow
+        label="Flüssigkeit"
+        value={
+          data.some((i) => i.unit === 'ml')
+            ? data.reduce((sum, i) => sum + (i.unit === 'ml' ? i.quantity : 0), 0)
+            : null
+        }
+        unit="ml"
+        goal={goals?.ml}
+      />
+    </div>
   ) : (
     <p>Tageswerte werden geladen …</p>
   )
@@ -176,6 +214,7 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
   const [goals, setGoals] = useState<
     Database['public']['Tables']['nutrition_goals']['Row'] | null
   >()
+  const goalHistory = useGoalHistory('nutrition_goals', goals)
   const [weights, setWeights] = useState<Record<string, number>>({})
   useEffect(() => {
     let active = true
@@ -317,8 +356,8 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
   )
     days.push(d.toISOString().slice(0, 10))
   return (
-    <main className="mx-auto max-w-4xl space-y-5">
-      <h1>Ernährung</h1>
+    <div className="nutrition min-w-0 space-y-5">
+      <PageHeader title="Ernährung" />
       <label>
         Datum{' '}
         <input
@@ -333,7 +372,12 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
       {!rows ? (
         <p role="status">Tagebuch wird geladen …</p>
       ) : (
-        <Totals items={today.flatMap(itemsOf)} goals={goals} />
+        <Totals
+          items={today.flatMap(itemsOf)}
+          goals={
+            goalHistory && !goalHistory.failed ? goalsOn(goals, goalHistory.rows, date, zone) : null
+          }
+        />
       )}
       <section>
         <h2>Wasser</h2>
@@ -760,6 +804,7 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
             </form>
           )}
         </details>
+        <GoalHistory result={goalHistory} />
         <h2>Verlauf</h2>
         <select aria-label="Zeitraum" value={span} onChange={(e) => setSpan(e.target.value)}>
           <option value="day">Tag</option>
@@ -775,6 +820,6 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
           </div>
         ))}
       </section>
-    </main>
+    </div>
   )
 }

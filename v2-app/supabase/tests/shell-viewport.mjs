@@ -82,10 +82,22 @@ try {
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await page.getByRole('heading', { name: /bei Health OS/ }).waitFor()
   mkdirSync('qa-screenshots', { recursive: true })
-  await page.getByRole('button', { name: 'Beispieldaten ansehen' }).click()
-  await page.getByText('Synthetische Beispieldaten').waitFor()
-  await page.screenshot({ path: 'qa-screenshots/dashboard-beispiel.png', fullPage: true })
-  await page.getByRole('button', { name: 'Vorschau beenden' }).click()
+  await page.getByRole('button', { name: 'Anpassen' }).waitFor()
+  assert.equal(
+    await page
+      .getByText(/Beispieldaten ansehen|Vorschau beenden|Synthetische Beispieldaten/)
+      .count(),
+    0,
+  )
+  await page
+    .getByRole('link', { name: 'Gewichtsentwicklung in Körperentwicklung öffnen' })
+    .waitFor()
+  assert.equal(
+    await page
+      .getByRole('link', { name: 'Gewichtsentwicklung in Körperentwicklung öffnen' })
+      .getAttribute('href'),
+    '/koerper',
+  )
   for (const width of [390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     for (const theme of ['light', 'dark']) {

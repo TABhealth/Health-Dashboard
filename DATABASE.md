@@ -1,4 +1,21 @@
+## Dashboard-Tracker · V2-Produktion 20261222000001 bis 20261222000003
+
+activity_trackers speichert je Konto ID, Namen, Archivstatus und Revision. activity_marks verwendet Konto, Tracker und lokales Datum als gemeinsamen Schlüssel. Löschen entfernt nur die zugehörigen Markierungen, Archivieren erhält sie unverändert. RLS beschränkt Lesezugriffe auf den Eigentümer mit bestehender MFA-Prüfung. Nur edit_tracker schreibt unter der Rolle hos_tracker_writer mit Identitäts-, Revisions- und Tagesprüfung in der Profilzeitzone. Jede Änderung sperrt zuerst den Tracker und scheitert bei veralteter Revision atomar. Layoutvalidierung akzeptiert zusätzlich tracker. Alte Anordnungen bleiben gespeichert und werden beim Laden vor sync ergänzt. Kein Backfill. Die zweite Migration verwendet den bestehenden reinen Identitätshelfer ohne Routinenzugriff und ergänzt restriktive MFA-Policies. Die dritte vergibt das Ausführungsrecht auf die MFA-Prüfung über deren Eigentümer.
+
 # Health OS 2027 – Datenbankdesign
+
+## Migration 69 · Dashboard-Bereiche
+
+20261221000001_dashboard_supplements.sql erweitert ausschließlich die bestehende Validierung für die zusätzliche Bereichs-ID supplements. Sieben bisherige oder acht neue IDs sind zulässig. Keine Änderung gespeicherter Datensätze, Tabellen, Policies oder Rollen. Die Oberfläche ergänzt bei alten Layouts Supplements hinter Routinen und übernimmt deren Sichtbarkeit einmalig. Die neue Reihenfolge wird erst beim Speichern geschrieben. Die bisherigen IDs activity und strength stehen für die Aktivitätsansicht einschließlich Siebentagesdetails und die kombinierte Wochenübersicht. Zusammen mit Migrationen 68 und 70–72 angewendet.
+
+
+## Migration 68 · Dashboard, Korrekturen und Ziele
+
+20261216000001_finalization.sql legt drei zusätzliche Tabellen ohne Rückschreibung in Bestandsdaten an. Alle verwenden RLS mit Kontobindung, restriktiver MFA-Policy und expliziten Spaltenrechten. Kein anonymer Zugriff oder direktes Löschen. Bei Kontolöschung greifen die Fremdschlüssel.
+
+- dashboard_layouts speichert pro Konto die Reihenfolge der sieben Bereiche und acht Kennzahlen sowie ausgeblendete IDs. Vor dem ersten Speichern gilt der Standard. Vollständigkeit, mindestens ein sichtbarer Inhalt und fortlaufende Revision werden geprüft. Die Oberfläche schreibt nur gegen die geladene Revision und lädt bei einem Konflikt neu.
+- measurement_adjustments protokolliert Original, Ersatz oder Rücknahme mit Serverzeit. Schlüssel sind Konto, Domäne, lokaler Tag, Messidentität und Revision. Gleichzeitige Korrekturen werden pro Konto serialisiert. Nur Anhängen ist zulässig. Format und Revisionsfolge werden serverseitig kontrolliert, fachliche Grenzen zusätzlich beim Eingeben und Anwenden. Einträge ohne passendes Original bleiben wirkungslos.
+- goal_changes erfasst vorigen und neuen Stand bei tatsächlichen Änderungen an Ernährungs-, Kraft- und Apple-Zielen im selben Schreibvorgang. Ein direkter Eintrag wird vom Trigger abgelehnt. Die Apple-Schreibrolle darf nur eigene Apple-Zieländerungen protokollieren. Ringziele und Körperziele behalten die bisherige eigene Versionierung. Kein nachträgliches Erfinden alter Zielstände. Ernährung und Schlaf verwenden für ausgewählte Tage den letzten Tagesstand in der Profilzeitzone. Kraft- und Wochenübersicht vergleichen mit dem aktuellen Ziel.
 
 ## Mobilität & Haltung · Migration 67
 

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  CalendarCheck,
   CalendarDays,
-  ChartNoAxesCombined,
   ChevronLeft,
   Home,
   Menu,
@@ -17,21 +17,9 @@ import {
   PersonStanding,
   Utensils,
   Pill,
-  Brain,
-  Target,
-  Smile,
-  Users,
-  Stethoscope,
-  Leaf,
-  Eye,
-  FlaskConical,
-  BookOpen,
-  FileText,
-  Database,
   Settings,
   ListTodo,
   CalendarRange,
-  ChartNoAxesCombined as ChartIcon,
 } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { navigationGroups } from '../config/navigation'
@@ -40,7 +28,8 @@ const itemIcons: Record<string, typeof CircleDot> = {
   '/': Home,
   '/mein-tag': ListTodo,
   '/wochenplan': CalendarRange,
-  '/ziele': Target,
+  '/routinen': CalendarDays,
+  '/aktivitaetstracker': CalendarCheck,
   '/vitalwerte': HeartPulse,
   '/koerper': Scale,
   '/krafttraining': Dumbbell,
@@ -49,18 +38,6 @@ const itemIcons: Record<string, typeof CircleDot> = {
   '/mobilitaet': PersonStanding,
   '/ernaehrung': Utensils,
   '/supplements': Pill,
-  '/kognition': Brain,
-  '/koordination': Target,
-  '/wohlbefinden': Smile,
-  '/soziales': Users,
-  '/vorsorge': Stethoscope,
-  '/umwelt': Leaf,
-  '/koerperpflege': Eye,
-  '/trends': ChartIcon,
-  '/experimente': FlaskConical,
-  '/journal': BookOpen,
-  '/berichte': FileText,
-  '/datenquellen': Database,
   '/einstellungen': Settings,
 }
 
@@ -88,7 +65,7 @@ function Navigation({
                   }
                 : undefined
             }
-            className="flex min-h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-xs font-semibold uppercase tracking-wider text-muted"
+            className="flex min-h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-xs font-semibold uppercase tracking-wide text-muted"
           >
             <Icon size={18} className="shrink-0" />
             {!compact && (
@@ -109,10 +86,10 @@ function Navigation({
                       to={path}
                       onClick={onNavigate}
                       className={({ isActive }) =>
-                        `flex items-center gap-2 rounded-lg px-3 py-2 pl-9 text-sm ${isActive ? 'bg-primary font-semibold text-on-primary' : 'text-muted hover:bg-surface hover:text-ink'}`
+                        `flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 pl-6 text-sm ${isActive ? 'bg-primary font-semibold text-on-primary' : 'text-muted hover:bg-surface hover:text-ink'}`
                       }
                     >
-                      <ItemIcon size={14} aria-hidden="true" />
+                      <ItemIcon size={17} aria-hidden="true" />
                       {label}
                     </NavLink>
                   </li>
@@ -137,7 +114,7 @@ export function RootLayout() {
   return (
     <div className="min-h-screen bg-surface text-ink">
       <aside
-        className={`fixed inset-y-0 left-0 z-10 hidden flex-col border-r border-line bg-card md:flex ${collapsed ? 'w-20' : 'w-64'}`}
+        className={`fixed inset-y-0 left-0 z-10 hidden flex-col border-r border-line bg-card lg:flex ${collapsed ? 'w-20' : 'w-64'}`}
       >
         <div className="flex h-18 items-center justify-between border-b border-line px-4">
           <span className="font-bold text-primary">{collapsed ? 'H' : 'HEALTH OS'} </span>
@@ -152,25 +129,24 @@ export function RootLayout() {
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <Navigation compact={collapsed} onExpand={() => setCollapsed(false)} />
         </div>
-        <p className="p-4 text-xs text-muted">
-          {collapsed ? 'V2' : 'DEIN PERSÖNLICHER BEREICH · V2'}
-        </p>
       </aside>
-      <div className={collapsed ? 'md:ml-20' : 'md:ml-64'}>
+      <div className={collapsed ? 'lg:ml-20' : 'lg:ml-64'}>
         <AppHeader onQuickAdd={() => setDrawer('quick')} />
-        <main className="mx-auto min-h-[calc(100vh-72px)] max-w-[1750px] px-4 py-7 pb-28 sm:px-7 lg:px-10">
-          <Outlet />
+        <main className="mx-auto min-h-[calc(100vh-72px)] max-w-[1750px] px-4 py-7 pb-28 sm:px-6 xl:px-9">
+          <Suspense fallback={<p role="status">Wird geladen …</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-card px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-card px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {[
           { label: 'Start', path: '/', icon: Home },
           { label: 'Heute', path: '/mein-tag', icon: CalendarDays },
           { label: 'Eintragen', icon: Plus },
-          { label: 'Trends', path: '/trends', icon: ChartNoAxesCombined },
+          { label: 'Woche', path: '/wochenplan', icon: CalendarRange },
           { label: 'Mehr', icon: Menu },
         ].map(({ label, path, icon: Icon }) =>
           path ? (

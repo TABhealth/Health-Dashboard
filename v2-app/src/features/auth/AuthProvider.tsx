@@ -1,3 +1,4 @@
+import { purgeRuns } from '../mobility/resume'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { AuthContext } from './AuthContext'
@@ -21,6 +22,7 @@ export function AuthProvider({
     const { data } = client.auth.onAuthStateChange((event, next) => {
       changed = true
       if (active) {
+        purgeRuns(next?.user.id)
         clearForeignDrafts(next?.user.id)
         setSession(next)
         if (event === 'PASSWORD_RECOVERY') setRecovery(true)
@@ -32,6 +34,7 @@ export function AuthProvider({
       .getSession()
       .then(({ data: result }) => {
         if (active && !changed) {
+          purgeRuns(result.session?.user.id)
           clearForeignDrafts(result.session?.user.id)
           setSession(result.session)
           setLoading(false)

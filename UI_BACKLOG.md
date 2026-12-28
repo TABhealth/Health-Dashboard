@@ -1,5 +1,9 @@
 # Health OS 2027 – UI- und UX-Backlog
 
+## Finalisierungsstand · 21.12.2026
+
+Navigation, Dashboard-Reihenfolge, gemeinsame Gestaltung von Formularen, Tabellen und Dialogen sowie responsive Diagrammwerte sind lokal überarbeitet. Bei der visuellen Abnahme besonders lange Beschriftungen, dichte Diagramme, die Reihenfolge auf kleinen Bildschirmen und die Lesbarkeit in beiden Farbmodi prüfen. Frühere Einträge sind Befunde vom jeweils genannten Stand und ersetzen keine aktuelle Geräteabnahme.
+
 Stand: 3. Dezember 2026. Sammlung für spätere, gesondert freizugebende Verbesserungen. Die folgenden globalen Wünsche bleiben offen. Die ausdrücklich freigegebene lokale Korrektur von Modul 1.2.1 ist darunter gesondert dokumentiert.
 
 ## Begrenzte Umsetzung in Modul 1.2.1

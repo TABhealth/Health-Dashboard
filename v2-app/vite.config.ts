@@ -1,4 +1,5 @@
-﻿import { defineConfig, type Plugin } from 'vite'
+import { createHash } from 'node:crypto'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -12,8 +13,9 @@ function strengthOffline(): Plugin {
       const paths = Object.keys(bundle)
         .filter((p) => /^assets\/[\w.-]+\.(js|css|woff2?)$/.test(p))
         .map((p) => '/' + p)
-      const version = paths.find((p) => p.endsWith('.js'))
-      if (!version) this.error('Offline build requires a JavaScript entry')
+      const version = createHash('sha256').update(JSON.stringify(paths)).digest('hex')
+      if (!paths.some((p) => p.endsWith('.js')))
+        this.error('Offline build requires a JavaScript entry')
       this.emitFile({
         type: 'asset',
         fileName: 'strength-worker.js',

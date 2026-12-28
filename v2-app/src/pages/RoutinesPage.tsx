@@ -48,7 +48,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
   const [showForm, setShowForm] = useState(false)
   const categories = Array.from(
     new Set([
-      ...navigationGroups.slice(1, 5).flatMap((g) => g.items.map((i) => i[0])),
+      ...navigationGroups[1].items.map((i) => i[0]),
       ...(catalog?.routines.flatMap((r) => r.routine_versions.map((v) => v.category)) ?? []),
     ]),
   )

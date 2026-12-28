@@ -1,4 +1,8 @@
-﻿import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ringRows } from './ringRows'
+import { GoalHistory } from '../goals/GoalHistory'
+import { goalsOn, useGoalHistory } from '../goals/history'
+import { Corrections } from '../adjustments/Corrections'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import {
   Card,
@@ -33,7 +37,7 @@ import {
 type Section = 'vitalwerte' | 'schlaf' | 'aktivitaet'
 const labels = {
   vitalwerte: 'Vitalwerte',
-  schlaf: 'Schlaf & Regeneration',
+  schlaf: 'Schlaf',
   aktivitaet: 'Ausdauer & Aktivität',
 }
 type Period = { start: string; end: string }
@@ -172,19 +176,15 @@ function vitalUnit(metric: string, unit?: string) {
       : 'Schläge/min'
     : (unit ?? '')
 }
-function VitalCards({ end, refresh }: { end: string; refresh: number }) {
+function VitalCards({ end, report }: { end: string; report: Report }) {
   const start = addDays(end, -6)
-  const data = useAppleReport(start, end, refresh)
-  if (data?.error) return <ErrorState>Kurzverläufe konnten nicht geladen werden.</ErrorState>
-  const report = data?.report
-  if (!report) return <LoadingState />
   return (
     <section
       aria-label="Vitalwerte im Überblick"
       className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
     >
       {Object.entries(vitalLabels).map(([id, label]) => {
-        const points = dailyRows(report, id),
+        const points = dailyRows(report, id).filter((r) => r.day >= start && r.day <= end),
           last = points.at(-1),
           values = points.map((p) => p.mean)
         const min = Math.min(...values),
@@ -560,35 +560,9 @@ function Rings({
   goals?: Goals | null
 }) {
   const [selected, setSelected] = useState('')
-  const rings = [
-    {
-      id: 'active_energy',
-      label: 'Bewegen',
-      unit: 'kcal',
-      goal: goals?.move_kcal,
-      color: 'var(--primary)',
-    },
-    {
-      id: 'apple_exercise_time',
-      label: 'Trainieren',
-      unit: 'min',
-      goal: goals?.exercise_minutes,
-      color: 'var(--success)',
-    },
-    {
-      id: 'apple_stand_hour',
-      label: 'Stehen',
-      unit: 'h',
-      goal: goals?.stand_hours,
-      color: '#6498c6',
-    },
-  ]
   // Never mix different days to fill a missing ring.
   const day = selected >= period.start && selected < period.end ? selected : period.end
-  const rows = rings.map((row) => {
-    const value = dailyRows(report, row.id).find((r) => r.day === day)?.total
-    return { ...row, value, ratio: value != null && row.goal != null ? value / row.goal : null }
-  })
+  const rows = ringRows(report, day, goals)
   return (
     <Card>
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -868,8 +842,7 @@ function Activity({
           <Value label="Einheiten in dieser Woche" value={num(weeklyWorkouts.length || null)} />
         </div>
         <p className="text-sm text-muted">
-          Workout-Dauern und Aktivitätsminuten werden getrennt ausgewertet. Fehlende Tage bleiben
-          offen.
+          Trainingsdauer und Aktivitätsminuten werden getrennt ausgewertet.
         </p>
       </Disclosure>
     </>
@@ -890,6 +863,10 @@ function Content({ section }: { section: Section }) {
   const start = addDays(end, 1 - days),
     data = useAppleReport(start, end, refresh, true, section === 'aktivitaet'),
     report = data?.report
+  const goalHistory = useGoalHistory(
+    section === 'vitalwerte' ? '' : 'apple_health_goals',
+    data?.goals?.revision,
+  )
   const range = {
     days,
     setDays: (value: number) => {
@@ -915,7 +892,7 @@ function Content({ section }: { section: Section }) {
           />
         )}
       </header>
-      {section === 'vitalwerte' && <VitalCards end={end} refresh={refresh} />}
+      {section === 'vitalwerte' && report && <VitalCards end={end} report={report} />}
       {data?.error ? (
         <ErrorState>
           Daten konnten nicht geladen werden.{' '}
@@ -938,7 +915,11 @@ function Content({ section }: { section: Section }) {
               report={report}
               period={{ start, end }}
               range={range}
-              goals={data.goals}
+              goals={
+                goalHistory && !goalHistory.failed
+                  ? goalsOn(data.goals, goalHistory.rows, date, zone ?? 'UTC')
+                  : null
+              }
               date={date}
               setDate={setDate}
             />
@@ -954,6 +935,17 @@ function Content({ section }: { section: Section }) {
             />
           )}
           <p role="status">{notice}</p>
+          <GoalHistory result={goalHistory} />
+          <Corrections
+            points={
+              data.points?.filter((p) => p.section === section && p.day >= start && p.day <= end) ??
+              []
+            }
+            reload={() => {
+              setNotice('Aktueller Stand geladen.')
+              setRefresh((n) => n + 1)
+            }}
+          />
           {report.daily.some(
             (r) => r.kind === 'aggregate:week' || r.kind === 'aggregate:month',
           ) && (

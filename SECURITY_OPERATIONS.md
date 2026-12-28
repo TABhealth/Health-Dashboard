@@ -1,5 +1,11 @@
 # Health OS – Sicherheit und Wiederanlauf
 
+## Lokaler Wiederherstellungsnachweis · 21.12.2026
+
+Nach Migration 68 wurden ausschließlich lokale synthetische Bestände mit server/security-backup.mjs und dem Ziel local geprüft. Schlüsseltransport, Ablehnung eines falschen Passworts, verschlüsselte Sicherung, Integritätsprüfung und isolierte PostgreSQL-Wiederherstellung ohne Netzwerk bestanden. Das wiederhergestellte Inventar umfasste 1.067 lokale Testkonten und fünf private Dateien mit Hashvergleich. Dies ist ein technischer Wiederherstellungstest, kein erneuter Produktionsnachweis oder vollständiger Ausfalltest aller verwalteten Dienste. Keine Änderung des Sicherungsintervalls oder Produktionsziels.
+
+## Produktionsbetrieb
+
 Stand 13.12.2026. [Produktivumstellung](CLOUD_DEPLOYMENT.md) umgesetzt. Der bestehende Befehl `npm.cmd run backup` ist ausschließlich dem V2-Produktionsziel xdldkdhzybggvtvkvedt zugeordnet. Pfad, Schlüssel und Wiederherstellung bleiben gleich. Alle Verweise auf Testbetrieb beschreiben frühere Prüfungen.
 
 Die verschlüsselte Sicherung vor der Bereinigung vom 13.12.2026 enthält die zwei synthetischen Konten. Der Stand danach enthält null Konten und null private Dateien. Beide isoliert wiederhergestellt. Den Vorbestand niemals in Produktion zurückspielen. Bei späterer Wiederherstellung nur geprüfte Produktionsstände verwenden. Vor echtem Import persönlichen Zugang und Wiederherstellung der E-Mail-Anmeldung testen.

@@ -108,6 +108,25 @@ try {
   await btn('Heute').click()
   await check()
   await goto('/')
+  await expect(page.locator('.dash-dose')).toHaveCount(2)
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert.ok(
+      await label('Alpha eingenommen').evaluate((box) => {
+        const dose = box.closest('label').querySelector('.dash-dose'),
+          name = dose.previousElementSibling
+        const a = box.getBoundingClientRect(),
+          b = name.getBoundingClientRect(),
+          c = dose.getBoundingClientRect()
+        return (
+          b.bottom <= c.top &&
+          parseFloat(getComputedStyle(dose).fontSize) <
+            parseFloat(getComputedStyle(name).fontSize) &&
+          Math.abs(a.top + a.bottom - b.top - c.bottom) < 2
+        )
+      }),
+    )
+  }
   await label('Alpha eingenommen').click()
   await expect(page.getByText('1 von 2 eingenommen', { exact: true })).toBeVisible()
   await goto('/mein-tag')

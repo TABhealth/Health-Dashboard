@@ -86,7 +86,9 @@ it('lädt nach Korrektur und Löschung beide Anzeigen neu statt alte Daten als a
   act(() => window.dispatchEvent(new Event('health-os-body-changed')))
   expect(await within(card).findByText(/7-Tage-Trend.*90 kg/)).toBeInTheDocument()
   act(() => window.dispatchEvent(new Event('focus')))
-  expect(await within(card).findByText('Noch kein Körpergewicht erfasst.')).toBeInTheDocument()
+  await screen.findByText('Noch keine gültigen Messwerte in diesem Zeitraum vorhanden.')
+  expect(within(card).getByText('—')).toBeVisible()
+  expect(card).toHaveTextContent(/^Gewicht—$/)
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })
 it('zeigt Fehler und Wiederholung ohne fälschlichen Leerzustand', async () => {
@@ -110,8 +112,11 @@ it('verwirft verspätete Daten des vorherigen Kontos', async () => {
   const view = render(tree())
   await waitFor(() => expect(mock.load).toHaveBeenCalledWith('A'))
   view.rerender(tree('B'))
-  await screen.findByText('Noch kein Körpergewicht erfasst.')
+  await screen.findByText('Noch keine gültigen Messwerte in diesem Zeitraum vorhanden.')
   await act(async () => resolve(snapshot))
+  expect(screen.getByRole('article', { name: 'Gewicht im Hauptdashboard' })).toHaveTextContent(
+    /^Gewicht—$/,
+  )
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })
 it('verwendet nach Fokuswechsel die erneut geladene Nutzerzeitzone für die Kalendergrenzen', async () => {

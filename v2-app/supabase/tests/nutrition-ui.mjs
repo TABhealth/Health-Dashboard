@@ -80,6 +80,25 @@ try {
   const card = page.getByRole('heading', { name: 'Ernährungsübersicht' }).locator('..')
   await expect(card).toContainText('520 kcal')
   await expect(card).toContainText('250 ml')
+  await expect(card.getByRole('progressbar')).toHaveCount(0)
+  assert.equal(
+    (await a.from('nutrition_goals').insert({ kcal: 2200, protein: 100, ml: 2000 })).error,
+    null,
+  )
+  await page.reload()
+  const bars = card.getByRole('progressbar')
+  await expect(bars).toHaveCount(3)
+  await expect(card.getByRole('progressbar', { name: 'Protein' })).toHaveAttribute('value', '24')
+  await expect(card.getByRole('progressbar', { name: 'Flüssigkeit' })).toHaveAttribute(
+    'max',
+    '2000',
+  )
+  await expect(card.getByRole('progressbar', { name: 'Kalorien' })).toHaveAttribute('value', '520')
+  await expect(card.getByRole('progressbar', { name: 'Zucker' })).toHaveCount(0)
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert.ok(await card.evaluate((node) => node.scrollWidth <= node.clientWidth))
+  }
   console.log(
     'PASS local nutrition diary, water, estimated meal confirmation, reload, dashboard, six responsive layouts',
   )

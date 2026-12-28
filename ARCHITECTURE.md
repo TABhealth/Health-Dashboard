@@ -99,8 +99,9 @@ Features besitzen Anzeige, Eingabevalidierung, Datenzugriff und Tests. Keine rie
 ## UX und PWA
 
 Die V2-App-Shell verwendet semantische Theme-Tokens und gerätelokale Darstellungspräferenzen;
-Navigation und Platzhalter sind in `DESIGN_SYSTEM.md` beschrieben. Es werden ausschließlich
-Oberflächeneinstellungen lokal gespeichert, keine Gesundheitsdaten.
+Navigation und responsive Layouts folgen DESIGN_SYSTEM.md. Seiten werden bei Aufruf geladen. Der Offline-Cache wird anhand der gesamten Assetliste versioniert. Der Wochenplan versorgt Tages- und Wochenübersicht gemeinsam. Apple-Kennzahlen teilen einen Bericht. Dashboard-Präferenzen liegen serverseitig, siehe DATABASE.md.
+
+Für Mobilität bleiben nur Programm-ID, Revision, Tag, Lauf-ID und Timerzustand kontogebunden im Sitzungsspeicher des aktuellen Tabs. Nach Neuladen werden Programmversion, Timer und bereits gespeicherte Einheiten geprüft. Abschluss, Abbruch und Kontowechsel verwerfen den Entwurf. Keine geräteübergreifende Timer-Synchronisation. Für Krafttraining bleibt die eigene Offline-Logik maßgeblich.
 
 - Mobile-first; große Touch-Ziele, Tastaturbedienung, Kontrast und klare Fehlermeldungen.
 - Startseite: heutiger Status, Schnellaktionen, unvollständige Einträge, kein moralisches Scoring.

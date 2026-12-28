@@ -1,5 +1,15 @@
 # Health OS 2027 – Roadmap
 
+## Dashboard und Aktivitätstracker · manuell abgenommen
+
+Das Dashboard ist verbindliche Designreferenz. Neun Bereiche und acht Kennzahlen sind konfigurierbar. Der Aktivitätstracker ist zusätzlich unter Übersicht & Planung nach Routinen sowie mobil über Mehr erreichbar. Beide Ansichten verwenden denselben Monatskalender und dieselben kontobezogenen Einträge. Aktualisierung beim Laden und Fensterfokus. Migrationen 68–72 im V2-Produktionsprojekt angewendet. RLS, MFA und effektive Zugriffsrechte der fünf neuen Tabellen sowie Tracker-Schreibfunktion anhand der Systemkataloge geprüft. Die folgenden Stände sind historisch.
+
+## 21.12.2026 · Finalisierung für den 01.01.2027
+
+Der [Masterplan](MASTERPLAN.md) ersetzt die alte Planung mit 16 Modulen. Drei Navigationsgruppen und 13 Ziele, anpassbares Dashboard, nachvollziehbare Importkorrekturen, Zielverläufe und Fortsetzen der Mobilität nach Neuladen sind lokal umgesetzt. Die bisherige Produktionsversion bleibt auf Migration 67. Migration 68 ist ausschließlich lokal angewendet. Apple Health bleibt manuell.
+
+Vor Veröffentlichung stehen die manuelle Abnahme einschließlich der Geräteansichten und eine gesonderte Freigabe aus. [Prüfstand und Grenzen](LOCAL_QA.md). Alle nachfolgenden Entwicklungsstände sind zeitlich eingeordnet und stellen keine neuen Arbeitsaufträge dar.
+
 ## 15.12.2026 · Modul 6 – Mobilität & Haltung
 
 [Migration 67](DATABASE.md) im V2-Projekt angewendet und Berechtigungen geprüft. Veröffentlichung über `health-os-v2` auf [Mobilität & Haltung](https://health-os-v2.vercel.app/mobilitaet). Die abschließende lokale Regression einschließlich des separat ausgeführten Importdiensttests bestand vollständig.
@@ -101,58 +111,6 @@ Module 1.4 und 1.5 ergänzen den Körperbereich um seitengenaue Messpunkte, Verl
 **Routine Engine Teil 2C: in Arbeit.** Atomare Routineanlage, grundlegende Servicevorgänge und unabhängige Fortschrittsberechnung sind lokal getestet. Vollständiges Laden und Zusammenführen von Tages-/Wochenplänen einschließlich Verschiebungen und Statushistorie sowie flexible Wochenziele über den Service stehen noch aus. Teil 2D ist noch nicht freigegeben. Siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
 
 **Routine Engine Teil 2B:** Zukünftige Ausnahmen besitzen eine Revisionshistorie. Historische Kalenderdaten werden durch kontrollierte Sperren geschützt; rückwirkende Ausnahmen sowie Zeitzonen- und Wochenbeginnwechsel nach Routinenanlage sind vorläufig nicht möglich. Teil 2C wartet auf Freigabe. Siehe [ROUTINE_ENGINE.md](ROUTINE_ENGINE.md).
-
-## Planungsannahmen
-
-Die Roadmap beschreibt einen Dezember-2026-Plan mit rund **3 Stunden pro Tag** (ca. 93 Stunden). Sie ist ein Lern- und Priorisierungsplan, keine Zusage für Produktionsbetrieb. V1 bleibt erhalten, gearbeitet wird auf `health-os-v2`. Vor jeder kosten- oder kontorelevanten Entscheidung werden Supabase-Free-Limits und aktuelle Anbieterbedingungen geprüft.
-
-## Prioritäten
-
-| Priorität | Lieferumfang                                                      |
-| --------- | ----------------------------------------------------------------- |
-| P0        | Sicherheit, Auth, RLS, Migrationen, V1-Schutz, keine Secrets      |
-| P1        | tägliche Erfassung, Dashboard, Wochenreview, PWA-Grundlage        |
-| P2        | alle 16 Module als sinnvoller Kern, private Ziele, Import-Entwurf |
-| P3        | externe Integrationen, erweiterte Charts, Automatisierung         |
-
-## Wochenplan
-
-| Zeitraum    | Ziel                            | Ergebnis / Abnahme                                                                           |
-| ----------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1.–3. Dez   | Grundlagen und Schutz           | Repo geprüft, Branch bestätigt, `.gitignore`/Beispiel-Env vorhanden, V1 nicht verändert      |
-| 4.–7. Dez   | Architektur und UI-Skelett      | React/TS/Vite-Struktur, Routen, Design-Tokens, responsive leere Ansichten                    |
-| 8.–11. Dez  | Supabase-Entwurf                | reviewte Erst-Migration lokal/Preview, Auth-Fluss, RLS-Testmatrix; noch kein Produktionslauf |
-| 12.–15. Dez | Tageskern                       | Einstellungen, Tageslog, Schlaf/Befinden/Gewohnheiten, Validierung und Fehlerzustände        |
-| 16.–19. Dez | Ernährung und Bewegung          | Mahlzeiten/Nährwerte, Hydration, Training, Aktivität; Einheiten und Constraints getestet     |
-| 20.–22. Dez | restliche Module                | Fokus, Journal, Prävention, Supplement-Check, Experimente, Datenqualität                     |
-| 23.–25. Dez | Dashboard und Review            | Trends, Wochenansicht, Vollständigkeit; keine medizinischen Aussagen                         |
-| 26.–27. Dez | PWA, Zeitzonen, Offline-Grenzen | installierbare App-Shell, DST-/Zeitzonentests, klarer Offline-Status                         |
-| 28.–29. Dez | Datenschutz und Stabilisierung  | RLS/Storage-Negativtests, Import-Dedupe-Entwurf, Accessibility-/Mobilcheck                   |
-| 30.–31. Dez | Abnahme und Dokumentation       | Testprotokoll, bekannte Grenzen, sichere Commit-/Release-Checkliste                          |
-
-## Tagesablauf (3h-Rahmen)
-
-1. 15 Min: Ziel und Akzeptanzkriterium lesen.
-2. 120 Min: eine kleine, vertikale Änderung umsetzen.
-3. 30 Min: Tests und Gegenprobe mit synthetischen Daten.
-4. 15 Min: Dokumentation, Git-Status und nächster Schritt.
-
-Ist eine Aufgabe größer, wird sie geteilt statt Sicherheit oder Tests zu überspringen.
-
-## MVP-Abnahme am 31. Dezember
-
-- V1 und Standardbranch sind unverändert; V2 ist nachvollziehbar getrennt.
-- Anmeldung funktioniert in einer Test-/Preview-Umgebung; unauthentifizierte Nutzer sehen keine privaten Daten.
-- Die 16 Module sind mindestens als begrenzter Kern oder klar als geplante Ansicht gekennzeichnet; kein vorgetäuschtes Feature.
-- Ein Nutzer kann private Einstellungen, Tagesdaten, Ernährung/Trinken, Bewegung, Schlaf und Wochenreview erfassen bzw. einsehen.
-- RLS-Tests beweisen, dass Nutzer A weder Daten noch Storage von Nutzer B lesen oder ändern kann.
-- Keine Secrets, Exporte, Gesundheitsdaten oder echten Testkonten im Git-Verlauf.
-- PWA-App-Shell lässt sich installieren; Offline- und Sync-Grenzen werden transparent gezeigt.
-- Migrationen, Tests und bekannte Einschränkungen sind dokumentiert.
-
-## Später prüfen (P3)
-
-Wearables, Health-APIs, CSV-Import, Benachrichtigungen, Foto-/Beleg-Uploads, Datenexport, KI-gestützte Zusammenfassungen und Multi-Device-Sync. Für jede Option sind Datenschutz, Kosten, Anbieterzugang, Rate Limits, RLS-Auswirkung und Rückfall auf manuelle Eingabe vor Umsetzung zu bewerten.
 
 ## Stop-Kriterien
 

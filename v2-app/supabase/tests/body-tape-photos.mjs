@@ -100,7 +100,9 @@ try {
   await save()
   await expect(point.locator('option:checked')).toHaveText('Synthetischer Messpunkt')
   await measure('2025-11-10', '20,1')
-  await expect(page.getByText('20,1 cm', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('20,1 cm', { exact: true }).and(page.locator(':not(svg *)')),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Monatliche Messroutine anlegen' }).click()
   await page.getByLabel(/Tag im Monat/).fill('12')
   await save()

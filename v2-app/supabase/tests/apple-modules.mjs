@@ -145,7 +145,11 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
           if (path === 'vitalwerte') {
             await expect(page.getByText('SpO₂', { exact: true }).first()).toBeVisible()
             if (filled)
-              await expect(page.getByText('58 Schläge/min', { exact: true })).toBeVisible()
+              await expect(
+                page
+                  .getByLabel('Vitalwerte im Überblick')
+                  .getByText('58 Schläge/min', { exact: true }),
+              ).toBeVisible()
           }
           if (path === 'schlaf') {
             await expect(
@@ -192,7 +196,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   const initial = await overview.innerHTML()
   await page.getByLabel('Messwert', { exact: true }).selectOption('heart_rate_variability')
   await page.getByLabel('Zeitraum', { exact: true }).selectOption('90')
-  await expect(page.getByText('51 ms', { exact: true })).toBeVisible()
+  await expect(overview.getByText('51 ms', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Zeitraum', { exact: true })).toHaveValue('90')
   assert.equal(await overview.innerHTML(), initial)
   await expect(
@@ -270,6 +274,21 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await page.getByLabel('Zeitraum Aktivität', { exact: true }).selectOption('90')
   await expect(page.getByLabel('Messwert', { exact: true })).toHaveValue('active_energy')
   await page.getByLabel('Zeitraum VO₂max', { exact: true }).selectOption('30')
+  const expand = page.getByText('Importwerte korrigieren', { exact: true })
+  await expand.click()
+  const field = page.getByLabel(/^Korrektur \(/)
+  await field.fill('17')
+  await page.getByRole('button', { name: 'Korrektur speichern' }).click()
+  const undo = page.getByRole('button', { name: 'Original wiederherstellen' })
+  const edited = page.getByText('Importwerte korrigieren · bearbeitet', { exact: true })
+  await edited.click()
+  await expect(undo).toBeVisible()
+  await page.reload()
+  await edited.click()
+  await expect(field).toHaveValue('17')
+  await undo.click()
+  await expand.click()
+  await expect(undo).toHaveCount(0)
   await page.goto('http://127.0.0.1:5173/schlaf')
   await page.getByLabel('Nacht zum', { exact: true }).fill(yesterday)
   await expect(
@@ -282,6 +301,135 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('http://127.0.0.1:5173/')
   await expect(page.getByText('360 min', { exact: true }).first()).toBeVisible()
+  async function checkDashboard(filled) {
+    const board = page.locator('.dash-grid')
+    await expect(board.locator('.dash-rings')).toBeVisible()
+    await expect(board.locator('.dash-panel')).toHaveCount(7)
+    if (filled) {
+      await expect(board.locator('.dash-rings')).toContainText('250 kcal')
+      await expect(board.locator('.dash-rings')).toContainText('42 min')
+      await expect(board.locator('.dash-spark path').first()).toBeVisible()
+    } else {
+      await expect(board.locator('.dash-rings circle[pathLength]')).toHaveCount(0)
+      await expect(board.locator('.dash-spark')).toHaveCount(0)
+      await expect(board.locator('.dash-number')).toHaveText(['—', '—', '—', '—'])
+      await expect(board.locator('.dash-detail')).toHaveCount(0)
+    }
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const theme of ['light', 'dark']) {
+        await page.locator('#header-theme').selectOption(theme)
+        const layout = await board.evaluate(async (grid) => {
+          await new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+          )
+          const boxes = [...grid.querySelectorAll('.dash-slot')].map((e) =>
+            e.getBoundingClientRect(),
+          )
+          const sizes = (selector) =>
+            [...grid.querySelectorAll(selector)].map((e) => e.getBoundingClientRect())
+          const panels = sizes('.dash-panel'),
+            metrics = sizes('.dash-metric')
+          const equal = (items) =>
+            items.every(
+              (r) =>
+                Math.abs(items[0].width - r.width) < 1 && Math.abs(items[0].height - r.height) < 1,
+            )
+          const phone = innerWidth < 768
+          const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length
+          const aligned = panels.every(
+            (p, i) => Math.abs(p.top - panels[i - (i % columns)].top) < 1,
+          )
+          return {
+            uniform:
+              equal(metrics) &&
+              aligned &&
+              (phone ? new Set(panels.map((r) => r.height)).size > 1 : equal(panels)),
+            minimal:
+              !phone ||
+              sizes('.dash-minimal .dash-spark,.dash-minimal .dash-detail').every((r) => !r.height),
+            columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+            overflow:
+              document.documentElement.scrollWidth > innerWidth ||
+              [...grid.querySelectorAll('.dash-panel,.dash-metric')].some(
+                (e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
+              ),
+            overlap: boxes.some((a, i) =>
+              boxes
+                .slice(i + 1)
+                .some(
+                  (b) =>
+                    a.left < b.right - 1 &&
+                    b.left < a.right - 1 &&
+                    a.top < b.bottom - 1 &&
+                    b.top < a.bottom - 1,
+                ),
+            ),
+          }
+        })
+        assert.deepEqual(
+          layout,
+          {
+            uniform: true,
+            minimal: true,
+            columns: width >= 1440 ? 3 : width >= 768 ? 2 : 1,
+            overflow: false,
+            overlap: false,
+          },
+          'dashboard layout ' + width + ' ' + theme + ' ' + JSON.stringify(layout),
+        )
+      }
+    }
+  }
+  await page.goto('http://127.0.0.1:5173/')
+  const tracker = page.locator('.tracker')
+  const click = (name) => tracker.getByRole('button', { name, exact: true }).click()
+  await click('Tracker erstellen')
+  await tracker.locator('input').fill('Testaktivität')
+  await click('Speichern')
+  const today = tracker.locator('[aria-current=date]')
+  await today.click()
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('http://127.0.0.1:5173/')
+    const more = page.getByRole('button', { name: 'Mehr', exact: true })
+    await expect(page.locator('.dash-grid')).toBeVisible()
+    if (await more.isVisible()) await more.click()
+    await page.getByRole('link', { name: 'Aktivitätstracker', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Aktivitätstracker', level: 1 })).toBeVisible()
+    await expect(today).toHaveAttribute('aria-pressed', 'true')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await page.goto('http://127.0.0.1:5173/')
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await click('Tracker verwalten')
+  await click('Archivieren')
+  await expect(today).toBeDisabled()
+  await click('Tracker verwalten')
+  await click('Reaktivieren')
+  await expect(today).toBeEnabled()
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await today.click()
+  await expect(today).toHaveAttribute('aria-pressed', 'false')
+  await click('Vorheriger Monat')
+  await click('Heute')
+  await checkDashboard(true)
+  await click('Tracker verwalten')
+  await tracker.locator('input').fill('Neuer Name')
+  await click('Speichern')
+  await expect(tracker.locator('option:checked')).toHaveText('Neuer Name')
+  await click('Tracker verwalten')
+  page.once('dialog', (d) => d.dismiss())
+  await click('Löschen')
+  await expect(today).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await click('Löschen')
+  await expect(tracker.getByText('Ersten Tracker erstellen')).toBeVisible()
   await page.getByLabel('Benutzerkonto').click()
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
   await page.waitForURL('**/login')
@@ -289,6 +437,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await page.getByLabel('Passwort', { exact: true }).fill(b.password)
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await page.waitForURL('http://127.0.0.1:5173/')
+  await checkDashboard(false)
   await views(false)
   assert.deepEqual(errors, [])
   console.log(

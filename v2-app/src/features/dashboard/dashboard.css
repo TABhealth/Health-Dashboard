@@ -1,0 +1,479 @@
+/* Scoped until acceptance. The shell keeps its existing content width on other pages. */
+main:has(> .dashboard) {
+  max-width: 128rem;
+  padding-inline: clamp(1rem, 2.1vw, 2.75rem);
+}
+.dashboard {
+  --dash-gap: clamp(0.875rem, 1.15vw, 1.375rem);
+  --dash-pad: clamp(1rem, 1.4vw, 1.5rem);
+  --dash-radius: 1rem;
+  --dash-rule: color-mix(in srgb, var(--line) 72%, transparent);
+  --dash-soft: color-mix(in srgb, var(--primary) 5%, var(--card));
+  --dash-small: 0.8125rem;
+  --dash-copy: 0.9375rem;
+  font:
+    400 1rem/1.5 Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  container: overview / inline-size;
+}
+.dashboard :is(h1, h2, h3, legend, strong, button, summary, .font-semibold) {
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+.dashboard h1 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.13;
+  letter-spacing: -0.032em;
+}
+.dashboard :is(h2, h3) {
+  font-size: 1.125rem;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+.dashboard dialog h2 {
+  font-size: 1.375rem;
+}
+.dashboard button {
+  font-size: var(--dash-copy);
+}
+.dashboard article :is(button, summary, .dash-foot) {
+  font-size: 0.875rem;
+}
+.dashboard > div:first-child {
+  margin-bottom: clamp(1.25rem, 2vw, 2rem);
+}
+.dashboard > div:first-child button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.dashboard dialog {
+  border: 1px solid var(--dash-rule);
+  border-radius: var(--dash-radius);
+  padding: var(--dash-pad);
+}
+.dashboard dialog button:disabled {
+  opacity: 0.35;
+}
+.dashboard dialog label {
+  font-size: var(--dash-copy);
+}
+.dashboard dialog fieldset fieldset {
+  margin-block: 1.25rem;
+}
+.dashboard dialog legend {
+  margin-bottom: 0.5rem;
+  color: var(--primary);
+}
+.dashboard :where(a, button, summary) {
+  touch-action: manipulation;
+}
+.dashboard :is(a, button, summary):hover {
+  color: var(--primary);
+}
+.dashboard button.bg-primary:hover {
+  color: var(--on-primary);
+  filter: brightness(0.94);
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dash-gap);
+}
+.dash-slot {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dash-slot.full {
+  grid-column: 1/-1;
+}
+@container overview (min-width:42rem) {
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: var(--rows-two);
+  }
+}
+@container overview (min-width:68rem) {
+  .dash-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: var(--rows-three);
+  }
+}
+@container overview (max-width:41.999rem) {
+  .dash-minimal :is(.dash-detail, .dash-spark) {
+    display: none;
+  }
+}
+.dashboard :is(.dash-panel, .dash-metric) {
+  background: var(--card);
+  border: 1px solid var(--dash-rule);
+  border-radius: var(--dash-radius);
+  padding: var(--dash-pad);
+  font-size: var(--dash-copy);
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.dash-panel > h2 {
+  margin-bottom: 1rem;
+}
+.dash-panel > h2 a,
+.dash-line,
+.dash-sync,
+.dash-amount > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dash-panel > h2 a {
+  color: inherit;
+  min-height: 44px;
+  margin-block: -0.5rem;
+  padding-block: 0.5rem;
+}
+.dash-panel > h2 svg,
+.dash-foot {
+  color: var(--primary);
+}
+.dash-metrics {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--dash-gap);
+}
+@container overview (min-width:20rem) and (max-width:41.999rem) {
+  .dash-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+@container overview (min-width:42rem) {
+  .dash-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.dashboard .dash-metric {
+  padding: 0;
+}
+.dash-metric a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 100%;
+  padding: clamp(0.875rem, 1.35vw, 1.375rem);
+  border-radius: inherit;
+  color: inherit;
+}
+.dash-metric:hover {
+  background: var(--dash-soft);
+  border-color: var(--primary);
+}
+.dash-metric h3 {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+  letter-spacing: -0.008em;
+  color: var(--muted);
+}
+.dash-metric h3 svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.dash-number {
+  font-weight: 500;
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+.dash-detail,
+.dash-line small,
+.dash-amount small,
+.dash-sync,
+.dash-days > p {
+  font-size: var(--dash-small);
+  color: var(--muted);
+}
+.dash-detail {
+  margin-top: auto;
+}
+.dash-spark {
+  color: var(--primary);
+  width: 100%;
+  height: 2rem;
+  max-width: 19rem;
+}
+.dash-tally {
+  font-size: var(--dash-copy);
+  color: var(--muted);
+}
+.dashboard progress {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  appearance: none;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+  margin-block: 0.45rem 0.7rem;
+}
+.dashboard progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.dashboard progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 1rem;
+}
+.dashboard progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.dash-checks > div,
+.dash-checks > div > div {
+  border-color: var(--dash-rule);
+  padding-block: 0;
+  margin: 0;
+}
+.dash-checks label:has(input:checked) span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.dash-checks label:has(input:disabled) {
+  cursor: default;
+}
+.dash-checks input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.dash-foot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -0.6rem;
+}
+.dash-line {
+  min-height: 3rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--dash-rule);
+  color: var(--ink);
+}
+.dash-line > span:last-child,
+.dash-amount > div > span:last-child {
+  text-align: right;
+  font-weight: 500;
+}
+.dash-days {
+  margin-top: 1rem;
+}
+.dash-days h3 {
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+}
+.dash-days progress {
+  height: 0.25rem;
+  margin-bottom: 0;
+}
+.dash-food {
+  display: grid;
+  gap: 0.625rem;
+}
+.dash-amount progress {
+  margin-bottom: 0;
+}
+.dash-amount > div > span:first-child {
+  color: var(--muted);
+}
+.dash-rings {
+  display: grid;
+  grid-template-columns: minmax(5rem, 42%) 1fr;
+  gap: 1rem;
+  align-items: center;
+  margin-block: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--dash-rule);
+}
+.dash-rings svg {
+  width: 100%;
+  max-width: 12rem;
+  justify-self: center;
+}
+.dash-rings dl {
+  display: grid;
+  gap: 0.7rem;
+}
+.dash-rings dt {
+  font-size: var(--dash-small);
+  color: var(--muted);
+}
+.dash-rings i {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  margin-right: 0.45rem;
+}
+.dash-rings dd {
+  font-weight: 500;
+}
+.dash-rings dd span,
+.dash-amount .text-muted {
+  font-weight: 400;
+}
+.dash-panel details {
+  margin-top: 0.75rem;
+}
+.dash-panel summary {
+  cursor: pointer;
+  line-height: 1.5;
+  padding: 0.65rem 0;
+  color: var(--muted);
+}
+.dash-weight svg[role='img'] {
+  background: transparent;
+}
+
+.dash-sync {
+  min-height: 44px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--dash-rule);
+}
+@container overview (max-width:32rem) {
+  .dashboard > div:first-child {
+    gap: 0.5rem;
+  }
+  .dash-metric h3 {
+    font-size: 0.875rem;
+  }
+  .dash-metric h3 svg {
+    width: 0.9rem;
+  }
+  .dash-panel > h2 {
+    font-size: 1.0625rem;
+  }
+  .dash-rings {
+    gap: 0.7rem;
+  }
+  .dash-amount > div {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+}
+
+.dash-weight details {
+  margin-top: 0;
+}
+.dash-weight > div:first-child {
+  margin-top: -0.5rem;
+  margin-bottom: 0.3rem;
+}
+.dash-weight summary {
+  padding: 0;
+}
+.dashboard article.dash-panel > h2,
+.dashboard .dash-weight h2 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.014em;
+}
+.dash-panel .dash-days h3 {
+  font-size: 0.9375rem;
+}
+.dash-panel .dash-days progress {
+  margin-bottom: 0;
+}
+.dash-panel .dash-days .grid > div {
+  background: transparent;
+  padding-inline: 0;
+}
+.dashboard .dash-days .grid > div:has(progress) {
+  background: var(--dash-soft);
+}
+.dashboard dialog button:focus-visible {
+  outline-offset: 1px;
+}
+.dashboard .dash-metrics:has(> :only-child) {
+  grid-template-columns: minmax(0, 24rem);
+}
+.dash-metric h3 svg {
+  flex-shrink: 0;
+}
+
+.dashboard .dash-panel .dash-foot,
+.dashboard .dash-panel .dash-checks a {
+  font-size: 0.875rem;
+}
+@container overview (max-width:23rem) {
+  .dashboard dialog {
+    padding: 0.875rem;
+  }
+  .dashboard dialog button {
+    padding-inline: 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+.dash-checks > div > div:has(.dash-dose) {
+  padding-block: 0.5rem;
+}
+.dash-dose {
+  font-size: var(--dash-small);
+  margin-top: 0.125rem;
+}
+.dash-checks label:has(.dash-dose) input {
+  align-self: center;
+}
+
+.tracker button:not(dialog button) {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  min-width: min(40px, 100%);
+  border-radius: 0.7rem;
+}
+.tracker .grid button {
+  font-variant-numeric: tabular-nums;
+  margin: 1px;
+  min-width: 0;
+}
+.tracker .grid button:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.tracker button[aria-current='date'] {
+  outline: 1px solid var(--primary);
+  outline-offset: -3px;
+}
+.tracker button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+  opacity: 1;
+}
+.tracker button[aria-pressed='true'][aria-current='date'] {
+  outline-color: var(--on-primary);
+}
+.tracker button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.tracker button:disabled:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+.tracker select,
+.tracker input {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--card);
+  font-size: 1rem;
+}
+.tracker dialog button {
+  min-height: 44px;
+}

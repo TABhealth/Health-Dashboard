@@ -95,6 +95,7 @@ export type Measurement = Tables<'body_measurement_versions'> & {
 }
 export type BodySettings = Tables<'body_setting_versions'>
 export type BodySnapshot = {
+  adjustments?: import('../adjustments/model').Point[]
   versions: Measurement[]
   current: Measurement[]
   settings: BodySettings[]

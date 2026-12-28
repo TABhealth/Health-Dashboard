@@ -1,5 +1,11 @@
 # Health Auto Export – Health OS V2
 
+## Manuelle Berichtigungen ab Migration 68
+
+Der Export bleibt manuell. In Vitalwerte, Schlaf und Ausdauer & Aktivität unter **Importwerte korrigieren** den Tag und den Wert mit Quelle wählen, speichern und bei Bedarf **Original wiederherstellen** nutzen. Für importierte Körperwerte die Messung in der Körperentwicklung öffnen. Zeitpunkte, Rohdaten, Provenienz und Importprotokoll bleiben unverändert.
+
+Die Korrektur betrifft die angezeigte Messgröße, beispielsweise Tagesmittel, letzten Wert, Tagessumme, Schlafphase oder Trainingsdauer. Sie verändert keine einzelnen Rohproben hinter einem Aggregat. Die Ansichten wenden nur die letzte passende Revision an, wenn Messidentität und Originalwert übereinstimmen. Bei geändertem Wert gilt die neue Lieferung. Bei exakt gleicher Identität und erneut gleichem Original kann eine aktive Korrektur wieder greifen. Eine Rücknahme ist selbst eine neue Revision. Frühere Einträge bleiben in der Datenbank erhalten.
+
 ## HOS-01 · Korrektur vom 14.12.2026 nach dem Teilimport um 20:02 Uhr
 
 Auf V2 als `health-export` Version 11 aktiv. Technische Bereitstellung geprüft. Die funktionalen Importprüfungen liefen ausschließlich lokal mit synthetischen Daten.

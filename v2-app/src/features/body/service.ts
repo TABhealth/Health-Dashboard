@@ -1,3 +1,4 @@
+import { adjustments, bodyProjection } from '../adjustments/model.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../lib/database.types'
 import { currentMeasurements, type BodySnapshot, type Measurement } from './model.ts'
@@ -77,7 +78,16 @@ export function createBodyService(client: SupabaseClient<Database>, expectedOwne
         if (data.length < 500) break
         revisionCursor = data[data.length - 1].revision
       }
-      return { versions, current: currentMeasurements(versions), settings }
+      const changes = versions.some((m) => m.source !== 'manual')
+        ? await adjustments(client, owner, 'body', undefined, undefined, authorization)
+        : []
+      const projection = bodyProjection(versions, changes)
+      return {
+        versions: projection.versions,
+        current: currentMeasurements(projection.versions),
+        settings,
+        adjustments: projection.points,
+      }
     },
     async saveMeasurement(input: MeasurementInput) {
       const { authorization } = await identity()

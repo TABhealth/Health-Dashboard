@@ -1,3 +1,4 @@
+import { adjustments, appleProjection, type Point } from '../adjustments/model'
 import { useContext, useEffect, useState } from 'react'
 import { AuthContext } from '../auth/AuthContext'
 import type { Report } from './model'
@@ -17,6 +18,7 @@ export function useAppleReport(
   const [state, setState] = useState<{
     key: string
     report?: Report
+    points?: Point[]
     goals?: Goals | null
     weekStart?: number
     error?: boolean
@@ -30,16 +32,17 @@ export function useAppleReport(
       loading = true
       void Promise.resolve()
         .then(async () => {
-          const [data, goals, settings] = await Promise.all([
+          const [data, goals, settings, changes] = await Promise.all([
             client.rpc('apple_health_report', { p_from: start, p_to: end }),
             client.from('apple_health_goals').select('*').eq('user_id', id).maybeSingle(),
             client.from('user_settings').select('week_starts_on').eq('user_id', id).single(),
+            adjustments(client, id, 'apple', start, end),
           ])
           if (data.error || !data.data || goals.error || settings.error) throw Error()
           if (active)
             setState({
               key,
-              report: data.data as unknown as Report,
+              ...appleProjection(data.data as unknown as Report, changes),
               goals: goals.data,
               weekStart: settings.data.week_starts_on,
             })

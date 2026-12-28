@@ -335,6 +335,10 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       weekStartsOn: s.week_starts_on,
       activities,
       supplementDays,
+      mobilitySessions: mobilityData.sessions.map(({ local_date, seconds }) => ({
+        local_date,
+        seconds,
+      })),
       mobilityScheduled: latestPrograms(mobilityData.programs, end).some((p) => p.weekdays.length),
       weeklyTargets,
       days: Array.from(

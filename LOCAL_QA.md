@@ -1,8 +1,28 @@
+## Dashboard und Tracker · Abschlussprüfung bis Migration 72
+
+Lokale Regression mit synthetischen Konten bestanden. Der Browserablauf in apple-modules.mjs prüft die gemeinsame Markierung nach Neuladen und über die Navigation bei 390, 768 und 1440 Pixeln. Weitere Prüfungen umfassten Archiv, Reaktivierung, Umbenennung und Löschen einschließlich Abbruch. Alle 72 Migrationen unter restriktiven Standardrechten zurückgespielt und zurückgerollt. Der Bestandsvergleich in test:imports schlug parallel zu anderen Schreibtests fehl und bestand anschließend isoliert. Produktiv nur technische Zugriffsprüfung, keine persönlichen Datensätze.
+
 # Lokaler Neuaufbau und Abschlussprüfung – Teil 2D
+
+## Dashboard · Migration 69
+
+Lokaler Replay aller 69 Migrationen bei eingeschränkten Standardrechten, 511 Datenbankprüfungen und 241 Frontend- und Unit-Tests bestanden. Neue Fälle prüfen die Übernahme bisheriger Layouts, die Sichtbarkeit von Supplements, Ernährung mit und ohne Ziele, Diagrammlücken und fehlende Ringziele. Im separaten Ernährungs-Browsertest werden drei Ziele gespeichert und genau drei zugehörige Fortschrittsbalken erwartet. Der Test apple-modules.mjs prüft zusätzlich zur Modulansicht auf dem Dashboard leere und gefüllte Zustände bei 320, 390, 768, 1024, 1440 und 1920 CSS-Pixeln mit beiden Farbmodi. Er misst die Spaltenanzahl, horizontale Überläufe und überlappende Bereiche ohne Bilddateien. Technische Browserprüfungen ersetzen die persönliche Designabnahme nicht.
+
+Manuell mit lokalem synthetischem Konto unter Anpassen Bereiche umordnen, Supplements unabhängig von Routinen ausblenden und neu laden. Dann Einnahmen bestätigen, Tages- und Wochenfortschritt vergleichen sowie eine manuelle Routine korrigieren. Gewichtstrend, Ziele und Ringe mit den Detailseiten abgleichen. Abstände und Lesbarkeit auf den vorgesehenen Geräten prüfen.
+
+## Finalisierung · lokaler Stand mit Migration 68
+
+Vorwärtsmigration nach lokalem Zielabgleich, erneute Typgenerierung und Replay der 68 Migrationen unter restriktiven Standardrechten. 508 SQL-Prüfungen einschließlich RLS, Schreibrechten, Zielhistorie und Revisionskonflikten sowie 237 Frontend- und Unit-Tests bestanden. Format, Lint, Typecheck, Hostingprüfung und Build bestanden. Die Einstiegsdatei bleibt mit 571,05 kB (168,94 kB gzip) über der Warnschwelle. Die Seitentrennung verringert die initial auszuführende JavaScript-Menge. Der Offline-Worker speichert weiterhin ausschließlich statische Ressourcen und die Anwendungshülle. Seine Cacheversion berücksichtigt alle erzeugten Assetpfade.
+
+Lokale Ausführung mit synthetischen Konten, ohne QA-Screenshots. Bestanden sind Anmeldung, MFA, Passwortwiederherstellung, Mock-OAuth, Importdienst und Importbrowser, Körperdaten einschließlich Fotos, Ernährung, Krafttraining einschließlich Offline-Neustart und Konflikten, Mobilität, Supplements sowie Routinen einschließlich Paralleltest. Dashboard-Reihenfolge, Übernahme in einer zweiten unabhängigen Browsersitzung, Ablehnung einer veralteten Änderung sowie Fortsetzung eines pausierten Programms nach Neuladen sind in mobility-ui.mjs enthalten. Die Apple-Prüfung umfasst HTTPS, lokale Edge Function, HOS-01 bis HOS-03, Wiederholungen, Widerruf, Kontoisolation sowie Änderung und Rücknahme einer Korrektur. Responsive Browserprüfungen bei 390, 768 und 1440 CSS-Pixeln in beiden Farbmodi ersetzen keine optische oder physische Geräteabnahme.
+
+Für Wiederholungen import-service.mjs vor anderen schreibenden Tests abschließen. Den lokalen OAuth-Mock und den Edge-Test separat betreiben. Der Mock startet eine eigene lokale Functions-Laufzeit. Ein zwischenzeitliches HTTP 503 erforderte den getrennten Wiederanlauf der lokalen Edge Function. Die Tests für Umfang und Vitalwerte prüfen die Kennzahlen getrennt von den hinzugekommenen Diagrammbeschriftungen.
+
+Manuell mit synthetischem Konto Dashboard umordnen und in einer zweiten Sitzung laden, an einem Importwert Korrektur und Rücknahme prüfen, Ziel ändern und den vorherigen Tag vergleichen, Mobilität pausieren, neu laden und einmal abschließen. Tagesansicht und Wochenplan auf übereinstimmenden Status prüfen. Navigation, Fokus, Dialoge und Diagramme in beiden Themes auf eigenen Geräten abnehmen.
 
 ## Mobilität & Haltung
 
-Mit lokalem V2-Stack einschließlich Migration 67 und Vite auf 127.0.0.1:5173 im Ordner `v2-app` zuerst `node supabase/tests/mobility-api.mjs`, dann `node supabase/tests/mobility-ui.mjs` ausführen. Beide nutzen eigene synthetische Konten. Der Browserablauf prüft auch die Auswirkung von Korrekturen und Löschungen. Die SQL-Prüfungen gehören zu `npm.cmd run db:test`. Den bestehenden Test `import-service.mjs` separat ausführen, da er den Bestand vor und nach dem Lauf vergleicht und parallele Änderungen anderer Tests diesen Vergleich beeinflussen können.
+Mit lokalem V2-Stack einschließlich Migration 68 und Vite auf 127.0.0.1:5173 im Ordner `v2-app` zuerst `node supabase/tests/mobility-api.mjs`, dann `node supabase/tests/mobility-ui.mjs` ausführen. Beide nutzen eigene synthetische Konten. Der Browserablauf prüft auch die Auswirkung von Korrekturen und Löschungen. Die SQL-Prüfungen gehören zu `npm.cmd run db:test`. Den bestehenden Test `import-service.mjs` separat ausführen, da er den Bestand vor und nach dem Lauf vergleicht und parallele Änderungen anderer Tests diesen Vergleich beeinflussen können.
 
 **13.12.2026 – [verbindlicher Produktionswechsel](CLOUD_DEPLOYMENT.md) für V2 umgesetzt.** Entwicklung und synthetische Tests ausschließlich lokal. Das bestehende V2-Projekt ist für Produktion reserviert. Frühere Cloud-Testanleitungen sind historisch. Keine Freigabe für echte Daten.
 

@@ -167,10 +167,11 @@ try {
   )
   await page.goto('http://127.0.0.1:5173/')
   await expect(page.getByText('82 kg', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Beispieldaten ansehen' }).click()
-  await expect(page.getByText('72,4 kg', { exact: true })).toBeVisible()
-  await expect(page.getByText('82 kg', { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Vorschau beenden' }).click()
+  await expect(
+    page.getByRole('button', { name: /Beispieldaten ansehen|Vorschau beenden/ }),
+  ).toHaveCount(0)
+  await expect(page.getByText('72,4 kg', { exact: true })).toHaveCount(0)
+  await page.reload()
   await expect(page.getByText('82 kg', { exact: true })).toBeVisible()
   await page.goto('http://127.0.0.1:5173/koerper')
   await page.getByText('Messwerthistorie', { exact: true }).click()

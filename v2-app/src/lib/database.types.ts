@@ -3,6 +3,58 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      activity_marks: {
+        Row: {
+          local_date: string
+          tracker_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          local_date: string
+          tracker_id: string
+          user_id: string
+        }
+        Update: {
+          local_date?: string
+          tracker_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'activity_marks_user_id_tracker_id_fkey'
+            columns: ['user_id', 'tracker_id']
+            isOneToOne: false
+            referencedRelation: 'activity_trackers'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      activity_trackers: {
+        Row: {
+          archived: boolean
+          id: string
+          name: string
+          revision: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          id: string
+          name: string
+          revision?: number
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          id?: string
+          name?: string
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       apple_health_goals: {
         Row: {
           daily_steps: number | null
@@ -348,6 +400,93 @@ export type Database = {
             referencedColumns: ['id', 'user_id']
           },
         ]
+      }
+      dashboard_layouts: {
+        Row: {
+          hidden: string[]
+          metrics: string[]
+          revision: number
+          sections: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          hidden: string[]
+          metrics: string[]
+          revision: number
+          sections: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          hidden?: string[]
+          metrics?: string[]
+          revision?: number
+          sections?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      goal_changes: {
+        Row: {
+          area: string
+          changed_at: string
+          current_values: NonNullable<Json>
+          previous: Json | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          changed_at?: string
+          current_values: NonNullable<Json>
+          previous?: Json | null
+          user_id: string
+        }
+        Update: {
+          area?: string
+          changed_at?: string
+          current_values?: NonNullable<Json>
+          previous?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      measurement_adjustments: {
+        Row: {
+          created_at: string
+          domain: string
+          item: string
+          local_date: string
+          original: string
+          replacement: string | null
+          revision: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          domain: string
+          item: string
+          local_date: string
+          original: string
+          replacement?: string | null
+          revision: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          item?: string
+          local_date?: string
+          original?: string
+          replacement?: string | null
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       mobility_exercises: {
         Row: {
@@ -1334,6 +1473,17 @@ export type Database = {
           p_weekly_target?: number
         }
         Returns: string
+      }
+      edit_tracker: {
+        Args: {
+          p_action: string
+          p_day?: string
+          p_id: string
+          p_name?: string
+          p_owner: string
+          p_revision: number
+        }
+        Returns: undefined
       }
       hae_commit: { Args: { p_digest: string; p_rows: Json }; Returns: undefined }
       hae_format_batch: {

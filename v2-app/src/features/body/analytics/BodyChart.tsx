@@ -99,6 +99,20 @@ export function BodyChart({
   const x = (value: number) => left + ((value - start) / Math.max(end - start, 1)) * (right - left)
   const y = (value: number) =>
     bottom - ((value - (min - pad)) / Math.max(max - min + pad * 2, 1)) * (bottom - top)
+  // Reserve a label width per sample even on a narrow phone.
+  const primary = shown.find(
+    (s) => s.points.length && !s.id.startsWith('reference') && s.id !== 'target',
+  )
+  const labels: { cx: number; cy: number; label: string }[] = []
+  let boundary = right + 1
+  for (const p of [...(primary?.points ?? [])].sort((a, b) => b.x - a.x)) {
+    const label = formatNumber(p.value) + ' ' + unit
+    const half = label.length * 3.8 + 5
+    const cx = Math.max(left + half, Math.min(right - half, x(p.x)))
+    if (cx + half > boundary || Math.abs(cx - x(p.x)) > half) continue
+    labels.push({ cx, cy: Math.max(top + 9, y(p.value) - 10), label })
+    boundary = cx - half - 4
+  }
   const selected = selection !== null ? points[Math.min(selection, points.length - 1)] : undefined
   function path(s: ChartSeries) {
     let previous: ChartPoint | undefined
@@ -329,6 +343,22 @@ export function BodyChart({
                     ),
                   )}
               </g>
+            ))}
+            {labels.map((l) => (
+              <text
+                key={l.cx}
+                x={l.cx}
+                y={l.cy}
+                fontSize={11}
+                pointerEvents="none"
+                textAnchor="middle"
+                fill="currentColor"
+                stroke="var(--card)"
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
+                {l.label}
+              </text>
             ))}
             {selected && (
               <circle

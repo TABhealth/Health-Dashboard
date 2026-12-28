@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { Panel } from '../dashboard/Elements'
+import { minutes } from '../mobility/model'
 import { Checklist } from '../supplements/Checklist'
 import { setActivity } from './actions'
 import type { Activity } from './engine'
@@ -6,16 +9,23 @@ import { Link } from 'react-router-dom'
 import { Temporal } from '@js-temporal/polyfill'
 import { AuthContext } from '../auth/AuthContext'
 import { createRoutineService } from './service'
-import { Card, ProgressBar } from '../../components/ui'
+import { ProgressBar } from '../../components/ui'
 
-export function RoutineSummary() {
+type Props = {
+  children?: (parts: Record<string, ReactNode>) => ReactNode
+  weekly?: ReactNode
+  enabled?: boolean
+}
+export function RoutineSummary(props: Props) {
   const auth = useContext(AuthContext)
-  if (!auth?.session) return null
-  return <Summary key={auth.session.user.id} client={auth.client} />
+  if (!auth?.session || props.enabled === false) return props.children?.({}) ?? null
+  return <Summary {...props} key={auth.session.user.id} client={auth.client} />
 }
 function Summary({
   client,
-}: {
+  children,
+  weekly,
+}: Props & {
   client: NonNullable<React.ContextType<typeof AuthContext>>['client']
 }) {
   const service = useMemo(() => createRoutineService(client), [client])
@@ -61,7 +71,17 @@ function Summary({
         .toZonedDateTimeISO(catalog.data.timezone)
         .toPlainDate()
         .toString()
-      const [r, w] = await Promise.all([service.dayPlan(today), service.weekPlan(today)])
+      const w = await service.weekPlan(today)
+      const r = w.ok
+        ? {
+            ...w,
+            data: {
+              ...w.data,
+              activities: w.data.activities.filter((a) => a.date === today),
+              progress: w.data.days.find((d) => d.date === today)!.progress,
+            },
+          }
+        : w
       if (active && current === generation) {
         setResult(r)
         setWeek(w)
@@ -75,107 +95,136 @@ function Summary({
       window.removeEventListener('focus', load)
     }
   }, [service, revision])
-  return (
-    <Card>
-      <h2 className="text-xl font-semibold">Deine Routinen heute</h2>
-      {!result ? (
-        <p role="status">Wird geladen …</p>
-      ) : !result.ok ? (
-        <p role="alert">{result.error.message}</p>
-      ) : (
+
+  const rows = result?.ok ? result.data.activities.filter((a) => a.automatic !== 'supplements') : []
+  const supp = result?.ok ? result.data.activities.find((a) => a.automatic === 'supplements') : null
+  const pending = !result ? (
+    <p role="status">Wird geladen …</p>
+  ) : !result.ok ? (
+    <p role="alert">{result.error.message}</p>
+  ) : null
+  const routines = (
+    <Panel title="Heutige Routinen" to="/mein-tag">
+      {pending}
+      {result?.ok && (
         <>
-          <p>
+          <div className="dash-tally">
             {result.data.progress.completed} erledigt · {result.data.progress.open} offen
-          </p>
-          {result.data.progress.ratio !== null && result.data.progress.planned > 0 && (
+          </div>
+          {result.data.progress.planned > 0 && result.data.progress.ratio !== null && (
             <ProgressBar
+              hideLabel
               label="Tagesfortschritt"
               value={result.data.progress.completed}
               max={result.data.progress.planned}
             />
           )}
-          {error && <p role="alert">{error}</p>}
-          <div className="divide-y divide-line">
-            {result.data.activities.map((a) =>
-              a.automatic === 'supplements' ? (
-                <div key={a.id} className="py-3">
-                  <Link className="font-semibold text-primary" to="/supplements">
-                    Supplements
-                  </Link>
-                  <Checklist
-                    key={revision}
-                    compact
-                    date={a.date}
-                    entries={result.data.supplementDays.get(a.date)!}
-                    refresh={(message) => {
-                      fail(message)
-                      reload()
-                    }}
-                  />
-                </div>
-              ) : (
-                <div key={a.id ?? 'task'} className="flex items-center gap-3 py-2">
-                  {(!a.automatic || a.automatic === 'mobility') &&
-                  a.status !== 'paused' &&
-                  !a.timeResolution?.state?.startsWith('invalid') ? (
-                    <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
-                      <input
-                        type="checkbox"
-                        className="size-5 shrink-0 accent-primary"
-                        checked={a.status === 'completed'}
-                        disabled={busy || a.automatic === 'mobility'}
-                        onChange={a.automatic ? undefined : () => void mark(a)}
-                      />
-                      <span
-                        className={`min-w-0 break-words ${a.status === 'completed' ? 'text-muted line-through' : ''}`}
-                      >
-                        {a.title}
-                      </span>
-                      {a.automatic === 'mobility' && (
-                        <span className="sr-only">
-                          {a.status === 'completed'
-                            ? 'Automatisch erledigt'
-                            : 'Automatisch nach dem Training'}
-                        </span>
-                      )}
-                    </label>
-                  ) : (
-                    <span>
-                      {a.title} ·{' '}
-                      {a.status === 'paused'
-                        ? 'Ausgesetzt'
-                        : a.status === 'completed'
-                          ? 'Automatisch erledigt'
-                          : 'Im Modul prüfen'}
-                    </span>
-                  )}
-                  {a.localTime && (
-                    <span className="text-sm text-muted">{a.localTime.slice(0, 5)}</span>
-                  )}
-                  {a.modulePath && (
-                    <Link
-                      className="inline-flex min-h-11 shrink-0 items-center text-primary"
-                      to={a.modulePath}
+          <div className="dash-checks">
+            {rows.map((a) => (
+              <div key={a.id ?? 'task'} className="flex items-center gap-3">
+                {(!a.automatic || a.automatic === 'mobility') &&
+                a.status !== 'paused' &&
+                !a.timeResolution?.state?.startsWith('invalid') ? (
+                  <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-primary"
+                      checked={a.status === 'completed'}
+                      disabled={busy || a.automatic === 'mobility'}
+                      onChange={a.automatic ? undefined : () => void mark(a)}
+                    />
+                    <span
+                      className={`min-w-0 break-words ${a.status === 'completed' ? 'text-muted line-through' : ''}`}
                     >
-                      Öffnen
-                    </Link>
-                  )}
-                </div>
-              ),
-            )}
+                      {a.title}
+                    </span>
+                    {a.automatic === 'mobility' && (
+                      <span className="sr-only">
+                        {a.status === 'completed'
+                          ? 'Automatisch erledigt'
+                          : 'Automatisch nach dem Training'}
+                      </span>
+                    )}
+                  </label>
+                ) : (
+                  <span>
+                    {a.title} ·{' '}
+                    {a.status === 'paused'
+                      ? 'Ausgesetzt'
+                      : a.status === 'completed'
+                        ? 'Automatisch erledigt'
+                        : 'Im Modul prüfen'}
+                  </span>
+                )}
+                {a.localTime && (
+                  <span className="text-sm text-muted">{a.localTime.slice(0, 5)}</span>
+                )}
+                {a.modulePath && (
+                  <Link
+                    className="inline-flex min-h-11 shrink-0 items-center text-primary"
+                    to={a.modulePath}
+                  >
+                    Öffnen
+                  </Link>
+                )}
+              </div>
+            ))}
           </div>
-          {!result.data.activities.length && !result.data.weeklyTargets.length && (
-            <p>Noch keine Routinen für heute. Starte mit deiner ersten Routine.</p>
+          {!rows.length && (
+            <p className="text-muted">
+              {supp
+                ? 'Weitere Routinen sind heute nicht geplant.'
+                : 'Heute keine Routinen geplant.'}
+            </p>
           )}
+          <Link className="dash-foot" to="/routinen">
+            Routinen verwalten
+          </Link>
         </>
       )}
-      <h3 className="mt-4 font-semibold">Aktuelle Woche</h3>
-      {!week ? (
-        <p role="status">Wochenübersicht wird geladen …</p>
-      ) : !week.ok ? (
-        <p role="alert">{week.error.message}</p>
-      ) : (
-        <>
+    </Panel>
+  )
+  const supplements = (
+    <Panel title="Supplements" to="/supplements">
+      {pending ??
+        (result?.ok && supp ? (
+          <div className="dash-checks">
+            <Checklist
+              key={revision}
+              compact
+              stacked
+              date={supp.date}
+              entries={result.data.supplementDays.get(supp.date)!}
+              refresh={(message) => {
+                fail(message)
+                reload()
+              }}
+            />
+          </div>
+        ) : (
+          <p className="text-muted">Heute keine Einnahmen geplant.</p>
+        ))}
+    </Panel>
+  )
+  const mobility = week?.ok
+    ? week.data.mobilitySessions?.filter(
+        (x) => x.local_date <= Temporal.Now.plainDateISO(week.data.timezone).toString(),
+      )
+    : null
+  const strength = (
+    <Panel title="Diese Woche" to="/wochenplan" action="Wochenplan">
+      {weekly}
+      {mobility && (
+        <Link className="dash-line" to="/mobilitaet">
+          <span>Mobilität</span>
+          <span>
+            {mobility.length ? minutes(mobility.reduce((sum, s) => sum + s.seconds, 0)) : '—'}
+          </span>
+        </Link>
+      )}
+      {week?.ok ? (
+        <div className="dash-days">
+          <h3>Routinen</h3>
           <p>
             {week.data.progress.completed} erledigt · {week.data.progress.open} offen ·{' '}
             {week.data.progress.paused} ausgesetzt
@@ -198,12 +247,17 @@ function Summary({
                     —
                   </span>
                 ) : (
-                  <progress
-                    aria-label={`${day.date}: Tagesfortschritt`}
-                    className="mt-2 block h-1.5 w-full accent-primary"
-                    value={day.progress.completed}
-                    max={day.progress.planned}
-                  />
+                  <>
+                    <span className="tabular-nums">
+                      {day.progress.completed}/{day.progress.planned}
+                    </span>
+                    <progress
+                      aria-label={`${day.date}: Tagesfortschritt`}
+                      className="mt-2 block h-1.5 w-full accent-primary"
+                      value={day.progress.completed}
+                      max={day.progress.planned}
+                    />
+                  </>
                 )}
               </div>
             ))}
@@ -216,13 +270,24 @@ function Summary({
               </p>
             </div>
           ))}
+        </div>
+      ) : (
+        pending
+      )}
+    </Panel>
+  )
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {children ? (
+        children({ routines, supplements, strength })
+      ) : (
+        <>
+          {routines}
+          {supplements}
+          {strength}
         </>
       )}
-      <div className="mt-3 flex flex-wrap gap-4">
-        <Link to="/mein-tag">Mein Tag</Link>
-        <Link to="/wochenplan">Wochenplan</Link>
-        <Link to="/routinen">Routinen</Link>
-      </div>
-    </Card>
+    </>
   )
 }

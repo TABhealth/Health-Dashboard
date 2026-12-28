@@ -83,3 +83,145 @@ select {
     scroll-behavior: auto !important;
   }
 }
+
+@layer base {
+  main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  main h1 {
+    font-size: 1.875rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  main h2,
+  dialog h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+  main h3 {
+    font-weight: 600;
+  }
+  main
+    :where(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+      select,
+      textarea
+    ),
+  dialog :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--card);
+    color: var(--ink);
+  }
+  main :where(button, summary) {
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  main :where(button) {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  main :where(a) {
+    color: var(--primary);
+    font-weight: 500;
+    text-underline-offset: 0.2em;
+  }
+  main :where(a:hover) {
+    text-decoration: underline;
+  }
+  main :where(label, fieldset, article, section, form, figure) {
+    min-width: 0;
+  }
+  main :where(td, th) {
+    padding: 0.625rem;
+    text-align: start;
+    border-bottom: 1px solid var(--line);
+  }
+  main :where(th) {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  main :where(table) {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  main :where(progress, input) {
+    accent-color: var(--primary);
+  }
+  dialog {
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+    color: var(--ink);
+    background: var(--card);
+    border-radius: 1rem;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.48);
+  }
+  :where([role='alert']) {
+    color: var(--error);
+  }
+  :where(button:disabled) {
+    cursor: default;
+  }
+  :where(main nav[aria-label]) {
+    row-gap: 0.25rem;
+  }
+  :where(main nav [aria-current='page']) {
+    font-weight: 600;
+    color: var(--primary);
+  }
+  @media (max-width: 63.99rem) {
+    main {
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+    :where(main, dialog) :is(input, select, textarea) {
+      font-size: 1rem;
+    }
+  }
+}
+.nutrition > section,
+.nutrition > dl {
+  background: var(--card);
+  border-radius: 0.75rem;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border: 1px solid var(--line);
+}
+.nutrition h2 {
+  margin-bottom: 0.75rem;
+}
+.nutrition button:not([class]),
+.nutrition button[class=''] {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+.nutrition > section > details,
+.nutrition > section > div + div {
+  border-top: 1px solid var(--line);
+  padding-block: 0.6rem;
+}
+@media (min-width: 80rem) {
+  .nutrition {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .nutrition > * {
+    grid-column: 1/-1;
+    margin-block: 0;
+  }
+  .nutrition > section {
+    grid-column: auto;
+  }
+}
