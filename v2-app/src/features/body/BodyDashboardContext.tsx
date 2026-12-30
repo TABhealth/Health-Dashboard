@@ -10,9 +10,8 @@ import {
 import { AuthContext, type AuthState } from '../auth/AuthContext'
 import { createBodyService } from './service'
 import type { BodySnapshot } from './model'
-import { analyzeBody } from './analytics/analyze'
-import { addDays, dayInZone, defaultWindow } from './analytics/prepare'
-import { rollingAverage } from './analytics/statistics'
+import { Temporal } from '@js-temporal/polyfill'
+import { addDays, dayInZone, observations } from './analytics/prepare'
 import {
   BodyDashboardContext as Context,
   type BodyDashboardState as State,
@@ -80,42 +79,26 @@ function Scope({
     }
   }, [service, client, userId])
   const refresh = useCallback(() => reload.current(), [])
-  const value = useMemo(() => {
-    const timezone = data.timezone
-    if (!data.snapshot || !timezone)
-      return {
-        ...data,
-        status: data.status === 'ready' ? ('loading' as const) : data.status,
-        refresh,
-        change: null,
-        changeLabel: '',
-      }
-    const today = dayInZone(new Date().toISOString(), timezone)
-    const analysis = analyzeBody(data.snapshot, timezone, defaultWindow, {
-      start: addDays(today, -29),
-      end: today,
-    })
-    const previous = rollingAverage(
-      analysis.dailyWeights,
-      { start: addDays(today, -7), end: addDays(today, -7) },
-      7,
-    )[0]?.value
-    const current = analysis.endSeven.value
-    const weights = [...analysis.weights].reverse()
-    const fallback = weights.length > 1 ? weights[0].value - weights[1].value : null
-    return {
-      ...data,
-      analysis,
-      refresh,
-      change:
-        current !== null && previous !== null && previous !== undefined
-          ? current - previous
-          : fallback,
-      changeLabel:
-        current !== null && previous !== null && previous !== undefined
-          ? '7-Tage-Trend gegenüber Vorwoche'
-          : 'Zur vorherigen Gewichtsmessung',
-    }
+  const value = useMemo<State>(() => {
+    const { snapshot, timezone, status } = data
+    if (!snapshot || !timezone) return { status, refresh, measurements: [] }
+    const end = dayInZone(new Date().toISOString(), timezone)
+    const start = addDays(end, -6)
+    const measurements = observations(
+      snapshot.current,
+      'weight',
+      snapshot.settings,
+      timezone,
+    ).filter((p) => p.kind === 'measured' && p.day >= start && p.day <= end)
+    return { status, refresh, period: { start, end }, measurements }
   }, [data, refresh])
+  useEffect(() => {
+    if (!data.timezone || !value.period) return
+    const midnight = Temporal.PlainDate.from(value.period.end)
+      .add({ days: 1 })
+      .toZonedDateTime(data.timezone)
+    const timer = window.setTimeout(refresh, Math.max(1, midnight.epochMilliseconds - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [data.timezone, value.period, refresh])
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

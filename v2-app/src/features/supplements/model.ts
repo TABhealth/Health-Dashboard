@@ -52,3 +52,12 @@ export function daysBetween(first: string, last: string) {
     days.push(d.toString())
   return days
 }
+
+export function doseLabel(plan: Pick<Version, 'amount' | 'form'>) {
+  const { amount, form } = plan
+  return (
+    fmt(amount) +
+    ' ' +
+    (/^pulver$/i.test(form.trim()) ? (amount === 1 ? 'Portion Pulver' : 'Portionen Pulver') : form)
+  )
+}

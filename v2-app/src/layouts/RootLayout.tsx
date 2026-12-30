@@ -1,3 +1,4 @@
+import '../styles/modules.css'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
@@ -132,7 +133,14 @@ export function RootLayout() {
       </aside>
       <div className={collapsed ? 'lg:ml-20' : 'lg:ml-64'}>
         <AppHeader onQuickAdd={() => setDrawer('quick')} />
-        <main className="mx-auto min-h-[calc(100vh-72px)] max-w-[1750px] px-4 py-7 pb-28 sm:px-6 xl:px-9">
+        <main
+          className={
+            'mx-auto min-h-[calc(100vh-72px)] max-w-[1750px] px-4 py-7 pb-28 sm:px-6 xl:px-9' +
+            (location.pathname === '/' || location.pathname.startsWith('/aktivitaetstracker')
+              ? ''
+              : ' module-page')
+          }
+        >
           <Suspense fallback={<p role="status">Wird geladen …</p>}>
             <Outlet />
           </Suspense>

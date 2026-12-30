@@ -14,8 +14,25 @@ export class StrengthConflict extends Error {
 export function enqueue(owner: string, entry: Entry) {
   return put(owner + '/queue/' + entry.request_id, entry)
 }
-export function enqueueChange(owner: string, before: Change['before'], patch: Change['patch']) {
-  return put(owner + '/change/' + before.id, { before, patch })
+export async function enqueueChange(
+  owner: string,
+  before: Change['before'],
+  patch: Change['patch'],
+) {
+  const key = owner + '/change/' + before.id
+  const prior = await get<Change>(key)
+  if (!prior) return put(key, { before, patch })
+  if (
+    !prior.patch ||
+    Object.entries(prior.patch).some(
+      ([field, value]) => before[field as keyof typeof before] !== value,
+    )
+  )
+    throw new StrengthConflict(key, prior)
+  return put(key, {
+    before: prior.before,
+    patch: patch === null ? null : { ...prior.patch, ...patch },
+  })
 }
 export async function flushSets(client: AuthState['client'], owner: string) {
   const prefix = owner + '/queue/'

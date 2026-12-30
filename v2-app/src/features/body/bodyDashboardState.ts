@@ -1,18 +1,14 @@
 import { createContext, useContext } from 'react'
-import type { BodySnapshot } from './model'
-import type { analyzeBody } from './analytics/analyze'
+import type { Observation, Period } from './analytics/prepare'
 export type BodyDashboardState = {
-  snapshot?: BodySnapshot
-  analysis?: ReturnType<typeof analyzeBody>
-  change: number | null
-  changeLabel: string
+  period?: Period
+  measurements: Observation[]
   status: 'loading' | 'ready' | 'error' | 'empty'
   refresh: () => void
 }
 export const BodyDashboardContext = createContext<BodyDashboardState>({
   status: 'empty',
-  change: null,
-  changeLabel: '',
+  measurements: [],
   refresh: () => {},
 })
 export const useBodyDashboard = () => useContext(BodyDashboardContext)

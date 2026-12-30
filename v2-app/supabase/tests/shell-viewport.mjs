@@ -80,7 +80,7 @@ try {
   await page.getByLabel('E-Mail').fill(email)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
-  await page.getByRole('heading', { name: /bei Health OS/ }).waitFor()
+  await page.locator('.dashboard h1').waitFor()
   mkdirSync('qa-screenshots', { recursive: true })
   await page.getByRole('button', { name: 'Anpassen' }).waitFor()
   assert.equal(

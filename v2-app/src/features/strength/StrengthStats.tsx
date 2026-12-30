@@ -13,7 +13,10 @@ import { useEffect, useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { useAuth } from '../auth/AuthContext'
 import type { Tables } from '../../lib/database.types'
-import { Button } from '../../components/ui'
+import { Sheet } from './TrainingParts'
+import { catalog as presets } from './catalog'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button, Card } from '../../components/ui'
 
 type SetRow = Tables<'strength_sets'>
 export function StrengthStats({
@@ -58,6 +61,8 @@ function Report({
   const [context, setContext] = useState<
     Record<string, { weight?: number; kcal: number | null; complete: boolean }>
   >({})
+  const [editing, showGoals] = useState(false)
+  const [offset, shift] = useState(0)
   const [period, periodChange] = useState('week')
   const [error, fail] = useState('')
   const [revision, reload] = useState(0)
@@ -174,7 +179,7 @@ function Report({
       days: (today.dayOfWeek - (compact ? (calendar?.weekStart ?? 1) : 1) + 7) % 7,
     }),
     year = today.with({ month: 1, day: 1 })
-  const start =
+  const origin =
     period === 'all'
       ? Temporal.PlainDate.from('1900-01-01')
       : period === 'year'
@@ -182,13 +187,23 @@ function Report({
         : period === 'month'
           ? today.with({ day: 1 })
           : week
+  const delta = period === 'year' ? { years: 1 } : period === 'month' ? { months: 1 } : { weeks: 1 }
+  const start =
+    period === 'all'
+      ? origin
+      : origin.add({
+          years: (delta.years ?? 0) * offset,
+          months: (delta.months ?? 0) * offset,
+          weeks: (delta.weeks ?? 0) * offset,
+        })
+  const end = offset === 0 ? today : start.add(delta).subtract({ days: 1 })
   const previous =
     period === 'year'
       ? start.subtract({ years: 1 })
       : period === 'month'
         ? start.subtract({ months: 1 })
         : start.subtract({ weeks: 1 })
-  const ends = previous.add({ days: start.until(today).days })
+  const ends = previous.add({ days: start.until(end).days })
   function between(a: Temporal.PlainDate, b: Temporal.PlainDate) {
     return (
       sessions?.filter((s) => {
@@ -221,38 +236,76 @@ function Report({
         )}
       </Link>
     )
-  const current = between(start, today)
+  const current = between(start, end)
   const ids = new Set(current.map((s) => s.id)),
     selected = rows.filter((s) => ids.has(s.session_id))
   return (
-    <section className="min-w-0 space-y-4">
-      <h2 className="text-xl font-semibold">Trainingsanalyse</h2>
+    <section className="lift-stack">
       {error ? (
         <p role="alert">{error}</p>
       ) : !sessions ? (
         <p>Wird geladen …</p>
       ) : (
         <>
-          <p>
-            Diese Woche {between(week, today).length}
-            {goal?.weekly ? ' / ' + goal.weekly : ''} · Dieses Jahr {between(year, today).length}
-            {goal?.yearly ? ' / ' + goal.yearly : ''}
-          </p>
-          {
-            <>
-              <select
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-                aria-label="Analysezeitraum"
-                value={period}
-                onChange={(e) => periodChange(e.target.value)}
-              >
-                <option value="week">Woche</option>
-                <option value="month">Monat</option>
-                <option value="year">Jahr</option>
-                <option value="all">Gesamt</option>
-              </select>
-              <p>
-                {current.length} Trainings · Vorzeitraum{' '}
+          <div className="lift-controls">
+            <select
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+              aria-label="Analysezeitraum"
+              value={period}
+              onChange={(e) => {
+                periodChange(e.target.value)
+                shift(0)
+              }}
+            >
+              <option value="week">Woche</option>
+              <option value="month">Monat</option>
+              <option value="year">Jahr</option>
+              <option value="all">Gesamt</option>
+            </select>
+
+            {period !== 'all' && (
+              <div className="lift-row">
+                <button
+                  aria-label="Vorheriger Zeitraum"
+                  className="lift-icon"
+                  onClick={() => shift(offset - 1)}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span>
+                  {period === 'year'
+                    ? start.year
+                    : period === 'month'
+                      ? start.toLocaleString('de-DE', { month: 'long', year: 'numeric' })
+                      : [start, end]
+                          .map((d) => d.toLocaleString('de-DE', { dateStyle: 'short' }))
+                          .join(' – ')}
+                </span>
+                <button
+                  aria-label="Nächster Zeitraum"
+                  className="lift-icon"
+                  disabled={!offset}
+                  onClick={() => shift(offset + 1)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
+            <Button variant="secondary" onClick={() => showGoals(true)}>
+              Trainingsziele
+            </Button>
+          </div>
+          <AnalyticsVisuals sessions={current} rows={selected} catalog={catalog} />
+          <Card className="lift-details">
+            <h3>Trainingsvergleich</h3>{' '}
+            <p>
+              Diese Woche {between(week, today).length}
+              {goal?.weekly ? ' / ' + goal.weekly : ''} · Dieses Jahr {between(year, today).length}
+              {goal?.yearly ? ' / ' + goal.yearly : ''}
+            </p>
+            {period !== 'all' && (
+              <small>
+                Vorzeitraum ·{' '}
                 {
                   between(
                     previous,
@@ -261,126 +314,129 @@ function Report({
                       : ends,
                   ).length
                 }{' '}
-                · {Math.round(current.reduce((a, s) => a + s.elapsed_seconds, 0) / 60)} min
-              </p>
-              <AnalyticsVisuals sessions={current} rows={selected} catalog={catalog} />
-              {[...new Set(selected.map((s) => s.exercise))].map((name) => {
-                const e = catalog.find((e) => e.name === name)
-                const stats = exerciseStats(
-                  selected.filter((s) => s.exercise === name),
+                Einheiten
+              </small>
+            )}
+            {[...new Set(selected.map((s) => s.exercise))].map((name) => {
+              const e = [...catalog, ...presets].find((e) => e.name === name)
+              const stats = exerciseStats(
+                selected.filter((s) => s.exercise === name),
+                e?.modality === 'external',
+              )
+              const series = current.flatMap((w) => {
+                const x = exerciseStats(
+                  selected.filter((s) => s.session_id === w.id && s.exercise === name),
                   e?.modality === 'external',
                 )
-                const series = current.flatMap((w) => {
-                  const x = exerciseStats(
-                    selected.filter((s) => s.session_id === w.id && s.exercise === name),
-                    e?.modality === 'external',
-                  )
-                  return x.sets ? [{ w, x }] : []
-                })
-                const recent = series.slice(-3).map((v) => v.x.estimate)
-                const trend = strengthTrend(recent)
-                return (
-                  <details key={name}>
-                    <summary>
-                      {name} · {stats.sets} Arbeitssätze
-                    </summary>
+                return x.sets ? [{ w, x }] : []
+              })
+              const recent = series.slice(-3).map((v) => v.x.estimate)
+              const trend = strengthTrend(recent)
+              return (
+                <details key={name}>
+                  <summary>
+                    {name} · {stats.sets} Arbeitssätze
+                  </summary>
+                  <p>
+                    {stats.reps ?? '–'} Wdh. · {stats.volume ?? '–'} kg Volumen · Bestlast{' '}
+                    {stats.record ?? '–'} kg · geschätztes 1RM {stats.estimate?.toFixed(1) ?? '–'}{' '}
+                    kg
+                  </p>
+                  <p>
+                    {e?.primary_muscle} {e?.secondary_muscle}
+                  </p>
+                  {trend !== null && (
                     <p>
-                      {stats.reps ?? '–'} Wdh. · {stats.volume ?? '–'} kg Volumen · Bestlast{' '}
-                      {stats.record ?? '–'} kg · geschätztes 1RM {stats.estimate?.toFixed(1) ?? '–'}{' '}
-                      kg
+                      {trend.status} · {Math.round(trend.change * 100)} % über drei Einheiten.{' '}
+                      {trend.status === 'Kraftzuwachs'
+                        ? 'Bei sauberer Ausführung zuerst eine zusätzliche Wiederholung versuchen.'
+                        : trend.status === 'Rückgang' || trend.status === 'Schwankender Verlauf'
+                          ? 'Last beibehalten und die nächsten Einheiten vergleichen.'
+                          : 'Bei gut kontrollierten Sätzen zunächst eine Wiederholung mehr versuchen.'}
                     </p>
-                    <p>
-                      {e?.primary_muscle} {e?.secondary_muscle}
-                    </p>
-                    {trend !== null && (
-                      <p>
-                        {trend.status} · {Math.round(trend.change * 100)} % über drei Einheiten.{' '}
-                        {trend.status === 'Kraftzuwachs'
-                          ? 'Bei sauberer Ausführung zuerst eine zusätzliche Wiederholung versuchen.'
-                          : trend.status === 'Rückgang' || trend.status === 'Schwankender Verlauf'
-                            ? 'Last beibehalten und die nächsten Einheiten vergleichen.'
-                            : 'Bei gut kontrollierten Sätzen zunächst eine Wiederholung mehr versuchen.'}
-                      </p>
-                    )}
-                    <table>
-                      <caption>Vergleich je Trainingstag</caption>
-                      <thead>
-                        <tr>
-                          <th>Datum</th>
-                          <th>1RM kg</th>
-                          <th>Körper kg</th>
-                          <th>Zufuhr kcal</th>
+                  )}
+                  <table>
+                    <caption>Vergleich je Trainingstag</caption>
+                    <thead>
+                      <tr>
+                        <th>Datum</th>
+                        <th>1RM kg</th>
+                        <th>Körper kg</th>
+                        <th>Zufuhr kcal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {series.map(({ w, x }) => (
+                        <tr key={w.id}>
+                          <td>{dayInZone(w.started_at, w.timezone)}</td>
+                          <td>{x.estimate?.toFixed(1) ?? '–'}</td>
+                          <td>{context[w.id]?.weight ?? '–'}</td>
+                          <td>
+                            {context[w.id]?.kcal?.toFixed(0) ?? '–'}{' '}
+                            {context[w.id]?.kcal != null && !context[w.id]?.complete
+                              ? '(unvollständig)'
+                              : ''}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {series.map(({ w, x }) => (
-                          <tr key={w.id}>
-                            <td>{dayInZone(w.started_at, w.timezone)}</td>
-                            <td>{x.estimate?.toFixed(1) ?? '–'}</td>
-                            <td>{context[w.id]?.weight ?? '–'}</td>
-                            <td>
-                              {context[w.id]?.kcal?.toFixed(0) ?? '–'}{' '}
-                              {context[w.id]?.kcal != null && !context[w.id]?.complete
-                                ? '(unvollständig)'
-                                : ''}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </details>
-                )
-              })}
-              <details>
-                <summary>Trainingsziele</summary>
-                <form
-                  key={revision}
-                  onSubmit={async (e) => {
-                    e.preventDefault()
-                    const f = new FormData(e.currentTarget)
-                    const fields = {
-                      weekly: Number(f.get('weekly')) || null,
-                      yearly: Number(f.get('yearly')) || null,
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+              )
+            })}
+          </Card>
+          {editing && (
+            <Sheet title="Trainingsziele" close={() => showGoals(false)}>
+              <form
+                key={revision}
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const f = new FormData(e.currentTarget)
+                  const fields = {
+                    weekly: Number(f.get('weekly')) || null,
+                    yearly: Number(f.get('yearly')) || null,
+                  }
+                  let q = client.from('strength_goals').update(fields).eq('user_id', owner)
+                  if (goal)
+                    for (const k of ['weekly', 'yearly'] as const) {
+                      const v = goal[k]
+                      q = v === null ? q.is(k, null) : q.eq(k, v)
                     }
-                    let q = client.from('strength_goals').update(fields).eq('user_id', owner)
-                    if (goal)
-                      for (const k of ['weekly', 'yearly'] as const) {
-                        const v = goal[k]
-                        q = v === null ? q.is(k, null) : q.eq(k, v)
-                      }
-                    const r = await (goal ? q : client.from('strength_goals').insert(fields))
-                      .select()
-                      .single()
-                    if (r.error) fail('Ziele konnten nicht gespeichert werden.')
-                    else reload((n) => n + 1)
-                  }}
-                >
-                  <label>
-                    Pro Woche{' '}
-                    <input
-                      name="weekly"
-                      type="number"
-                      min="1"
-                      max="100"
-                      defaultValue={goal?.weekly ?? ''}
-                    />
-                  </label>
-                  <label>
-                    Pro Jahr{' '}
-                    <input
-                      name="yearly"
-                      type="number"
-                      min="1"
-                      max="5000"
-                      defaultValue={goal?.yearly ?? ''}
-                    />
-                  </label>
-                  <Button>Ziele speichern</Button>
-                </form>
-              </details>
+                  const r = await (goal ? q : client.from('strength_goals').insert(fields))
+                    .select()
+                    .single()
+                  if (r.error) window.alert('Ziele konnten nicht gespeichert werden.')
+                  else {
+                    showGoals(false)
+                    reload((n) => n + 1)
+                  }
+                }}
+              >
+                <label>
+                  Pro Woche{' '}
+                  <input
+                    name="weekly"
+                    type="number"
+                    min="1"
+                    max="100"
+                    defaultValue={goal?.weekly ?? ''}
+                  />
+                </label>
+                <label>
+                  Pro Jahr{' '}
+                  <input
+                    name="yearly"
+                    type="number"
+                    min="1"
+                    max="5000"
+                    defaultValue={goal?.yearly ?? ''}
+                  />
+                </label>
+                <Button>Ziele speichern</Button>
+              </form>
               <GoalHistory result={goalHistory} />
-            </>
-          }
+            </Sheet>
+          )}
         </>
       )}
     </section>

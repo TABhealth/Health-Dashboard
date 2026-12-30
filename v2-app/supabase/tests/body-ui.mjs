@@ -3,7 +3,6 @@ import './browser-policy.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 const local = JSON.parse(
@@ -80,9 +79,8 @@ try {
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await page.waitForURL('http://127.0.0.1:5173/')
   await page.goto('http://127.0.0.1:5173/koerper')
-  await expect(page.getByText('Noch keine Messungen vorhanden.', { exact: false })).toBeVisible()
-  await mkdir('qa-screenshots/body', { recursive: true })
-  async function screenshots(state) {
+  await expect(page.getByText('Noch keine gültigen Messwerte', { exact: false })).toBeVisible()
+  async function checkLayouts() {
     for (const width of [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 960 })
@@ -98,14 +96,10 @@ try {
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           'horizontal overflow',
         )
-        await page.screenshot({
-          path: `qa-screenshots/body/${state}-${width}-${theme}.png`,
-          fullPage: true,
-        })
       }
   }
-  await screenshots('empty')
-  async function formScreenshots(state) {
+  await checkLayouts()
+  async function checkForm() {
     for (const width of [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 960 })
@@ -114,10 +108,6 @@ try {
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           'form overflow',
         )
-        await page.screenshot({
-          path: `qa-screenshots/body/${state}-${width}-${theme}.png`,
-          fullPage: true,
-        })
       }
     await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption('system')
   }
@@ -128,7 +118,7 @@ try {
   await page.getByLabel('Ausgangsgewicht (kg)', { exact: true }).fill('81')
   await page.getByLabel('Startdatum', { exact: true }).fill('2026-01-01')
   await page.getByLabel('Zieltermin (optional)').fill('2027-01-01')
-  await formScreenshots('settings-form')
+  await checkForm()
   await page.getByRole('button', { name: 'Körperdaten speichern' }).click()
   await expect(page.getByText('Gespeichert.', { exact: true })).toBeVisible()
   // Use the existing central quick action, then the actual recording form.
@@ -144,14 +134,14 @@ try {
   await page.getByRole('button', { name: 'Messung speichern' }).click()
   await expect(page.getByRole('alert')).toContainText('Körperwasseranteil')
   await page.getByLabel('Körperwasseranteil (%)', { exact: true }).fill('')
-  await formScreenshots('measurement-form')
+  await checkForm()
   await page.getByRole('button', { name: 'Messung speichern' }).click()
   await expect(page.getByText('Gespeichert.', { exact: true })).toBeVisible()
   await page.reload()
-  await page.getByText('Messwerthistorie', { exact: true }).click()
+  await page.getByText('Weitere Messwerte', { exact: true }).click()
   await expect(page.getByText('Synthetische Browsermessung', { exact: true })).toBeVisible()
-  await screenshots('filled')
-  await page.getByText('Messwerthistorie', { exact: true }).click()
+  await checkLayouts()
+  await page.getByText('Weitere Messwerte', { exact: true }).click()
   await page.getByRole('button', { name: 'Korrigieren', exact: true }).click()
   await page.getByLabel('Körpergewicht (kg)', { exact: true }).fill('82')
   await page.getByRole('button', { name: 'Messung speichern' }).click()
@@ -166,25 +156,36 @@ try {
     2,
   )
   await page.goto('http://127.0.0.1:5173/')
-  await expect(page.getByText('82 kg', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('article', { name: 'Gewicht im Hauptdashboard' }).locator('.dash-number'),
+  ).toHaveText('—')
   await expect(
     page.getByRole('button', { name: /Beispieldaten ansehen|Vorschau beenden/ }),
   ).toHaveCount(0)
   await expect(page.getByText('72,4 kg', { exact: true })).toHaveCount(0)
   await page.reload()
-  await expect(page.getByText('82 kg', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('article', { name: 'Gewicht im Hauptdashboard' }).locator('.dash-number'),
+  ).toHaveText('—')
   await page.goto('http://127.0.0.1:5173/koerper')
-  await page.getByText('Messwerthistorie', { exact: true }).click()
+  await page.getByText('Weitere Messwerte', { exact: true }).click()
   page.once('dialog', (dialog) => dialog.dismiss())
   await page.getByRole('button', { name: 'Löschen', exact: true }).click()
   await expect(page.getByText('Synthetische Browsermessung', { exact: true })).toBeVisible()
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Löschen', exact: true }).click()
-  await expect(page.getByText('Noch keine Messungen vorhanden.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Noch keine gültigen Messwerte', { exact: false })).toBeVisible()
   await page.reload()
-  await expect(page.getByText('Noch keine Messungen vorhanden.', { exact: false })).toBeVisible()
-  await page.getByText('Änderungshistorie und Körperkonfiguration', { exact: true }).click()
-  await expect(page.getByText(/Version 3 · Gelöscht/)).toBeVisible()
+  await expect(page.getByText('Noch keine gültigen Messwerte', { exact: false })).toBeVisible()
+  const history = await api
+    .from('body_measurement_versions')
+    .select('revision,is_deleted')
+    .order('revision')
+  assert.deepEqual(history.data, [
+    { revision: 1, is_deleted: false },
+    { revision: 2, is_deleted: false },
+    { revision: 3, is_deleted: true },
+  ])
   await page.getByRole('button', { name: 'Messung erfassen', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 900 })
   await page.getByLabel('Körpergewicht (kg)', { exact: true }).focus()
@@ -194,14 +195,13 @@ try {
     await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none'),
     'visible keyboard focus',
   )
-  await page.screenshot({ path: 'qa-screenshots/body/form-390-dark.png', fullPage: true })
   assert.ok(
     [...hosts].every((x) => x === '127.0.0.1' || x === 'localhost'),
     'nonlocal browser request',
   )
   assert.deepEqual(errors, [])
   console.log(
-    'Body browser: real local login, empty/filled views and both forms at 390/768/1440 light/dark, goals/height, quick action, decimal/optional validation, correction, dashboard/preview isolation, confirmed deletion, reload and keyboard focus passed. 25 screenshots; no runtime/console errors or cloud requests.',
+    'Body browser: real local login, empty/filled views and both forms at 390/768/1440 light/dark, goals/height, quick action, decimal/optional validation, correction, dashboard/preview isolation, confirmed deletion, reload and keyboard focus passed. no runtime/console errors or cloud requests.',
   )
 } finally {
   await browser?.close()

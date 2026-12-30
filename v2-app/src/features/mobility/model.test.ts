@@ -44,3 +44,21 @@ it('öffnet bei Löschung nur nach der letzten Einheit und trennt Programme', ()
   expect(totals({ ...data, sessions: [] }, start, end).rate).toBe(0)
   expect(totals({ ...data, sessions: [{ ...first, local_date: end }] }, start, end).rate).toBe(0)
 })
+
+it('zählt nur vorgesehene Programme für den Tagesfortschritt, aber alle Einheiten für den Umfang', () => {
+  const programs = [plan, { ...plan, id: 'b' }, { ...plan, id: 'c', weekdays: [] }]
+  const sessions = [...data.sessions, { ...first, id: 'free', program_id: 'c' }]
+  expect(totals({ ...data, programs, sessions }, start, start)).toMatchObject({
+    planned: 2,
+    done: 1,
+    count: 3,
+    rate: 50,
+  })
+  expect(
+    totals(
+      { ...data, programs, sessions: [...sessions, { ...first, id: 'other', program_id: 'b' }] },
+      start,
+      start,
+    ).rate,
+  ).toBe(100)
+})

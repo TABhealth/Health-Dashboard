@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, indexPlan, summary, type Version } from './model'
+import { doseLabel, daysBetween, indexPlan, summary, type Version } from './model'
 import { labelRule } from '../routines/rules'
 const version = (revision: number, day: number, active = true): Version => ({
   user_id: 'synthetic',
@@ -52,4 +52,10 @@ describe('Supplementplan', () => {
     expect(labelRule('weekdays', [1, 3, 5])).toBe('Jeden Montag, Mittwoch und Freitag')
     expect(labelRule('weekly_target', [], 3)).toBe('3 × pro Woche')
   })
+})
+
+it('zeigt Pulver als Portionen an und behält andere Darreichungsformen bei', () => {
+  expect(doseLabel({ amount: 1, form: 'Pulver' })).toBe('1 Portion Pulver')
+  expect(doseLabel({ amount: 1.5, form: 'pulver' })).toBe('1,5 Portionen Pulver')
+  expect(doseLabel({ amount: 2, form: 'Kapseln' })).toBe('2 Kapseln')
 })

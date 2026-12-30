@@ -38,11 +38,15 @@ export function Editor({
   timezone: string
   week: number
   categories: string[]
-  save: (e: FormEvent<HTMLFormElement>, rule: string) => void
+  save: (e: FormEvent<HTMLFormElement>, rule: string, categoryOnly: boolean) => void
   close: () => void
   error: string
   busy: boolean
 }) {
+  const initial = useRef('')
+  const [onlyCategory, only] = useState(false)
+  const signature = (form: HTMLFormElement) =>
+    JSON.stringify([rule, ...Array.from(new FormData(form)).filter(([key]) => key !== 'category')])
   const ref = useRef<HTMLDialogElement>(null)
   const [rule, change] = useState(
     v && v.end_date === v.effective_from ? 'once' : (v?.recurrence_kind ?? 'daily'),
@@ -56,7 +60,9 @@ export function Editor({
         .toString()
     : today
   const [date, setDate] = useState(start)
-  useEffect(() => ref.current?.showModal(), [])
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
   return (
     <dialog
       ref={ref}
@@ -65,10 +71,31 @@ export function Editor({
         if (busy) e.preventDefault()
         else close()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50"
+      className="routine-editor m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50"
     >
       <h2 className="text-xl font-semibold">{v ? 'Routine bearbeiten' : 'Neue Routine'}</h2>
-      <form onSubmit={(e) => save(e, rule)}>
+      <form
+        ref={(form) => {
+          if (form && !initial.current) initial.current = signature(form)
+        }}
+        onChange={(e) => {
+          const f = e.currentTarget
+          only(
+            !!v &&
+              new FormData(f).get('category') !== v.category &&
+              signature(f) === initial.current,
+          )
+        }}
+        onSubmit={(e) =>
+          save(
+            e,
+            rule,
+            !!v &&
+              new FormData(e.currentTarget).get('category') !== v.category &&
+              signature(e.currentTarget) === initial.current,
+          )
+        }
+      >
         <fieldset disabled={busy} className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
           <label className="sm:col-span-2">
             Name
@@ -174,7 +201,7 @@ export function Editor({
               />
             </label>
           )}
-          <p className="self-end rounded-lg bg-primary/10 p-3 font-semibold text-primary sm:col-span-2">
+          <p className="rule-preview sm:col-span-2">
             {labelRule(rule, days, n)}
             {target > 1 && rule !== 'weekly_target' && rule !== 'once'
               ? ' · ' + target + '× pro Tag'
@@ -237,8 +264,13 @@ export function Editor({
               </label>
             </div>
           )}
+          {onlyCategory && (
+            <p className="sm:col-span-2 text-sm text-muted">
+              Nur die Kategorie ändert sich ab heute. Der Zeitplan bleibt erhalten.
+            </p>
+          )}
           {error && <ErrorState>{error}</ErrorState>}
-          <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <div className="editor-actions flex flex-wrap gap-2 sm:col-span-2">
             <Button disabled={![0, 1].includes(week)}>Routine speichern</Button>
             <Button type="button" variant="secondary" onClick={close}>
               Abbrechen

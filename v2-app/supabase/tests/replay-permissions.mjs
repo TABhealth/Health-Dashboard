@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const files = readdirSync('supabase/migrations')
   .filter((x) => x.endsWith('.sql'))
   .sort()
-assert.equal(files.length, 73)
+assert.equal(files.length, 75)
 const sql = `begin;
 do $$begin if exists(select from pg_roles where rolname='health_os_strength_edit') then
  grant health_os_strength_edit to postgres;
@@ -22,6 +22,9 @@ grant health_os_hae to postgres;
 drop schema hae_private cascade;
 drop schema imports_private cascade;
 drop schema public cascade;
+grant hos_routine_manager to postgres;
+drop owned by hos_routine_manager;
+drop role hos_routine_manager;
 drop owned by hos_tracker_writer;
 drop role hos_tracker_writer;
 do $$begin if exists(select from pg_roles where rolname='health_os_strength_edit') then
@@ -52,7 +55,9 @@ ${files
   )
   .join('\n')}
 do $$ begin
-if not has_function_privilege('authenticated','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
+if has_function_privilege('anon','public.strength_save_plan(text,jsonb,uuid)','EXECUTE')
+ or not has_function_privilege('authenticated','public.strength_save_plan(text,jsonb,uuid)','EXECUTE')
+ or not has_function_privilege('authenticated','public.health_os_v2_is_valid_timezone(text)','EXECUTE')
  or has_function_privilege('authenticated','public.hae_rejection(text,integer,text)','EXECUTE')
  or has_function_privilege('anon','public.hae_rejection(text,integer,text)','EXECUTE')
  or not has_function_privilege('service_role','public.hae_rejection(text,integer,text)','EXECUTE')
@@ -83,7 +88,7 @@ try {
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   console.log(
-    '73 migrations replayed with restrictive defaults; transaction rolled back successfully.',
+    '75 migrations replayed with restrictive defaults; transaction rolled back successfully.',
   )
   const patch = readFileSync(
     'supabase/migrations/20261202000000_explicit_application_permissions.sql',

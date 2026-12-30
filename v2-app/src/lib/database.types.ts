@@ -718,6 +718,45 @@ export type Database = {
         }
         Relationships: []
       }
+      routine_category_changes: {
+        Row: {
+          category: string
+          created_at: string
+          effective_day: string
+          revision: number
+          routine_id: string
+          through_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          effective_day: string
+          revision: number
+          routine_id: string
+          through_version: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          effective_day?: string
+          revision?: number
+          routine_id?: string
+          through_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'routine_category_changes_routine_id_user_id_fkey'
+            columns: ['routine_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'routine_definitions'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
       routine_definitions: {
         Row: {
           archived_at: string | null
@@ -1774,6 +1813,17 @@ export type Database = {
       }
       health_os_v2_valid_food_items: { Args: { items: Json }; Returns: boolean }
       health_os_v2_valid_food_values: { Args: { items: Json }; Returns: boolean }
+      manage_routine: {
+        Args: {
+          p_action: string
+          p_category?: string
+          p_id: string
+          p_latest: string
+          p_revision: number
+          p_updated: string
+        }
+        Returns: undefined
+      }
       mobility_snapshot: { Args: { p_end?: string; p_start?: string }; Returns: Json }
       save_apple_goals: {
         Args: { p_minutes: number; p_revision: number; p_sleep: number; p_steps: number }
@@ -1810,6 +1860,10 @@ export type Database = {
       strength_reorder: {
         Args: { p_after: string[]; p_before: string[]; p_session: string }
         Returns: undefined
+      }
+      strength_save_plan: {
+        Args: { p_name: string; p_previous?: string; p_sets: Json }
+        Returns: string
       }
       strength_start_template: { Args: { p_source: string; p_zone: string }; Returns: string }
       supplement_snapshot: { Args: { p_end?: string; p_start?: string }; Returns: Json }

@@ -40,7 +40,7 @@ beforeEach(() => {
   mock.profile.mockResolvedValue({ data: { timezone: 'UTC' }, error: null })
 })
 afterEach(() => vi.useRealTimers())
-it('zeigt tatsächliche Gewichtsentwicklung und denselben Trend wie das Körpermodul aus nur einem Abruf', async () => {
+it('trennt den heutigen Messwert vom Trend des Körpermoduls bei nur einem Dashboard-Abruf', async () => {
   render(
     <>
       {tree()}
@@ -52,11 +52,7 @@ it('zeigt tatsächliche Gewichtsentwicklung und denselben Trend wie das Körperm
     end: '2026-04-30',
   })
   const card = screen.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
-  expect(
-    await within(card).findByText(
-      new RegExp(`7-Tage-Trend.*${formatNumber(expected.endSeven.value!)} kg`),
-    ),
-  ).toBeInTheDocument()
+  expect(await within(card).findByText(formatNumber(expected.latest!.value) + ' kg')).toBeVisible()
   expect(
     within(screen.getByRole('region', { name: 'Körperanalysen' })).getAllByText(
       `${formatNumber(expected.endSeven.value!)} kg`,
@@ -67,7 +63,8 @@ it('zeigt tatsächliche Gewichtsentwicklung und denselben Trend wie das Körperm
       screen.getByRole('article', { name: 'Gewichtsentwicklung im Hauptdashboard' }),
     ).getByRole('img'),
   ).toBeInTheDocument()
-  expect(within(card).getByText(/Zur Vorwoche/)).toBeInTheDocument()
+  expect(card.querySelector('.dash-detail,svg.dash-spark')).toBeNull()
+  expect(card).not.toHaveTextContent(/Trend|Vorwoche/)
   expect(mock.load).toHaveBeenCalledTimes(1)
 })
 it('lädt nach Korrektur und Löschung beide Anzeigen neu statt alte Daten als aktuell zu zeigen', async () => {
@@ -82,9 +79,9 @@ it('lädt nach Korrektur und Löschung beide Anzeigen neu statt alte Daten als a
     .mockResolvedValue(empty)
   render(tree())
   const card = screen.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
-  await within(card).findByText(/^7-Tage-Trend:/)
+  await within(card).findByText(/kg$/)
   act(() => window.dispatchEvent(new Event('health-os-body-changed')))
-  expect(await within(card).findByText(/7-Tage-Trend.*90 kg/)).toBeInTheDocument()
+  expect(await within(card).findByText('90 kg')).toBeInTheDocument()
   act(() => window.dispatchEvent(new Event('focus')))
   await screen.findByText('Noch keine gültigen Messwerte in diesem Zeitraum vorhanden.')
   expect(within(card).getByText('—')).toBeVisible()
@@ -131,8 +128,44 @@ it('verwendet nach Fokuswechsel die erneut geladene Nutzerzeitzone für die Kale
 it('zeigt bei zu wenig Messtagen die Messpunkte statt eines erfundenen Trends', async () => {
   mock.load.mockResolvedValue(syntheticHistory('2026-04-29', 2))
   render(tree())
-  expect(
-    await screen.findByText('7-Tage-Trend: mindestens 4 Messtage erforderlich.'),
-  ).toBeInTheDocument()
+  await screen.findByRole('img')
+  expect(screen.queryByText(/Trend/)).not.toBeInTheDocument()
   expect(screen.getByRole('img')).toBeInTheDocument()
+})
+
+it('zeigt alle gemessenen Werte der letzten sieben Tage und unterbricht Linien bei Lücken', async () => {
+  const data = syntheticHistory('2026-04-21', 10)
+  mock.load.mockResolvedValue(data)
+  render(tree())
+  const svg = await screen.findByRole('img')
+  expect(svg.querySelectorAll('path[data-series]')).toHaveLength(1)
+  expect(svg.querySelectorAll('circle')).toHaveLength(5)
+  expect(svg.querySelector('path[data-series=raw]')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
+  expect(screen.getByText('24.04.2026')).toBeVisible()
+})
+it('verwendet den letzten Messwert von heute, nie Schätzungen oder Vortageswerte', async () => {
+  const sample = syntheticHistory('2026-04-29', 2)
+  sample.current[0].body_measurement_values[0].value_kind = 'estimated'
+  const data = syntheticHistory('2026-04-30', 1)
+  mock.load.mockResolvedValueOnce(data).mockResolvedValueOnce(sample)
+  render(tree())
+  const card = screen.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
+  expect(await within(card).findByText('80,8 kg')).toBeVisible()
+  act(() => window.dispatchEvent(new Event('focus')))
+  await waitFor(() => expect(mock.load).toHaveBeenCalledTimes(2))
+  await screen.findByRole('img')
+  expect(card).toHaveTextContent(/^Gewicht—$/)
+})
+
+it('wechselt zur lokalen Mitternacht ohne ältere Messungen fortzuschreiben', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(new Date('2026-04-30T21:59:59Z'))
+  mock.profile.mockResolvedValue({ data: { timezone: 'Europe/Berlin' }, error: null })
+  render(tree())
+  await act(() => vi.advanceTimersByTimeAsync(1))
+  const card = screen.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
+  expect(card).toHaveTextContent(/kg/)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(card).toHaveTextContent(/^Gewicht—$/)
+  expect(screen.getByText('01.05.2026')).toBeVisible()
 })

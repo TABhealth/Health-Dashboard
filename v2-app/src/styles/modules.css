@@ -1,0 +1,329 @@
+.dashboard,
+.module-page {
+  --dash-gap: clamp(0.875rem, 1.15vw, 1.375rem);
+  --dash-pad: clamp(1rem, 1.4vw, 1.5rem);
+  --dash-radius: 1rem;
+  --dash-rule: color-mix(in srgb, var(--line) 72%, transparent);
+  --dash-soft: color-mix(in srgb, var(--primary) 5%, var(--card));
+  --dash-small: 0.8125rem;
+  --dash-copy: 0.9375rem;
+  font:
+    400 1rem/1.5 Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+main.module-page {
+  max-width: 128rem;
+  padding-inline: clamp(1rem, 2.1vw, 2.75rem);
+  container: module / inline-size;
+}
+.module-page :is(h1, h2, h3, h4, legend, strong, button, summary, th, .font-bold, .font-semibold) {
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+.module-page h1 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.13;
+  letter-spacing: -0.032em;
+}
+.module-page h2 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
+}
+.module-page :is([data-panel], .module-list, .nutrition > section) h2,
+.module-page h3 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+}
+.module-page :is(.text-2xl, .text-3xl):not(h1, h2, h3) {
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+}
+.module-page :is(.text-xs, small, .dash-dose) {
+  font-size: var(--dash-small);
+}
+.module-page > :is(div, section) > :not(:last-child, :only-child, dialog, [hidden]) {
+  margin-block-end: var(--dash-gap);
+}
+.module-page .module-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--dash-rule);
+  scrollbar-width: thin;
+  padding: 0.25rem 0;
+  scroll-padding-inline: 1rem;
+}
+.module-tabs :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  color: var(--muted);
+  font-size: var(--dash-copy);
+  border-radius: 0.7rem;
+}
+.module-tabs :is(a, button):hover {
+  background: var(--card);
+  text-decoration: none;
+}
+.module-tabs [aria-current='page'] {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.module-tabs :focus-visible {
+  outline-offset: -3px;
+}
+.module-page :is([data-panel], .module-list, .nutrition > section, .nutrition > dl, dialog) {
+  border: 1px solid var(--dash-rule);
+  border-radius: var(--dash-radius);
+  padding: var(--dash-pad);
+  background: var(--card);
+  font-size: var(--dash-copy);
+  line-height: 1.45;
+  box-shadow: none;
+}
+.module-page [data-panel] [data-panel]:not(dialog *) {
+  border: 0;
+  border-top: 1px solid var(--dash-rule);
+  border-radius: 0;
+  padding: var(--dash-gap) 0 0;
+}
+.module-page dialog h2 {
+  font-size: 1.375rem;
+}
+.module-page dialog::backdrop {
+  background: rgb(8 19 29/0.55);
+}
+.module-page :where(button, summary) {
+  font-size: var(--dash-copy);
+}
+.module-page :is([data-panel], .module-list, .nutrition > section, dialog) :where(button, summary) {
+  font-size: 0.875rem;
+}
+.module-page [data-action] {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  min-height: 44px;
+  line-height: 1.3;
+  padding: 0.65rem 1rem;
+}
+.module-page [data-action='secondary'] {
+  background: var(--card);
+  border-color: var(--line);
+}
+.module-page [data-action='secondary']:enabled:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--dash-soft);
+}
+.module-page [data-action='primary']:enabled:hover {
+  filter: brightness(0.93);
+}
+.module-page
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
+    select,
+    textarea
+  ) {
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  max-width: 100%;
+  font-size: 1rem;
+  line-height: 1.4;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--card);
+}
+.module-page
+  label:not(.sr-only)
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea):not(:only-child) {
+  margin-top: 0.25rem;
+}
+.module-page :is(input, select, textarea):disabled {
+  background: var(--surface);
+  color: var(--muted);
+}
+.module-page :is(input, select, textarea):focus {
+  border-color: var(--primary);
+}
+.module-page :is(td, th) {
+  border-color: var(--dash-rule);
+  padding: 0.7rem 0.6rem;
+  font-size: 0.875rem;
+}
+.module-page th {
+  color: var(--muted);
+  font-size: var(--dash-small);
+}
+.module-page :is(progress, [role='progressbar']) {
+  accent-color: var(--primary);
+}
+.module-page progress {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--line);
+  appearance: none;
+}
+.module-page progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.module-page progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 1rem;
+}
+.module-page progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.module-page svg text {
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.module-page :is([role='tooltip'], output) {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.module-page :is(p[role='status'], p[role='alert'], [data-empty]) {
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.module-page p[role='alert'] {
+  padding-inline: 1rem;
+  background: color-mix(in srgb, var(--error) 7%, var(--card));
+  border-radius: 0.75rem;
+  color: var(--error);
+}
+.module-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--dash-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.module-page .grid:is(.gap-3, .gap-4, .gap-5):has(> [data-panel]) {
+  gap: var(--dash-gap);
+}
+@container module (min-width:42rem) {
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container module (min-width:68rem) {
+  .module-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .module-grid.week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container module (max-width:41.999rem) {
+  .module-page .module-tabs {
+    margin-inline: -0.25rem;
+  }
+  .module-page .module-tabs > * {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+  .module-page :is(td, th) {
+    padding: 0.55rem 0.35rem;
+  }
+  .module-page [data-action] {
+    padding-inline: 0.8rem;
+  }
+  .module-page :is(dialog, fieldset) {
+    min-width: 0;
+  }
+}
+
+.module-page .stat-strip:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dash-gap);
+}
+.module-page .stat-strip:not(.strength-strip, .sleep-strip) > :last-child {
+  grid-column: 1/-1;
+}
+.module-page .stat-tile,
+.module-page .body-strip > div {
+  background: var(--card);
+  border: 1px solid var(--dash-rule);
+  border-radius: var(--dash-radius);
+  padding: clamp(0.875rem, 1.3vw, 1.375rem);
+  min-width: 0;
+}
+.module-page .stat-value {
+  min-width: 0;
+}
+.module-page .stat-value :is(p:first-child, small),
+.module-page .nutrition dt {
+  color: var(--muted);
+  font-size: var(--dash-small);
+}
+.module-page .stat-value p:nth-child(2),
+.module-page .body-strip :is(.text-2xl, .text-3xl) {
+  margin-top: 0.375rem;
+  font-size: clamp(1.375rem, 1.7vw, 1.875rem);
+  letter-spacing: -0.028em;
+  line-height: 1.16;
+  font-weight: 500;
+}
+.module-page .stat-value small {
+  display: block;
+  margin-top: 0.25rem;
+}
+.module-page .nutrition dd {
+  margin-top: 0.25rem;
+  font-weight: 500;
+  font-size: 1rem;
+}
+.module-page .nutrition > section > h2:not(:first-child) {
+  margin-top: var(--dash-gap);
+}
+.module-page .module-list:empty {
+  display: none;
+}
+.module-page .module-list:has(> [data-panel]:only-child) {
+  padding: 0;
+}
+@container module (width < 20rem) {
+  .module-page .stat-strip:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container module (min-width:42rem) {
+  .module-page .stat-strip:not([hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .module-page .strength-strip:not([hidden]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .module-page .stat-strip:not(.strength-strip, .sleep-strip) > :last-child {
+    grid-column: auto;
+  }
+}
+@container module (min-width:62rem) {
+  .module-page .vitals-strip:not([hidden]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container module (min-width:80rem) {
+  .module-page .sleep-strip:not([hidden]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

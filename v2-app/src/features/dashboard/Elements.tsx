@@ -1,24 +1,9 @@
-import { Suspense, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { ArrowUpRight, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card, LoadingState } from '../../components/ui'
 
 const fullWidth = (key: string) => key === 'metrics' || key === 'sync'
-// Full-width sections keep their natural height even when moved between panels.
-function tracks(order: string[], columns: number) {
-  const rows: string[] = []
-  let used = 0
-  for (const key of order) {
-    if (fullWidth(key)) {
-      rows.push('auto')
-      used = 0
-    } else {
-      if (!used) rows.push('1fr')
-      used = (used + 1) % columns
-    }
-  }
-  return rows.join(' ')
-}
 export function DashboardGrid({
   order,
   blocks,
@@ -27,9 +12,8 @@ export function DashboardGrid({
   blocks: Record<string, ReactNode>
 }) {
   const keys = order.filter((key) => blocks[key])
-  const style = { '--rows-two': tracks(keys, 2), '--rows-three': tracks(keys, 3) } as CSSProperties
   return (
-    <div className="dash-grid" style={style}>
+    <div className="dash-grid">
       {keys.map((key) => (
         <div key={key} className={fullWidth(key) ? 'dash-slot full' : 'dash-slot'}>
           <Suspense fallback={<LoadingState />}>{blocks[key]}</Suspense>
@@ -99,7 +83,6 @@ export function Spark({ values }: { values: (number | null)[] }) {
 }
 export function Metric({
   title,
-  minimalOnPhone,
   icon: Icon,
   path,
   value,
@@ -107,7 +90,6 @@ export function Metric({
   values,
 }: {
   title: string
-  minimalOnPhone?: boolean
   icon: LucideIcon
   path: string
   value: string
@@ -115,10 +97,7 @@ export function Metric({
   values: (number | null)[]
 }) {
   return (
-    <article
-      aria-label={title + ' im Hauptdashboard'}
-      className={minimalOnPhone ? 'dash-metric dash-minimal' : 'dash-metric'}
-    >
+    <article aria-label={title + ' im Hauptdashboard'} className="dash-metric">
       <Link to={path}>
         <h3>
           <Icon size={17} aria-hidden />

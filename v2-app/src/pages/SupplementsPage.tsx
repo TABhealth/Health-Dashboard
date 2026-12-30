@@ -1,9 +1,20 @@
+import { Pencil, Power, Plus } from 'lucide-react'
+import { DayPicker } from '../features/apple-health/DayPicker'
+import '../styles/practice.css'
+import { ModuleTabs } from '../components/ui'
 import { useEffect, useRef, useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 import { Button, Card, Input, LoadingState, ErrorState, PageHeader } from '../components/ui'
-import { indexPlan, stamp, fmt, type Snapshot, type Version } from '../features/supplements/model'
+import {
+  indexPlan,
+  doseLabel,
+  stamp,
+  fmt,
+  type Snapshot,
+  type Version,
+} from '../features/supplements/model'
 import { Statistics } from '../features/supplements/Statistics'
 import { Checklist } from '../features/supplements/Checklist'
 
@@ -86,20 +97,28 @@ function Workspace({ owner }: { owner: string }) {
     reload()
   }
   return (
-    <div className="min-w-0 space-y-5 break-words">
-      <PageHeader title="Supplements" />
-      <nav aria-label="Supplements" className="flex flex-wrap gap-x-4 border-b border-line">
+    <div className="practice supplements-page">
+      <header>
+        <PageHeader title="Supplements" />
+        {tab === 'Verwaltung' && data && (
+          <Button onClick={() => show(null)}>
+            <Plus aria-hidden size={17} />
+            Supplement hinzufügen
+          </Button>
+        )}
+      </header>
+      <ModuleTabs label="Supplements">
         {['Übersicht', 'Verwaltung', 'Statistiken'].map((t) => (
           <button
             key={t}
-            className="inline-flex min-h-11 items-center border-b-2 border-transparent aria-[current=page]:border-primary aria-[current=page]:font-semibold"
+
             aria-current={tab === t ? 'page' : undefined}
             onClick={() => setTab(t)}
           >
             {t}
           </button>
         ))}
-      </nav>
+      </ModuleTabs>
       {error && (
         <ErrorState>
           {error}{' '}
@@ -116,24 +135,22 @@ function Workspace({ owner }: { owner: string }) {
       {!data && !error && <LoadingState />}
       {data && tab === 'Übersicht' && (
         <Card className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold">{day === today ? 'Heute' : stamp(day)}</h2>
-            <div className="flex flex-wrap gap-2">
-              <Input
-                type="date"
-                aria-label="Einnahmedatum"
-                max={today}
-                value={day}
-                className="!w-auto"
-                onChange={(e) => choose(e.target.value)}
-              />
+          <div className="practice-date">
+            <DayPicker
+              period={{ start: '1900-01-01', end: today }}
+              day={day}
+              setSelected={choose}
+              label="Einnahmedatum"
+            />
+            {day !== today && (
               <Button variant="secondary" onClick={() => choose('')}>
                 Heute
               </Button>
-            </div>
+            )}
           </div>
           {entries.length ? (
             <Checklist
+              stacked
               key={day}
               entries={entries}
               date={day}
@@ -152,40 +169,53 @@ function Workspace({ owner }: { owner: string }) {
       )}
       {data && tab === 'Verwaltung' && (
         <>
-          <Button onClick={() => show(null)}>Supplement hinzufügen</Button>
-          <Card className="divide-y divide-line">
-            {!latest.size && <p>Noch keine Supplements.</p>}
-            {[...latest.values()].map((v) => (
-              <div
-                key={v.supplement_id}
-                className="flex flex-wrap items-center justify-between gap-3 py-4"
-              >
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    {v.name} · {fmt(v.amount)} {v.form}
-                  </h2>
-                  <p>
-                    {v.ingredients
-                      .map((i) => i.name + ' ' + fmt(i.dose) + ' ' + i.unit)
-                      .join(' · ')}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {v.active ? 'Gültig' : 'Deaktiviert'} ab {stamp(v.starts_on)}
-                  </p>
-                </div>
-                {v.active && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="secondary" onClick={() => show(v)}>
-                      Bearbeiten
-                    </Button>
-                    <Button variant="secondary" onClick={() => void disable(v)}>
-                      Deaktivieren
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </Card>
+          {!latest.size && <Card>Noch keine Supplements.</Card>}
+          {[true, false].map((active) => {
+            const items = [...latest.values()].filter((v) => v.active === active)
+            return (
+              items.length > 0 && (
+                <Card key={String(active)}>
+                  {[...latest.values()].some((v) => !v.active) && (
+                    <h2>{active ? 'Aktiv' : 'Deaktiviert'}</h2>
+                  )}
+                  {items.map((v) => (
+                    <div key={v.supplement_id} className="practice-row">
+                      <div className="min-w-0 flex-1">
+                        <h3>{v.name}</h3>
+                        <small>{doseLabel(v)}</small>
+                        <p>
+                          {v.ingredients
+                            .map((i) => i.name + ' ' + fmt(i.dose) + ' ' + i.unit)
+                            .join(' · ')}
+                        </p>
+                        <p className="text-sm text-muted">
+                          {v.active ? 'Gültig' : 'Deaktiviert'} ab {stamp(v.starts_on)}
+                        </p>
+                      </div>
+                      {v.active && (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            aria-label="Bearbeiten"
+                            title="Bearbeiten"
+                            onClick={() => show(v)}
+                          >
+                            <Pencil size={17} />
+                          </button>
+                          <button
+                            aria-label="Deaktivieren"
+                            title="Deaktivieren"
+                            onClick={() => void disable(v)}
+                          >
+                            <Power size={17} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </Card>
+              )
+            )
+          })}
         </>
       )}
       {data && tab === 'Statistiken' && (

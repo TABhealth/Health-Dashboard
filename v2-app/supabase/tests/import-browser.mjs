@@ -11,7 +11,6 @@ import { runImport } from '../../src/features/imports/engine.ts'
 import { createBodyService } from '../../src/features/body/service.ts'
 import { analyzeBody } from '../../src/features/body/analytics/analyze.ts'
 import { dayInZone, addDays, defaultWindow } from '../../src/features/body/analytics/prepare.ts'
-import { formatNumber } from '../../src/features/body/model.ts'
 import { startImportMock } from './import-mock.mjs'
 const config = JSON.parse(
   execFileSync(
@@ -40,7 +39,14 @@ const job = await worker.rpc('health_os_v2_import_start', {
   p_request_id: randomUUID(),
 })
 assert.ifError(job.error)
-const today = dayInZone(new Date().toISOString(), 'Europe/Berlin')
+// Use the synthetic account's calendar day, including the hour around local midnight.
+const { data: profile, error: profileError } = await api
+  .from('profiles')
+  .select('timezone')
+  .eq('id', owner)
+  .single()
+assert.ifError(profileError)
+const today = dayInZone(new Date().toISOString(), profile.timezone)
 const mock = await startImportMock(syntheticWithingsHistory(90, addDays(today, -1)))
 let server, browser
 try {
@@ -62,7 +68,7 @@ try {
   })
   const state = await service.load()
   assert.equal(state.current.length, 90)
-  const analysis = analyzeBody(state, 'Europe/Berlin', defaultWindow, {
+  const analysis = analyzeBody(state, profile.timezone, defaultWindow, {
     start: addDays(today, -89),
     end: today,
   })
@@ -151,21 +157,16 @@ try {
           )
         } else {
           const card = page.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
-          const trend = card.getByText(
-            '7-Tage-Trend: ' + formatNumber(analysis.endSeven.value) + ' kg',
-            { exact: true },
+          await expect(card.locator('.dash-number')).toHaveText('—')
+          await expect(card.locator('.dash-detail,.dash-spark')).toHaveCount(0)
+          await expect(card.locator('a')).toHaveAccessibleName('Gewicht —')
+          const plot = page.locator('.dash-weight')
+          await expect(plot.locator('[data-series-group=raw] circle')).toHaveCount(
+            analysis.weights.filter(
+              (p) => p.day >= addDays(today, -6) && p.day <= today && p.kind === 'measured',
+            ).length,
           )
-          await expect(card.locator('.dash-number')).toHaveText(
-            formatNumber(analysis.latest.value) + ' kg',
-          )
-          await expect(trend).toBeAttached()
-          if (width === 390) {
-            await expect(trend).toBeHidden()
-            await expect(card.locator('.dash-spark')).toBeHidden()
-            await expect(card.locator('a')).toHaveAccessibleName(
-              'Gewicht ' + formatNumber(analysis.latest.value) + ' kg',
-            )
-          } else await expect(trend).toBeVisible()
+          await expect(plot.locator('[data-series]')).toHaveCount(1)
         }
         await page.waitForLoadState('networkidle')
         await page.keyboard.press('Tab')
@@ -173,7 +174,7 @@ try {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       }
   await page.goto('http://127.0.0.1:5173/koerper')
-  await page.getByText('Messwerthistorie', { exact: true }).click()
+  await page.getByText('Weitere Messwerte', { exact: true }).click()
   assert.equal(
     await page.getByRole('button', { name: 'Korrigieren', exact: true }).count(),
     0,
@@ -185,8 +186,13 @@ try {
   console.log(
     'Import browser passed: real local mock import, normal login, existing body/dashboard analyses, visible 7-day SVG trend, protected imported history, keyboard and 12 light/dark layouts at 390/768/1440; no provider/cloud requests.',
   )
-} catch {
-  console.error('Local import browser failed; credential and URL details suppressed.')
+} catch (error) {
+  const line = error.stack?.match(/import-browser\.mjs:(\d+)/)?.[1]
+  console.error(
+    'Local import browser failed at line ' +
+      (line ?? 'unknown') +
+      '; credential and URL details suppressed.',
+  )
   process.exitCode = 1
 } finally {
   await browser?.close()

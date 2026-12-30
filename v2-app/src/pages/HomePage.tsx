@@ -1,4 +1,6 @@
 import { duration } from '../lib/duration'
+import { dashboardGreeting } from '../features/dashboard/greeting'
+import { useEffect } from 'react'
 import { Tracker } from '../features/dashboard/Tracker'
 import '../features/dashboard/dashboard.css'
 import { Metric, Panel, DashboardGrid } from '../features/dashboard/Elements'
@@ -37,6 +39,19 @@ export function HomePage() {
       <p>Gesundheitsbereiche ohne Einträge bleiben leer.</p>
     </>
   )
+}
+function Greeting({ zone }: { zone: string }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const update = () => setNow(Date.now())
+    const timer = window.setInterval(update, 60000)
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', update)
+    }
+  }, [])
+  return dashboardGreeting(zone, now)
 }
 function Dashboard({ owner }: { owner: string }) {
   const { layout, error, refresh } = useLayout(owner)
@@ -87,14 +102,6 @@ function Dashboard({ owner }: { owner: string }) {
     ],
     vo2: [Gauge, num(vo2?.latest, 'ml/kg/min'), vo2?.day, '/aktivitaet'],
   }
-  const hour = Number(
-    new Intl.DateTimeFormat('de-DE', {
-      hour: 'numeric',
-      hourCycle: 'h23',
-      ...(timezone ? { timeZone: timezone } : {}),
-    }).format(new Date()),
-  )
-  const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend'
 
   if (error)
     return (
@@ -182,7 +189,9 @@ function Dashboard({ owner }: { owner: string }) {
   return (
     <div className="dashboard">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{greeting} bei Health OS</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          <Greeting zone={timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} />
+        </h1>
         <Button variant="secondary" onClick={() => show(layout)}>
           <SlidersHorizontal size={16} aria-hidden />
           Anpassen
@@ -229,9 +238,7 @@ export function TrackerPage() {
   const zone = useProfileTimezone()
   return owner ? (
     <div className="dashboard">
-      <div className="mx-auto w-full max-w-xl">
-        <Tracker key={owner} owner={owner} zone={zone} standalone />
-      </div>
+      <Tracker key={owner} owner={owner} zone={zone} standalone />
     </div>
   ) : null
 }

@@ -109,17 +109,130 @@ try {
   await page.getByRole('button', { name: '+ Satz hinzufügen', exact: true }).first().click()
   await expect(page.getByLabel('Gewicht in kg')).toHaveCount(10)
   await mkdir('.tmp/strength-qa', { recursive: true })
-  for (const width of [430, 768, 1440])
+  for (const width of [390, 430, 768, 1440])
     for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 932 })
       await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-      await page.screenshot({
-        path: '.tmp/strength-qa/active-' + width + '-' + theme + '.png',
-        fullPage: true,
-      })
+      assert.ok(
+        await page
+          .locator('.lift-exercise')
+          .first()
+          .evaluate((card) => {
+            const labels = card.querySelector('.lift-labels'),
+              line = card.querySelector('.lift-line'),
+              fields = line.querySelector('.lift-columns')
+            const center = (el) =>
+              el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
+            return (
+              line.offsetWidth >=
+                card.clientWidth - 2 * parseFloat(getComputedStyle(card).paddingLeft) - 2 &&
+              [...labels.children].every(
+                (label, i) => Math.abs(center(label) - center(fields.children[i])) < 2,
+              ) &&
+              fields.querySelector('input').offsetWidth <= 112
+            )
+          }),
+      )
+      if (process.env.HEALTH_OS_QA_SCREENSHOTS === '1')
+        await page.screenshot({
+          path: '.tmp/strength-qa/active-' + width + '-' + theme + '.png',
+          fullPage: true,
+        })
     }
 
+  if (!process.argv.includes('--offline-build')) {
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('Beenden').click()
+    await button('Statistiken').click()
+    await page.getByLabel('Analysezeitraum').selectOption('all')
+    await page.getByLabel('Übung für Kraftverlauf').selectOption('Split Squats')
+    for (const width of [390, 768, 1440])
+      for (const theme of ['light', 'dark']) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
+        for (const name of ['Trainingsvolumen', 'Kraftverlauf']) {
+          const plot = page.getByRole('img', { name, exact: true })
+          await expect(plot.locator('g')).toHaveCount(1)
+          assert.ok(
+            await plot.evaluate((el) => {
+              const box = el.getBoundingClientRect(),
+                region = el.closest('[role=region]').getBoundingClientRect()
+              return (
+                Math.abs(box.right - region.right) < 2 &&
+                Math.abs(box.width + 54 - region.width) < 2
+              )
+            }),
+          )
+        }
+        assert.ok(
+          await page
+            .locator('.lift-chart-selects')
+            .evaluate(
+              (el) =>
+                el.scrollWidth <= el.clientWidth &&
+                el.firstElementChild.offsetTop === el.lastElementChild.offsetTop,
+            ),
+        )
+      }
+    await button('Historie').click()
+    await button('Ganzkörpertraining bearbeiten').click()
+    await page.getByLabel('Minuten', { exact: true }).fill('42')
+    await button('Speichern').click()
+    await expect(page.getByText('Training aktualisiert.')).toBeVisible()
+    await button('Start').click()
+    await button('Training starten').click()
+    await expect(page.getByText('Training aktualisiert.')).toHaveCount(0, { timeout: 1500 })
+    await button('+ Übung hinzufügen').click()
+    await page.getByLabel('Übung suchen').fill('Split Squats')
+    await page.getByRole('button', { name: /Split Squats/ }).click()
+    await expect(weight).toHaveValue('18.5')
+    await page.getByLabel('Vorherige Leistung übernehmen').click()
+    await weight.fill('20,25')
+    await page.getByLabel('Wiederholungen').fill('8')
+    await page.getByLabel('Satz abgeschlossen').check()
+    await expect(page.locator('.lift-time')).toContainText('162 kg')
+    await button('Beenden').click()
+    await page.getByRole('button', { name: /Freies Training.*162 kg/ }).click()
+    await expect(page.getByText('20,25 kg × 8 Wdh.')).toBeVisible()
+    await button('Übungen').click()
+    await button('+ Eigene Übung').click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Name', { exact: true }).fill('Testhalt')
+    await form.getByLabel('Erfassung').selectOption('timed')
+    await form.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.getByRole('button', { name: /Testhalt/ })).toBeVisible()
+    await button('Vorlagen').click()
+    for (const width of [390, 768, 1440])
+      for (const theme of ['light', 'dark']) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
+        await button('+ Neue Vorlage').click()
+        await page.getByLabel('Übung für Vorlage').selectOption({ label: 'Testhalt' })
+        await expect(form.getByLabel('Sek.')).toBeVisible()
+        assert.ok(await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
+        await page.keyboard.press('Escape')
+      }
+    await button('+ Neue Vorlage').click()
+    await page.getByLabel('Vorlagenname').fill('Testplan')
+    await page.getByLabel('Übung für Vorlage').selectOption({ label: 'Brustpresse' })
+    await button('+ Satz hinzufügen').click()
+    await button('Vorlage speichern').click()
+    await page.getByLabel('Testplan verwalten').click()
+    await button('Bearbeiten').click()
+    await page.getByLabel('Vorlagenname').fill('Testplan B')
+    await button('Vorlage speichern').click()
+    await button('Testplan B starten').click()
+    await expect(page.getByLabel('Gewicht in kg')).toHaveCount(2)
+    await button('Beenden').click()
+    await button('Vorlagen').click()
+    await page.getByLabel('Testplan B verwalten').click()
+    page.once('dialog', (d) => d.accept())
+    await button('Vorlage löschen').click()
+    await expect(button('Testplan B starten')).toHaveCount(0)
+    await button('Historie').click()
+    await expect(page.getByText('Testplan B', { exact: true })).toBeVisible()
+  }
   if (process.argv.includes('--offline-build')) {
     await navigatorReady(page)
     await context.setOffline(true)
@@ -173,6 +286,7 @@ try {
         return r.data?.length
       })
       .toBe(0)
+    await reopened.getByLabel('Trainingsaktionen').click()
     await reopened.getByRole('button', { name: 'Als Vorlage speichern' }).click()
     await reopened.getByRole('button', { name: 'Beenden', exact: true }).click()
     await reopened.getByRole('button', { name: 'Vorlagen', exact: true }).click()
@@ -187,9 +301,7 @@ try {
     await reopened.close()
     console.log('PASS offline query route, browser-process restart and pending inline edit')
   }
-  console.log(
-    'PASS grouped 3x3 training, comma decimal persisted, direct add row, six layouts and screenshots',
-  )
+  console.log('PASS grouped 3x3 training, comma decimal persisted, direct add row, eight layouts')
 } finally {
   await context.close()
   await rm(profile, { recursive: true, force: true })

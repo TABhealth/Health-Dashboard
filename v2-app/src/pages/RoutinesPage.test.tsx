@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { it, expect, vi, beforeEach } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthState } from '../features/auth/AuthContext'
+import { DayNavigation } from '../features/routines/Day'
 import { RoutinesPage } from './RoutinesPage'
 const mock = vi.hoisted(() => ({
   catalog: vi.fn(),
@@ -113,4 +114,76 @@ it('ignoriert verspätete Antworten des vorherigen Kontos', async () => {
   await screen.findByRole('button', { name: 'Neue Routine' })
   await act(async () => resolve(ok(catalog)))
   expect(screen.queryByText('Routine A')).not.toBeInTheDocument()
+})
+
+it('trennt geplante Einnahmen von Routinen und schützt zukünftige und automatische Einträge', async () => {
+  const date = '2099-03-01'
+  mock.dayPlan.mockImplementation(async (day: string) =>
+    ok({
+      ...plan,
+      activities: [
+        {
+          id: 'm',
+          title: 'Testprogramm',
+          category: 'Mobilität',
+          automatic: 'mobility',
+          status: 'planned',
+          modulePath: '/mobilitaet',
+        },
+        { id: 's', title: 'Supplements', automatic: 'supplements', status: 'planned' },
+      ],
+      supplementDays: new Map([
+        [day, [{ plan: { name: 'Testpräparat', amount: 2, form: 'Kapseln', supplement_id: 's' } }]],
+      ]),
+    }),
+  )
+  render(tree('a', 'day'))
+  const picker = await screen.findByLabelText('Datum')
+  fireEvent.change(picker, { target: { value: date } })
+  await screen.findByText('2 Kapseln')
+  expect(screen.getAllByRole('heading', { name: 'Supplements' })).toHaveLength(1)
+  expect(
+    screen.queryByRole('checkbox', { name: 'Testpräparat eingenommen' }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Testprogramm' })).toBeDisabled()
+  expect(screen.getByRole('link', { name: 'Testprogramm öffnen' })).toHaveAttribute(
+    'href',
+    '/mobilitaet',
+  )
+  fireEvent.click(screen.getByLabelText('Automatische Bestätigung erklären'))
+  expect(screen.getByText(/zugeordnetes Training/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Heute' }))
+  expect(await screen.findByRole('checkbox', { name: 'Testpräparat eingenommen' })).toBeEnabled()
+})
+
+it('zeigt Kalenderjahr und Montag bis Sonntag einer ISO-Woche über den Jahreswechsel', () => {
+  const select = vi.fn()
+  render(<DayNavigation week date="2027-01-01" today="2027-01-01" busy={false} select={select} />)
+  expect(screen.getByText('KW 53 · 2026')).toBeInTheDocument()
+  expect(screen.getByText('28.12. – 03.01.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Vorherige Woche' }))
+  expect(select).toHaveBeenLastCalledWith('2026-12-25')
+  fireEvent.click(screen.getByRole('button', { name: 'Nächste Woche' }))
+  expect(select).toHaveBeenLastCalledWith('2027-01-08')
+})
+
+it('gruppiert automatische Routinen, filtert gemeinsam und behält die Gesamtzahlen', async () => {
+  mock.dayPlan.mockResolvedValue(
+    ok({ ...plan, mobilityScheduled: true, supplementDays: new Map([['2027-01-01', []]]) }),
+  )
+  render(tree('a'))
+  await screen.findByRole('heading', { name: 'Automatische Routinen' })
+  expect(screen.getByRole('link', { name: 'Supplements' })).toHaveAttribute('href', '/supplements')
+  expect(screen.getByRole('link', { name: 'Mobilität & Haltung' })).toHaveAttribute(
+    'href',
+    '/mobilitaet',
+  )
+  expect(screen.getAllByRole('heading', { name: 'Test' })).toHaveLength(1)
+  fireEvent.change(screen.getByLabelText('Kategorie'), { target: { value: 'Supplements' } })
+  expect(screen.queryByRole('heading', { name: 'Routine A' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Mobilität & Haltung' })).not.toBeInTheDocument()
+  expect(screen.getByText('4')).toBeVisible()
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'archived' } })
+  expect(screen.getByText('Keine passenden Routinen')).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Automatische Routinen' })).not.toBeInTheDocument()
 })

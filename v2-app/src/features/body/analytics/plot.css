@@ -1,0 +1,25 @@
+.body-plot {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+  margin-block: 0.75rem 0.25rem;
+}
+:is(.body-module, .dash-weight) .body-plot svg[role='img'] {
+  margin: 0;
+}
+.body-tooltip {
+  --tip-width: min(16rem, 100%);
+  position: absolute;
+  z-index: 1;
+  width: var(--tip-width);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  background: var(--card);
+  border: 1px solid var(--dash-rule);
+  border-radius: 0.75rem;
+  color: var(--ink);
+  padding: 0.65rem 0.85rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}

@@ -3,14 +3,20 @@ import { catalog, muscles, equipment } from './catalog'
 import { useAuth } from '../auth/AuthContext'
 import { Button } from '../../components/ui'
 import type { Tables } from '../../lib/database.types'
-export function ExerciseLibrary() {
+export function ExerciseLibrary({ onChange }: { onChange: () => void }) {
   const { client, session } = useAuth()
-  return session && <Library key={session.user.id} owner={session.user.id} client={client} />
+  return (
+    session && (
+      <Library onChange={onChange} key={session.user.id} owner={session.user.id} client={client} />
+    )
+  )
 }
 function Library({
+  onChange,
   owner,
   client,
 }: {
+  onChange: () => void
   owner: string
   client: ReturnType<typeof useAuth>['client']
 }) {
@@ -56,13 +62,13 @@ function Library({
     dialog.current?.showModal()
   }
   return (
-    <section className="space-y-5">
+    <section className="lift-stack">
       <div className="flex items-center justify-between">
         <h2>Übungsbibliothek</h2>
-        <Button onClick={() => open(null)}>Eigene Übung</Button>
+        <Button onClick={() => open(null)}>+ Eigene Übung</Button>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-3">
+      <div className="lift-filters">
         <input
           className="min-w-0 flex-1 rounded-xl border border-line bg-transparent p-3"
           aria-label="Übung suchen"
@@ -82,13 +88,9 @@ function Library({
           ))}
         </select>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div data-panel="" className="lift-library">
         {results.map((c) => (
-          <button
-            key={c.name}
-            className="rounded-2xl border border-line p-4 text-left hover:bg-current/5"
-            onClick={() => open(c)}
-          >
+          <button key={c.name} className="lift-row text-left" onClick={() => open(c)}>
             <strong className="block">{c.name}</strong>
             <span className="text-sm text-muted">
               {c.primary_muscle} · {c.device}
@@ -132,6 +134,7 @@ function Library({
               fail('Übung konnte nicht gespeichert werden.')
               return
             }
+            onChange()
             setCustom((xs) => [...xs.filter((x) => x.name !== name), r.data])
             dialog.current?.close()
           }}
@@ -181,7 +184,7 @@ function Library({
           </label>
           <div className="flex gap-3">
             <Button disabled={busy}>Speichern</Button>
-            <Button type="button" onClick={() => dialog.current?.close()}>
+            <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>
               Abbrechen
             </Button>
           </div>

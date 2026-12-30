@@ -232,13 +232,16 @@ try {
       }
     await page.goto('http://127.0.0.1:5173/')
     const card = page.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
-    await card.getByText(/^7-Tage-Trend:/).waitFor()
-    assert.ok(
-      (await card.textContent()).includes(
-        new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(
-          analysis.endSeven.value,
-        ),
-      ),
+    await page.locator('.dash-weight svg[role=img]').waitFor()
+    const measurement = analysis.weights
+      .filter((p) => p.day === today && p.kind === 'measured')
+      .at(-1)
+    assert.equal(
+      await card.locator('.dash-number').textContent(),
+      measurement
+        ? new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(measurement.value) +
+            ' kg'
+        : '—',
     )
     await page
       .getByRole('article', { name: 'Gewichtsentwicklung im Hauptdashboard' })

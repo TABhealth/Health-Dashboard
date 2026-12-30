@@ -1,22 +1,8 @@
-/* Scoped until acceptance. The shell keeps its existing content width on other pages. */
 main:has(> .dashboard) {
   max-width: 128rem;
   padding-inline: clamp(1rem, 2.1vw, 2.75rem);
 }
 .dashboard {
-  --dash-gap: clamp(0.875rem, 1.15vw, 1.375rem);
-  --dash-pad: clamp(1rem, 1.4vw, 1.5rem);
-  --dash-radius: 1rem;
-  --dash-rule: color-mix(in srgb, var(--line) 72%, transparent);
-  --dash-soft: color-mix(in srgb, var(--primary) 5%, var(--card));
-  --dash-small: 0.8125rem;
-  --dash-copy: 0.9375rem;
-  font:
-    400 1rem/1.5 Inter,
-    system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
   container: overview / inline-size;
 }
 .dashboard :is(h1, h2, h3, legend, strong, button, summary, .font-semibold) {
@@ -98,20 +84,14 @@ main:has(> .dashboard) {
 @container overview (min-width:42rem) {
   .dash-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: var(--rows-two);
   }
 }
 @container overview (min-width:68rem) {
   .dash-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: var(--rows-three);
   }
 }
-@container overview (max-width:41.999rem) {
-  .dash-minimal :is(.dash-detail, .dash-spark) {
-    display: none;
-  }
-}
+
 .dashboard :is(.dash-panel, .dash-metric) {
   background: var(--card);
   border: 1px solid var(--dash-rule);
@@ -369,16 +349,11 @@ main:has(> .dashboard) {
   }
 }
 
-.dash-weight details {
-  margin-top: 0;
-}
 .dash-weight > div:first-child {
   margin-top: -0.5rem;
   margin-bottom: 0.3rem;
 }
-.dash-weight summary {
-  padding: 0;
-}
+
 .dashboard article.dash-panel > h2,
 .dashboard .dash-weight h2 {
   font-size: 1.0625rem;

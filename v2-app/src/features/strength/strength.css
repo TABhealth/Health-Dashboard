@@ -1,0 +1,395 @@
+.lift-page,
+.lift-page .lift-stack,
+.lift-list,
+.lift-library {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.module-page .lift-page > :not(:last-child) {
+  margin-block-end: 0;
+}
+.lift-page :is(fieldset, article, form, section, label, select, .lift-row > *) {
+  min-width: 0;
+}
+.lift-page fieldset:empty {
+  display: none;
+}
+.lift-page :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.lift-page small {
+  display: block;
+  color: var(--muted);
+}
+.lift-page .lift-row,
+.lift-page .lift-time,
+.lift-page .lift-history {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.lift-list > div + div,
+.lift-library > button + button,
+.lift-plan-line + .lift-plan-line,
+.lift-details details + details {
+  border-top: 1px solid var(--dash-rule);
+}
+.lift-list,
+.lift-library {
+  gap: 0;
+}
+.lift-list > div,
+.lift-library > button,
+.lift-details details {
+  padding-block: 0.65rem;
+}
+.lift-library > button {
+  padding-inline: 0.4rem;
+}
+.lift-library > button:hover,
+.lift-icon:hover,
+.lift-menu summary:hover,
+.lift-menu button:hover {
+  background: var(--dash-soft);
+  color: var(--primary);
+}
+.lift-page .lift-history {
+  flex: auto;
+  text-align: left;
+  justify-content: start;
+  flex-wrap: wrap;
+}
+.lift-history[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.lift-history span:last-child {
+  margin-inline-start: auto;
+  font-size: var(--dash-small);
+  color: var(--muted);
+}
+.lift-history + button,
+.lift-page .lift-row > [data-action] {
+  flex: none;
+}
+.lift-list .lift-stack {
+  margin-top: 1rem;
+}
+.lift-icon,
+.lift-menu summary {
+  width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 0.75rem;
+  list-style: none;
+  flex: none;
+}
+.lift-menu {
+  position: relative;
+}
+.lift-menu summary::-webkit-details-marker {
+  display: none;
+}
+.lift-menu > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 18;
+  display: grid;
+  width: 12rem;
+  background: var(--card);
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  padding: 0.35rem;
+  box-shadow: 0 0.5rem 1.6rem #0002;
+}
+.lift-menu button {
+  min-height: 44px;
+  text-align: left;
+  padding-inline: 0.6rem;
+  border-radius: 0.5rem;
+}
+.lift-page .lift-sheet {
+  margin: auto;
+  width: min(34rem, calc(100% - 1.5rem));
+  max-height: 88dvh;
+  overflow: auto;
+  color: var(--ink);
+}
+.lift-sheet input,
+.lift-sheet select,
+.lift-page select {
+  padding: 0.5rem;
+  width: 100%;
+}
+.lift-plan-line {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 5rem) auto;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+}
+.lift-plan-line > div:last-child {
+  grid-column: -2;
+}
+.lift-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--card);
+  border: 1px solid var(--dash-rule);
+  border-radius: var(--dash-radius);
+  padding: 0.65rem var(--dash-pad);
+}
+.lift-page .lift-time {
+  font-size: 0.875rem;
+  justify-content: flex-start;
+  gap: 1.35rem;
+}
+.lift-page .lift-exercise {
+  padding-block: 0.7rem;
+  --actions: 44px;
+}
+.lift-exercise h2,
+.lift-link,
+.lift-add {
+  color: var(--primary);
+}
+@container module (min-width: 54rem) {
+  .lift-columns {
+    grid-template-columns: 1fr 1.6fr repeat(2, 1.35fr) 1fr;
+    gap: 0.8rem;
+  }
+  .lift-page .lift-columns button {
+    font-size: var(--dash-copy);
+  }
+}
+.lift-line {
+  display: flex;
+  align-items: center;
+  border-radius: 0.7rem;
+  background: var(--dash-soft);
+  margin-block: 0.3rem;
+}
+.lift-line:has([data-done='true']) {
+  background: color-mix(in srgb, var(--success) 13%, var(--card));
+}
+.lift-fields {
+  flex: 1;
+  min-width: 0;
+}
+.lift-columns {
+  display: grid;
+  grid-template-columns: minmax(2rem, 1fr) minmax(0, 2fr) repeat(2, minmax(0, 1.8fr)) minmax(
+      44px,
+      1fr
+    );
+  align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  padding-block: 0.18rem;
+}
+.lift-labels {
+  padding-right: var(--actions);
+  color: var(--muted);
+  font-size: var(--dash-small);
+}
+.lift-page .lift-columns input:not([type='checkbox']) {
+  min-width: 0;
+  max-width: 7rem;
+  justify-self: center;
+  padding: 0.3rem 0.1rem;
+}
+.lift-columns button,
+.lift-check {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.lift-page .lift-columns button {
+  font-size: 0.78rem;
+}
+.lift-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+.lift-add,
+.lift-link {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.lift-add {
+  width: 100%;
+  background: var(--dash-soft);
+  border-radius: 0.75rem;
+}
+.lift-stack > .lift-add {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+}
+.lift-page .lift-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.lift-page .lift-controls select,
+.lift-page .lift-charts select {
+  width: auto;
+  max-width: 100%;
+}
+.lift-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dash-gap);
+}
+.lift-details summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.lift-details table {
+  width: 100%;
+}
+.lift-details details[open] {
+  overflow: auto;
+}
+.lift-page .lift-tip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  top: 0.2rem;
+  background: var(--ink);
+  color: var(--card);
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.6rem;
+  font-size: 0.8125rem;
+}
+@container module (min-width:60rem) {
+  .lift-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container module (max-width:34rem) {
+  .lift-page .lift-head {
+    padding: 0.5rem 0.65rem;
+  }
+  .lift-head > div:first-child {
+    gap: 0.15rem;
+  }
+  .lift-head h2 {
+    font-size: 1.05rem;
+  }
+  .lift-page .lift-exercise {
+    padding-inline: 0.45rem;
+  }
+  .lift-columns {
+    gap: 0.1rem;
+  }
+  .lift-page .lift-row {
+    gap: 0.35rem;
+  }
+  .lift-page .lift-library button {
+    display: grid;
+    gap: 0.12rem;
+  }
+  .lift-page .lift-row > [data-action] {
+    padding-inline: 0.65rem;
+  }
+  .lift-plan-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  .lift-plan-line > div:first-child {
+    grid-column: 1/-1;
+  }
+  .lift-page .lift-sheet {
+    margin: auto auto 0;
+  }
+  .lift-page .lift-history {
+    gap: 0.2rem;
+  }
+  .lift-history span:last-child {
+    width: 100%;
+    padding-left: 1.3rem;
+  }
+}
+
+.lift-page .module-tabs button:not([aria-current]):hover {
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+}
+.lift-page .module-tabs [aria-current='page'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lift-page .module-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.lift-page .module-tabs [aria-current='page']:focus-visible {
+  outline-color: var(--on-primary);
+  outline-offset: -4px;
+}
+.lift-filters {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lift-page .lift-filters :is(input, select) {
+  padding: 0.55rem 0.65rem;
+}
+@container module (min-width: 36rem) {
+  .lift-filters {
+    grid-template-columns: minmax(0, 1fr) clamp(13rem, 30%, 20rem);
+  }
+}
+.lift-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.lift-chart-selects {
+  margin-inline-start: auto;
+  display: flex;
+  min-width: 0;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+.lift-page .lift-chart-selects select {
+  min-width: 0;
+  font-size: 0.875rem;
+  flex: 0 1 auto;
+  padding: 0.45rem;
+}
+.lift-page .lift-chart-selects select:first-child {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+.lift-notice {
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 0.8rem;
+  padding: 0.65rem 1rem;
+  font-size: var(--dash-copy);
+  pointer-events: none;
+  z-index: 40;
+}
+@media (min-width: 1024px) {
+  .lift-notice {
+    bottom: 2rem;
+  }
+}

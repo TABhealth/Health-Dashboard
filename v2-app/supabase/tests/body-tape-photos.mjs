@@ -3,7 +3,6 @@ import './browser-policy.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
 import { chromium, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 const api = 'http://127.0.0.1:54321',
@@ -62,17 +61,12 @@ try {
   await expect(page.getByText('Noch kein Maß für Taille erfasst.')).toBeVisible()
   const point = page.getByRole('combobox', { name: /^Messpunkt/ })
   const save = () => page.getByRole('button', { name: 'Speichern', exact: true }).click()
-  mkdirSync('qa-screenshots/body-tape-photos', { recursive: true })
-  async function layouts(name) {
+  async function layouts() {
     for (const width of [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 960 })
         await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-        await page.screenshot({
-          path: `qa-screenshots/body-tape-photos/${name}-${width}-${theme}.png`,
-          fullPage: true,
-        })
       }
   }
   const measure = async (date, value) => {
@@ -92,7 +86,7 @@ try {
   await page.getByLabel('Umfang (cm)').fill('33,5')
   await save()
   await expect(page.getByText(/\+1,1 cm seit/)).toBeVisible()
-  await layouts('masse')
+  await layouts()
   await point.selectOption('upper-arm-right')
   await expect(page.getByText('Noch kein Maß für Oberarm rechts erfasst.')).toBeVisible()
   await page.getByRole('button', { name: 'Eigener Messpunkt' }).click()
@@ -178,7 +172,7 @@ try {
   )
   await page.getByRole('button', { name: 'Monate vergleichen' }).click()
   await expect(page.getByRole('img', { name: /Vorne · November/ })).toBeVisible()
-  await layouts('vergleich')
+  await layouts()
   await page.getByRole('button', { name: 'Vergleich schließen' }).click()
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Foto Vorne löschen' }).click()

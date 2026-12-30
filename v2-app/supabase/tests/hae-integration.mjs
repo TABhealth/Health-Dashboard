@@ -280,7 +280,8 @@ try {
   conflict.data.metrics[0].units = 'kg'
   assert.equal(await send(conflict, extra), 409)
   assert.equal((await a.client.rpc('hae_status')).data.failures[0].reason, 'STREAM_CONFLICT')
-  if (process.argv.includes('--modules')) await verifyAppleModules({ a, b, page, send, source })
+  if (process.argv.includes('--modules') || process.argv.includes('--activity'))
+    await verifyAppleModules({ a, b, page, send, source })
   const daily = structuredClone(aggregate)
   const label = 'HOS-01'
   daily.data.metrics[0].data[0].source = 'Apple Watch'
@@ -628,7 +629,7 @@ try {
     const picker = page.getByLabel('Datum der Aktivitätsringe')
     const today = yesterday.add({ days: 1 }).toString()
     await expect(picker).toHaveValue(today)
-    await expect(page.getByText('Noch keine Daten', { exact: true })).toHaveCount(3)
+    await expect(page.locator('.end-rings dd').filter({ hasText: /^—$/ })).toHaveCount(3)
     await picker.fill(yesterday.toString())
     await expect(page.getByText('11 h', { exact: true })).toBeVisible()
     await picker.fill(today)
@@ -643,7 +644,7 @@ try {
       assert.equal(await send(packet(current), hos), 204)
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await expect(page.getByText(qty + ' h', { exact: true })).toBeVisible()
-      await expect(page.getByText('Noch keine Daten', { exact: true })).toHaveCount(2)
+      await expect(page.locator('.end-rings dd').filter({ hasText: /^—$/ })).toHaveCount(2)
     }
     await picker.fill(yesterday.toString())
   }

@@ -1,12 +1,13 @@
-import { DailyCounter } from '../features/routines/DailyCounter'
-import { PageHeader } from '../components/ui'
+import { categoryAt } from '../features/routines/category'
+import '../features/routines/management.css'
+import { PageHeader, StatValue } from '../components/ui'
 import { describe } from '../features/routines/rules'
 import { Editor } from '../features/routines/Editor'
 import { setActivity } from '../features/routines/actions'
-import { Checklist } from '../features/supplements/Checklist'
+import { DayCards, DayNavigation, DayProgress, WeekCards } from '../features/routines/Day'
 import { stamp } from '../features/supplements/model'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { CalendarDays, MoreHorizontal, Plus } from 'lucide-react'
+import { ArrowUpRight, MoreHorizontal, Plus, Zap, ChevronDown, Pause } from 'lucide-react'
 import { navigationGroups } from '../config/navigation'
 import { Link } from 'react-router-dom'
 import { Temporal } from '@js-temporal/polyfill'
@@ -43,7 +44,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
   const lock = useRef(false),
     alive = useRef(true),
     generation = useRef(0)
-  const [edit, setEdit] = useState<string>(),
+  const [edit, setEdit] = useState<Catalog['routines'][number]>(),
     [statusFilter, setStatusFilter] = useState('all'),
     [category, setCategory] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -142,6 +143,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
       if (!alive.current) return
       if (!r.ok) {
         setError(r.error.message)
+        if (r.error.code === 'conflict') setShowForm(false)
         setNotice('')
       } else {
         setNotice('Gespeichert.')
@@ -158,10 +160,17 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
       if (alive.current) setBusy(false)
     }
   }
-  async function saveRoutine(e: FormEvent<HTMLFormElement>, rule: string) {
+  async function saveRoutine(e: FormEvent<HTMLFormElement>, rule: string, categoryOnly: boolean) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const nullable = (name: string) => String(f.get(name) || '') || undefined
+    if (edit && categoryOnly) {
+      await perform(() =>
+        service.manageRoutine(edit, { action: 'category', category: String(f.get('category')) }),
+      )
+      setCategory('')
+      return
+    }
     const dailyTarget = Number(f.get('dailyTarget') ?? 1)
     const args = {
       p_title: String(f.get('title')),
@@ -184,7 +193,7 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
     if (edit)
       await perform(() =>
         service.createVersion({
-          routine_id: edit,
+          routine_id: edit.id,
           daily_target: dailyTarget,
           title: args.p_title,
           category: args.p_category,
@@ -206,13 +215,13 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
   async function change(a: Activity, status: Activity['status'], move?: string) {
     if (plan) await perform(() => setActivity(service, plan, a, status, move))
   }
-  const editing = [...(catalog?.routines.find((r) => r.id === edit)?.routine_versions ?? [])]
+  const editing = [...(edit?.routine_versions ?? [])]
     .sort((a, b) => a.effective_from.localeCompare(b.effective_from))
     .at(-1)
-  const records = (catalog?.routines ?? []).flatMap((r) => {
-    const versions = [...r.routine_versions].sort((a, b) =>
-      a.effective_from.localeCompare(b.effective_from),
-    )
+  const allRecords = (catalog?.routines ?? []).flatMap((r) => {
+    const versions = r.routine_versions
+      .map((v) => ({ ...v, category: categoryAt(v, date, r.routine_category_changes) }))
+      .sort((a, b) => a.effective_from.localeCompare(b.effective_from))
     const v = versions.filter((v) => v.effective_from <= date).at(-1) ?? versions[0]
     if (!v) return []
     const pause = exceptions.find(
@@ -225,13 +234,19 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
         : v.end_date && v.end_date < date
           ? 'ended'
           : 'active'
-    if (
-      (category && category !== v.category) ||
-      (statusFilter !== 'all' && statusFilter !== status)
-    )
-      return []
     return [{ r, v, pause, status, next: versions.find((x) => x.effective_from > date && x !== v) }]
   })
+  const records = allRecords.filter(
+    ({ v, status }) =>
+      (!category || category === v.category) && (statusFilter === 'all' || statusFilter === status),
+  )
+  const automatic = [
+    { title: 'Mobilität & Haltung', path: '/mobilitaet', enabled: plan?.mobilityScheduled },
+    { title: 'Supplements', path: '/supplements', enabled: !!plan?.supplementDays?.size },
+  ].filter((item) => item.enabled)
+  const visibleAuto = automatic.filter(
+    (item) => (!category || item.title === category) && ['active', 'all'].includes(statusFilter),
+  )
   function pauses(id: string) {
     setSelected([id])
     if (pauseBox.current) {
@@ -239,275 +254,131 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
       pauseBox.current.scrollIntoView({ block: 'start' })
     }
   }
+  const actions = (a: Activity) => (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {(['planned', 'skipped', 'paused'] as const)
+        .filter((s) => s !== a.status)
+        .map((s) => (
+          <Button
+            className="!bg-surface !text-ink"
+            key={s}
+            disabled={busy}
+            onClick={() => void change(a, s)}
+          >
+            {
+              {
+                completed: 'Erledigen',
+                planned: 'Erledigung korrigieren',
+                skipped: 'Überspringen',
+                paused: 'Aussetzen',
+              }[s]
+            }
+          </Button>
+        ))}
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void change(a, 'moved', String(new FormData(e.currentTarget).get('destination')))
+        }}
+      >
+        <label>
+          Verschieben auf
+          <Input name="destination" type="date" required />
+        </label>
+        <Button disabled={busy}>Verschieben</Button>
+      </form>
+    </div>
+  )
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  function createTask(day: string, title: string) {
+    if (!plan) return
+    const timezone = plan.timezone
+    void perform(() => service.createTask({ title, local_date: day, timezone }))
+  }
+  const today = catalog ? Temporal.Now.plainDateISO(catalog.timezone).toString() : ''
   return (
     <section className="min-w-0 space-y-5 break-words">
-      <PageHeader
-        title={
-          mode === 'manage' ? 'Routinen verwalten' : mode === 'week' ? 'Wochenplan' : 'Mein Tag'
-        }
-      />
+      {mode === 'manage' ? (
+        <div className="management-head">
+          <PageHeader title="Routinen" />
+          {catalog && (
+            <Button
+              type="button"
+              onClick={() => {
+                setEdit(undefined)
+                setShowForm(true)
+                setError('')
+              }}
+            >
+              <Plus size={18} aria-hidden />
+              Neue Routine
+            </Button>
+          )}
+        </div>
+      ) : (
+        <PageHeader title={mode === 'week' ? 'Wochenplan' : 'Mein Tag'} />
+      )}
       {error && !showForm && (
         <ErrorState>
           {error} <button onClick={() => void load()}>Neu laden</button>
         </ErrorState>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p className={mode !== 'manage' ? 'sr-only' : undefined} role="status">
+          {notice}
+        </p>
+      )}
       {loading && <LoadingState />}
       {date && catalog && mode !== 'manage' && (
-        <div className="flex flex-wrap items-end gap-3">
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() =>
-              setDate(
-                Temporal.PlainDate.from(date)
-                  .subtract({ days: mode === 'week' ? 7 : 1 })
-                  .toString(),
-              )
-            }
-          >
-            Zurück
-          </Button>
-          <label>
-            Datum
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-            />
-          </label>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setDate(
-                Temporal.Now.instant()
-                  .toZonedDateTimeISO(catalog!.timezone)
-                  .toPlainDate()
-                  .toString(),
-              )
-            }
-          >
-            Heute
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() =>
-              setDate(
-                Temporal.PlainDate.from(date)
-                  .add({ days: mode === 'week' ? 7 : 1 })
-                  .toString(),
-              )
-            }
-          >
-            Weiter
-          </Button>
+        <div className="day-toolbar">
+          <DayNavigation
+            week={mode === 'week'}
+            date={date}
+            today={today}
+            busy={busy}
+            select={(value) => {
+              setLoading(true)
+              setNotice('')
+              setError('')
+              setDate(value)
+            }}
+          />
+          {plan && !loading && <DayProgress week={mode === 'week'} progress={plan.progress} />}
         </div>
       )}
       {mode !== 'manage' && plan && !loading && (
         <>
-          <Card>
-            <h2 className="text-xl font-semibold">
-              <CalendarDays className="mr-2 inline" size={20} />
-              {mode === 'week'
-                ? `${stamp(plan.start)} – ${stamp(plan.end)}`
-                : new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone: 'UTC' }).format(
-                    new Date(`${date}T12:00:00Z`),
-                  )}
-            </h2>
-            {plan.progress.ratio !== null && (
-              <ProgressBar
-                label="Fortschritt"
-                hideLabel
-                value={plan.progress.completed}
-                max={plan.progress.planned}
-              />
-            )}
-            <p>
-              {plan.progress.completed} erledigt · {plan.progress.open} offen
-              {plan.progress.skipped ? ' · ' + plan.progress.skipped + ' übersprungen' : ''}
-              {plan.progress.paused ? ' · ' + plan.progress.paused + ' ausgesetzt' : ''}
-            </p>
-            {plan.progress.ratio === null && (
-              <span className="sr-only">Keine bewertbaren Verpflichtungen</span>
-            )}
-          </Card>
-          {!plan.activities.length && !plan.weeklyTargets.length && mode === 'day' && (
-            <Card>
-              Keine Aktivitäten für diesen Zeitraum. <Link to="/routinen">Routine erstellen</Link>
-            </Card>
+          {mode === 'day' ? (
+            <DayCards
+              key={date}
+              date={date}
+              future={date > today}
+              activities={plan.activities}
+              entries={plan.supplementDays?.get(date) ?? []}
+              busy={busy}
+              change={change}
+              refresh={(message) => {
+                setNotice('')
+                setError(message)
+                void load()
+              }}
+              createTask={createTask}
+              actions={actions}
+            />
+          ) : (
+            <WeekCards
+              days={plan.days}
+              today={today}
+              activities={plan.activities}
+              busy={busy}
+              change={change}
+              createTask={createTask}
+              actions={actions}
+              expanded={expanded}
+              toggle={(day, open) => setExpanded((current) => ({ ...current, [day]: open }))}
+            />
           )}
-          <div
-            className={
-              mode === 'week'
-                ? 'grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3'
-                : 'divide-y divide-line rounded-xl bg-card px-4'
-            }
-          >
-            {plan.days.map((day) => {
-              const rows = plan.activities
-                .filter((a) => a.date === day.date)
-                .sort(
-                  (a, b) =>
-                    Number(a.status === 'completed') - Number(b.status === 'completed') ||
-                    (a.localTime ?? '99').localeCompare(b.localTime ?? '99'),
-                )
-              return (
-                <div
-                  key={day.date}
-                  className={
-                    mode === 'week' ? 'min-w-0 rounded-xl border border-line bg-card px-4 py-3' : ''
-                  }
-                >
-                  {mode === 'week' && (
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-semibold">
-                        {Temporal.PlainDate.from(day.date).toLocaleString('de-DE', {
-                          weekday: 'long',
-                          day: '2-digit',
-                          month: '2-digit',
-                        })}
-                      </h2>
-                      <span className="text-sm text-muted">
-                        {rows.filter((a) => a.status === 'completed').length}/{rows.length}
-                      </span>
-                    </div>
-                  )}
-                  {!rows.length && mode === 'week' && (
-                    <p className="py-2 text-sm text-muted">Nichts geplant</p>
-                  )}
-                  {rows.map((a) => (
-                    <article key={a.id} className="border-b border-line py-3 last:border-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div
-                          className={
-                            'min-w-0 flex-1 ' + (a.status === 'completed' ? 'text-muted' : '')
-                          }
-                        >
-                          <h3 className="font-semibold">{a.title}</h3>
-                          <p className="text-sm text-muted">
-                            {a.localTime && a.localTime.slice(0, 5) + ' · '}
-                            {a.category === 'tasks'
-                              ? 'Aufgabe'
-                              : a.category === 'Supplements' && a.automatic
-                                ? 'Automatisch'
-                                : a.category}
-                            {a.automatic === 'strength' || a.automatic === 'mobility'
-                              ? ' · Automatisch'
-                              : ''}
-                          </p>
-                        </div>
-                        {a.modulePath && (
-                          <Link
-                            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-                            to={a.modulePath}
-                            state={a.automatic === 'supplements' ? { day: a.date } : undefined}
-                          >
-                            Öffnen
-                          </Link>
-                        )}
-                        {a.status !== 'planned' && (
-                          <span className="text-sm text-muted">
-                            {
-                              {
-                                completed: 'Erledigt',
-                                skipped: 'Übersprungen',
-                                paused: 'Ausgesetzt',
-                                moved: 'Verschoben',
-                              }[a.status]
-                            }
-                          </span>
-                        )}
-                        {a.dailyTarget &&
-                          !a.exception &&
-                          a.timeResolution?.state !== 'invalid_local_time' && (
-                            <DailyCounter a={a} busy={busy} change={(s) => void change(a, s)} />
-                          )}
-                        {!a.dailyTarget &&
-                          !a.automatic &&
-                          !a.exception &&
-                          a.timeResolution?.state !== 'invalid_local_time' &&
-                          a.status !== 'completed' && (
-                            <Button
-                              variant="secondary"
-                              disabled={busy}
-                              onClick={() => void change(a, 'completed')}
-                            >
-                              Erledigen
-                            </Button>
-                          )}
-                      </div>
-                      {a.automatic === 'supplements' &&
-                        mode === 'day' &&
-                        day.date <= Temporal.Now.plainDateISO(plan.timezone).toString() && (
-                          <Checklist
-                            entries={plan.supplementDays.get(day.date)!}
-                            date={day.date}
-                            compact
-                            refresh={(message) => {
-                              setNotice('')
-                              setError(message)
-                              void load()
-                            }}
-                          />
-                        )}
-                      {a.timeResolution?.state === 'invalid_local_time' ? (
-                        <ErrorState>{a.timeResolution.message}</ErrorState>
-                      ) : (
-                        !a.automatic &&
-                        !(a.dailyTarget && a.executions) &&
-                        !a.exception && (
-                          <details>
-                            <summary className="cursor-pointer py-2 text-sm text-muted">
-                              Weitere Aktionen
-                            </summary>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              {(['planned', 'skipped', 'paused'] as const)
-                                .filter((s) => s !== a.status)
-                                .map((s) => (
-                                  <Button
-                                    className="!bg-surface !text-ink"
-                                    key={s}
-                                    disabled={busy}
-                                    onClick={() => void change(a, s)}
-                                  >
-                                    {
-                                      {
-                                        completed: 'Erledigen',
-                                        planned: 'Erledigung korrigieren',
-                                        skipped: 'Überspringen',
-                                        paused: 'Aussetzen',
-                                      }[s]
-                                    }
-                                  </Button>
-                                ))}
-                              <form
-                                className="flex flex-wrap gap-2"
-                                onSubmit={(e) => {
-                                  e.preventDefault()
-                                  void change(
-                                    a,
-                                    'moved',
-                                    String(new FormData(e.currentTarget).get('destination')),
-                                  )
-                                }}
-                              >
-                                <label>
-                                  Verschieben auf
-                                  <Input name="destination" type="date" required />
-                                </label>
-                                <Button disabled={busy}>Verschieben</Button>
-                              </form>
-                            </div>
-                          </details>
-                        )
-                      )}
-                    </article>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
           {plan.weeklyTargets.length > 0 && (
             <h2 className="text-xl font-semibold">Flexible Wochenziele</h2>
           )}
@@ -528,8 +399,8 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold">{name}</h3>
                   {t.modulePath && (
-                    <Link className="text-primary" to={t.modulePath}>
-                      Öffnen
+                    <Link className="text-primary" to={t.modulePath} aria-label={name + ' öffnen'}>
+                      <ArrowUpRight className="size-11 p-3" />
                     </Link>
                   )}
                 </div>
@@ -568,54 +439,30 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
               </Card>
             )
           })}
-          <details className="rounded-xl border border-line p-4">
-            <summary className="min-h-11 cursor-pointer font-semibold">Aufgabe hinzufügen</summary>
-            <Card>
-              <h2 className="text-xl font-semibold">Einmalige Aufgabe</h2>
-              <form
-                className="grid gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const f = new FormData(e.currentTarget)
-                  void perform(() =>
-                    service.createTask({
-                      title: String(f.get('task')),
-                      local_date: date,
-                      timezone: plan.timezone,
-                    }),
-                  )
-                }}
-              >
-                <label>
-                  Aufgabenname
-                  <Input name="task" required maxLength={160} />
-                </label>
-                <Button disabled={busy}>Aufgabe erstellen</Button>
-              </form>
-            </Card>
-          </details>
         </>
       )}
       {mode === 'manage' && catalog && (
         <>
-          <Button
-            type="button"
-            onClick={() => {
-              setEdit(undefined)
-              setShowForm(true)
-              setError('')
-            }}
-          >
-            <Plus size={18} className="mr-2 inline" />
-            Neue Routine
-          </Button>
-          {!catalog.routines.length && (
-            <Card>
-              <h2 className="font-semibold">Deine erste Routine</h2>
-              <p>Beginne mit einem kleinen, passenden Schritt für deinen Alltag.</p>
-            </Card>
-          )}
-          <div className="flex flex-wrap gap-4">
+          <div className="management-stats">
+            {(
+              [
+                ['active', 'Aktiv'],
+                ['paused', 'Pausiert'],
+                ['archived', 'Archiviert'],
+              ] as const
+            ).map(([key, label]) => (
+              <Card key={key}>
+                <StatValue
+                  label={label}
+                  value={
+                    allRecords.filter((r) => r.status === key).length +
+                    (key === 'active' ? automatic.length : 0)
+                  }
+                />
+              </Card>
+            ))}
+          </div>
+          <div className="management-filters">
             <label>
               Status
               <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
@@ -627,263 +474,324 @@ function RoutineWorkspace({ mode }: { mode: 'day' | 'week' | 'manage' }) {
               </Select>
             </label>
             <label>
-              Gesundheitsbereich
+              Kategorie
               <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">Alle Bereiche</option>
+                <option value="">Alle Kategorien</option>
                 {categories.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </Select>
             </label>
           </div>
-          {plan?.mobilityScheduled &&
-            (!category || category === 'Mobilität & Haltung') &&
-            ['active', 'all'].includes(statusFilter) && (
-              <Link
-                className="block rounded-xl border border-line bg-card p-4 font-semibold text-primary"
-                to="/mobilitaet"
-              >
-                Mobilität & Haltung · Automatisch →
-              </Link>
-            )}
-          {plan?.supplementDays?.size &&
-          (!category || category === 'Supplements') &&
-          ['active', 'all'].includes(statusFilter) ? (
-            <Link
-              className="block rounded-xl border border-line bg-card p-4 font-semibold text-primary"
-              to="/supplements"
-            >
-              Supplements · Automatisch →
-            </Link>
-          ) : null}
-          {[...new Set(records.map((x) => x.v.category))].sort().map((group) => (
-            <Card key={group} className="space-y-2">
-              <h2 className="text-sm font-semibold text-primary">{group}</h2>
-              {records
-                .filter((x) => x.v.category === group)
-                .map(({ r, v, pause, status, next }) => (
-                  <div key={r.id} className="border-t border-line py-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-lg font-semibold">{v.title}</h3>
-                        <p className="text-sm text-muted">
-                          {describe(v)}
-                          {v.daily_target > 1 ? ' · ' + v.daily_target + '× pro Tag' : ''}
-                          {v.local_time ? ' · ' + v.local_time.slice(0, 5) : ''}
-                          {v.duration_minutes ? ' · ' + v.duration_minutes + ' Min.' : ''}
-                        </p>
-                        {v.description && <p>{v.description}</p>}
-                        {next && (
-                          <p>
-                            Ab {stamp(next.effective_from)} · {next.title} · {describe(next)}
-                          </p>
-                        )}
-                        {v.module_path && (
-                          <Link to={v.module_path} className="text-primary">
-                            Modul öffnen
-                          </Link>
-                        )}
-                      </div>
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-sm">
-                        {pause && r.is_active
-                          ? 'Pausiert bis ' + stamp(pause.ends_on!)
-                          : status === 'ended'
-                            ? 'Beendet'
-                            : r.is_active
-                              ? v.effective_from > date
-                                ? 'Ab ' + stamp(v.effective_from)
-                                : 'Aktiv'
-                              : 'Archiviert'}
-                      </span>
-                    </div>
-                    {r.is_active && (
-                      <details>
-                        <summary className="min-h-11 cursor-pointer py-2 text-sm text-muted">
-                          <MoreHorizontal size={18} className="inline" /> Aktionen für {v.title}
-                        </summary>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => {
-                              setError('')
-                              setEdit(r.id)
-                              setShowForm(true)
-                            }}
-                          >
-                            Bearbeiten
-                          </Button>
-                          <Button variant="secondary" onClick={() => pauses(r.id)}>
-                            {pause ? 'Pause verwalten' : 'Pausieren'}
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => {
-                              if (window.confirm('Routine dauerhaft deaktivieren und archivieren?'))
-                                void perform(() => service.archiveRoutine(r.id))
-                            }}
-                          >
-                            Archivieren
-                          </Button>
-                        </div>
-                      </details>
-                    )}
-                  </div>
-                ))}
-            </Card>
-          ))}
-          {showForm && (
-            <Editor
-              v={editing}
-              today={date}
-              first={!catalog.routines.length}
-              timezone={catalog.timezone}
-              week={catalog.weekStartsOn}
-              categories={categories}
-              save={saveRoutine}
-              close={() => {
-                setShowForm(false)
-                setError('')
-              }}
-              error={error}
-              busy={busy}
-            />
-          )}
-          <details ref={pauseBox} className="scroll-mt-24 rounded-xl border border-line p-4">
-            <summary className="min-h-11 cursor-pointer font-semibold">Pausen verwalten</summary>
-            <Card>
-              <h2 className="text-xl font-semibold">Zukünftige Pause</h2>
-              <p>Vergangene oder bereits fest eingeplante Termine bleiben geschützt.</p>
-              <form
-                className="grid gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const f = new FormData(e.currentTarget)
-                  void perform(() =>
-                    service.createPauses(
-                      selected,
-                      String(f.get('from')),
-                      String(f.get('to')),
-                      String(f.get('kind')),
-                    ),
-                  )
-                }}
-              >
-                <fieldset>
-                  <legend>Betroffene Routinen</legend>
-                  <Button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      setSelected(catalog.routines.filter((r) => r.is_active).map((r) => r.id))
-                    }
-                  >
-                    Alle aktiven auswählen
-                  </Button>
-                  {catalog.routines
-                    .filter((r) => r.is_active)
-                    .map((r) => (
-                      <label key={r.id} className="flex min-h-11 items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(r.id)}
-                          onChange={(e) =>
-                            setSelected(
-                              e.target.checked
-                                ? [...selected, r.id]
-                                : selected.filter((id) => id !== r.id),
-                            )
-                          }
-                        />
-                        {r.routine_versions.at(-1)?.title}
-                      </label>
-                    ))}
-                </fieldset>
-                <p>
-                  Ausgewählt:{' '}
-                  {catalog.routines
-                    .filter((r) => selected.includes(r.id))
-                    .map((r) => r.routine_versions.at(-1)?.title)
-                    .join(', ') || 'Keine'}
-                  .
-                </p>
-                <label>
-                  Grund
-                  <Select name="kind">
-                    <option value="illness">Krankheit</option>
-                    <option value="holiday">Urlaub</option>
-                    <option value="pause">Individuelle Pause</option>
-                  </Select>
-                </label>
-                <label>
-                  Von
-                  <Input name="from" type="date" required />
-                </label>
-                <label>
-                  Bis
-                  <Input name="to" type="date" required />
-                </label>
-                <Button disabled={busy || !selected.length}>Pause anlegen</Button>
-              </form>
-            </Card>
-            {exceptions.map((x) => (
-              <Card key={x.id}>
-                <p>
-                  {german[x.kind ?? ''] ?? 'Pause'}: {stamp(x.starts_on!)} bis {stamp(x.ends_on!)} ·{' '}
-                  {
-                    catalog.routines.find((r) => r.id === x.routine_id)?.routine_versions.at(-1)
-                      ?.title
-                  }
-                </p>
-                <form
-                  className="flex flex-wrap gap-3"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    const f = new FormData(e.currentTarget)
-                    void perform(() =>
-                      service.reviseException({
-                        p_exception_id: x.id!,
-                        p_expected_revision: x.revision!,
-                        p_starts_on: String(f.get('from')),
-                        p_ends_on: String(f.get('to')),
-                        p_kind: x.kind!,
-                        p_active: true,
-                      }),
-                    )
-                  }}
-                >
-                  <label>
-                    Von
-                    <Input type="date" name="from" defaultValue={x.starts_on!} required />
-                  </label>
-                  <label>
-                    Bis
-                    <Input type="date" name="to" defaultValue={x.ends_on!} required />
-                  </label>
-                  <Button disabled={busy}>Pause ändern</Button>
-                  <Button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void perform(() =>
-                        service.reviseException({
-                          p_exception_id: x.id!,
-                          p_expected_revision: x.revision!,
-                          p_starts_on: x.starts_on!,
-                          p_ends_on: x.ends_on!,
-                          p_kind: x.kind!,
-                          p_active: false,
-                        }),
-                      )
-                    }
-                  >
-                    Aufheben
-                  </Button>
-                </form>
+
+          <div className="management-layout">
+            {records.length > 0 ? (
+              <Card className="management-list">
+                {[...new Set(records.map((x) => x.v.category))]
+                  .sort((a, b) => a.localeCompare(b, 'de'))
+                  .map((group) => (
+                    <section key={group} className="routine-group">
+                      <h2>{group}</h2>
+                      {records
+                        .filter((x) => x.v.category === group)
+                        .map(({ r, v, pause, status, next }) => (
+                          <div key={r.id} className="management-entry">
+                            <div className="management-row">
+                              <div className="min-w-0 flex-1">
+                                <h3>{v.title}</h3>
+                                <p>
+                                  {describe(v)}
+                                  {v.daily_target > 1 ? ' · ' + v.daily_target + '× pro Tag' : ''}
+                                  {v.local_time ? ' · ' + v.local_time.slice(0, 5) : ''}
+                                  {v.duration_minutes ? ' · ' + v.duration_minutes + ' Min.' : ''}
+                                  {v.effective_from > date && v.effective_from !== v.end_date
+                                    ? ' · Ab ' + stamp(v.effective_from)
+                                    : ''}
+                                </p>
+                                {status === 'paused' && pause && (
+                                  <p className="routine-state">
+                                    Pausiert bis {stamp(pause.ends_on!)}
+                                  </p>
+                                )}
+                                {status === 'archived' && (
+                                  <p className="routine-state">Archiviert</p>
+                                )}
+                                {next && (
+                                  <p>
+                                    Ab {stamp(next.effective_from)} · {next.title} ·{' '}
+                                    {describe(next)} · {next.category}
+                                  </p>
+                                )}
+                              </div>
+                              {v.module_path && (
+                                <Link
+                                  className="day-icon"
+                                  to={v.module_path}
+                                  aria-label={v.title + ' öffnen'}
+                                >
+                                  <ArrowUpRight size={18} />
+                                </Link>
+                              )}
+                            </div>
+                            <details name="routine-management" className="management-actions">
+                              <summary className="day-icon">
+                                <MoreHorizontal size={19} />
+                                <span className="sr-only">Aktionen für {v.title}</span>
+                              </summary>
+                              {v.description && (
+                                <p className="text-sm text-muted">{v.description}</p>
+                              )}
+                              <div className="flex flex-wrap gap-2">
+                                {r.is_active && (
+                                  <>
+                                    <Button
+                                      variant="secondary"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        setError('')
+                                        setEdit(r)
+                                        setShowForm(true)
+                                      }}
+                                    >
+                                      Bearbeiten
+                                    </Button>
+                                    <Button variant="secondary" onClick={() => pauses(r.id)}>
+                                      {pause ? 'Pause verwalten' : 'Pausieren'}
+                                    </Button>
+                                    <Button
+                                      variant="secondary"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            'Routine archivieren? Bisherige Einträge bleiben erhalten.',
+                                          )
+                                        )
+                                          void perform(() => service.archiveRoutine(r.id))
+                                      }}
+                                    >
+                                      Archivieren
+                                    </Button>
+                                  </>
+                                )}
+                                <Button
+                                  variant="secondary"
+                                  className="!text-[var(--error)]"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        '„' +
+                                          v.title +
+                                          '“ endgültig löschen? Alle Versionen, geplanten Tage, Durchführungen, Pausen und die zugehörige Historie werden gelöscht. Verknüpfungen werden gelöst. Trainings und Körpermessungen bleiben erhalten. Diese Aktion lässt sich nicht rückgängig machen.',
+                                      )
+                                    ) {
+                                      setSelected((ids) => ids.filter((id) => id !== r.id))
+                                      void perform(() =>
+                                        service.manageRoutine(r, { action: 'delete' }),
+                                      )
+                                    }
+                                  }}
+                                >
+                                  Endgültig löschen
+                                </Button>
+                              </div>
+                            </details>
+                          </div>
+                        ))}
+                    </section>
+                  ))}
               </Card>
-            ))}
-          </details>
+            ) : !visibleAuto.length ? (
+              <Card>
+                <p className="text-muted">
+                  {allRecords.length || automatic.length
+                    ? 'Keine passenden Routinen'
+                    : 'Noch keine Routinen'}
+                </p>
+              </Card>
+            ) : null}
+            <div className="management-other">
+              {visibleAuto.length > 0 && (
+                <Card className="management-auto">
+                  <h2>
+                    <Zap size={17} aria-hidden />
+                    Automatische Routinen
+                  </h2>
+                  {visibleAuto.map((item) => (
+                    <Link key={item.path} to={item.path}>
+                      {item.title}
+                      <ArrowUpRight size={18} />
+                    </Link>
+                  ))}
+                </Card>
+              )}
+              {showForm && (
+                <Editor
+                  v={
+                    editing && edit
+                      ? {
+                          ...editing,
+                          category: categoryAt(editing, date, edit.routine_category_changes),
+                        }
+                      : undefined
+                  }
+                  today={date}
+                  first={!catalog.routines.length}
+                  timezone={catalog.timezone}
+                  week={catalog.weekStartsOn}
+                  categories={categories}
+                  save={saveRoutine}
+                  close={() => {
+                    setShowForm(false)
+                    setError('')
+                  }}
+                  error={error}
+                  busy={busy}
+                />
+              )}
+              <details ref={pauseBox} className="management-pauses scroll-mt-24">
+                <summary>
+                  <Pause size={18} />
+                  Pausen verwalten
+                  <ChevronDown size={16} />
+                </summary>
+                <Card>
+                  <h2>Zukünftige Pause</h2>
+                  <p>Vergangene oder bereits fest eingeplante Termine bleiben geschützt.</p>
+                  <form
+                    className="grid gap-3"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const f = new FormData(e.currentTarget)
+                      void perform(() =>
+                        service.createPauses(
+                          selected,
+                          String(f.get('from')),
+                          String(f.get('to')),
+                          String(f.get('kind')),
+                        ),
+                      )
+                    }}
+                  >
+                    <fieldset>
+                      <legend>Betroffene Routinen</legend>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          setSelected(catalog.routines.filter((r) => r.is_active).map((r) => r.id))
+                        }
+                      >
+                        Alle aktiven auswählen
+                      </Button>
+                      {catalog.routines
+                        .filter((r) => r.is_active)
+                        .map((r) => (
+                          <label key={r.id} className="flex min-h-11 items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(r.id)}
+                              onChange={(e) =>
+                                setSelected(
+                                  e.target.checked
+                                    ? [...selected, r.id]
+                                    : selected.filter((id) => id !== r.id),
+                                )
+                              }
+                            />
+                            {r.routine_versions.at(-1)?.title}
+                          </label>
+                        ))}
+                    </fieldset>
+                    <p>
+                      Ausgewählt:{' '}
+                      {catalog.routines
+                        .filter((r) => selected.includes(r.id))
+                        .map((r) => r.routine_versions.at(-1)?.title)
+                        .join(', ') || 'Keine'}
+                      .
+                    </p>
+                    <label>
+                      Grund
+                      <Select name="kind">
+                        <option value="illness">Krankheit</option>
+                        <option value="holiday">Urlaub</option>
+                        <option value="pause">Individuelle Pause</option>
+                      </Select>
+                    </label>
+                    <label>
+                      Von
+                      <Input name="from" type="date" required />
+                    </label>
+                    <label>
+                      Bis
+                      <Input name="to" type="date" required />
+                    </label>
+                    <Button disabled={busy || !selected.length}>Pause anlegen</Button>
+                  </form>
+                </Card>
+                {exceptions.map((x) => (
+                  <Card key={x.id}>
+                    <p>
+                      {german[x.kind ?? ''] ?? 'Pause'}: {stamp(x.starts_on!)} bis{' '}
+                      {stamp(x.ends_on!)} ·{' '}
+                      {
+                        catalog.routines.find((r) => r.id === x.routine_id)?.routine_versions.at(-1)
+                          ?.title
+                      }
+                    </p>
+                    <form
+                      className="flex flex-wrap gap-3"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        const f = new FormData(e.currentTarget)
+                        void perform(() =>
+                          service.reviseException({
+                            p_exception_id: x.id!,
+                            p_expected_revision: x.revision!,
+                            p_starts_on: String(f.get('from')),
+                            p_ends_on: String(f.get('to')),
+                            p_kind: x.kind!,
+                            p_active: true,
+                          }),
+                        )
+                      }}
+                    >
+                      <label>
+                        Von
+                        <Input type="date" name="from" defaultValue={x.starts_on!} required />
+                      </label>
+                      <label>
+                        Bis
+                        <Input type="date" name="to" defaultValue={x.ends_on!} required />
+                      </label>
+                      <Button disabled={busy}>Pause ändern</Button>
+                      <Button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void perform(() =>
+                            service.reviseException({
+                              p_exception_id: x.id!,
+                              p_expected_revision: x.revision!,
+                              p_starts_on: x.starts_on!,
+                              p_ends_on: x.ends_on!,
+                              p_kind: x.kind!,
+                              p_active: false,
+                            }),
+                          )
+                        }
+                      >
+                        Aufheben
+                      </Button>
+                    </form>
+                  </Card>
+                ))}
+              </details>
+            </div>
+          </div>
         </>
       )}
     </section>

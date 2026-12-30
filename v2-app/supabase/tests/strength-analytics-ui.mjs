@@ -167,10 +167,45 @@ try {
         await page.setViewportSize({ width, height: 932 })
         await page.getByLabel('Erscheinungsbild', { exact: true }).first().selectOption(theme)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        const current = page.locator('.lift-page .module-tabs [aria-current=page]')
+        await current.focus()
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Shift+Tab')
+        await expect(current).toBeFocused()
+        assert.ok(
+          await current.evaluate((el) => {
+            const style = getComputedStyle(el),
+              probe = document.createElement('span')
+            probe.style.color = 'var(--primary)'
+            el.append(probe)
+            const result =
+              getComputedStyle(probe).color === style.backgroundColor &&
+              style.outlineWidth === '2px'
+            probe.remove()
+            return result
+          }),
+        )
+        if (view === 'library' && width >= 768)
+          assert.ok(
+            await page
+              .locator('.lift-filters')
+              .evaluate(
+                (el) =>
+                  el.firstElementChild.offsetTop === el.lastElementChild.offsetTop &&
+                  el.firstElementChild.offsetWidth > el.lastElementChild.offsetWidth,
+              ),
+          )
         if (view === 'stats') {
           for (const name of ['Trainingsvolumen', 'Kraftverlauf']) {
             const chart = page.getByRole('img', { name })
             await expect(chart).toBeVisible()
+            const point = chart.locator('g[aria-label$=" kg"]').first()
+            const height = await chart.evaluate((el) => el.closest('article').offsetHeight)
+            await point.hover()
+            await expect(page.getByRole('tooltip')).toContainText('kg')
+            assert.equal(await chart.evaluate((el) => el.closest('article').offsetHeight), height)
+            await page.keyboard.press('Escape')
+            await expect(page.getByRole('tooltip')).toHaveCount(0)
             const labels = chart.locator('text').filter({ hasText: / kg$/ })
             await expect.poll(() => labels.count()).toBeGreaterThanOrEqual(30)
             assert.ok(
@@ -241,6 +276,11 @@ try {
   page.once('dialog', (d) => d.accept())
   await page.getByText('Training löschen').click()
   await expect(page.getByText('Training gelöscht.')).toBeVisible()
+  await expect(page.getByText('Synthetic history', { exact: true })).toHaveCount(29)
+  const list = page.locator('.lift-list').first()
+  const top = await list.evaluate((el) => el.offsetTop)
+  await expect(page.getByText('Training gelöscht.')).toHaveCount(0, { timeout: 6500 })
+  assert.equal(await list.evaluate((el) => el.offsetTop), top)
   await page.reload()
   await expect(page.getByText('Synthetic history', { exact: true })).toHaveCount(29)
   await expect(edit).toHaveCount(0)

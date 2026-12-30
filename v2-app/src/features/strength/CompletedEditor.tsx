@@ -13,7 +13,7 @@ export function CompletedEditor({
 }: {
   workout: Tables<'strength_sessions'>
   close: () => void
-  refresh: (message: string) => void
+  refresh: (message: string, success: boolean) => void
 }) {
   const { client } = useAuth()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -62,10 +62,10 @@ export function CompletedEditor({
       if (snapshot && (!error || error.code === '40001'))
         await removeIfUnchanged(cache, snapshot).catch(() => undefined)
       if (error?.code === '40001')
-        return refresh('Training inzwischen geändert oder gelöscht. Bitte neu prüfen.')
+        return refresh('Training inzwischen geändert oder gelöscht. Bitte neu prüfen.', false)
       if (error?.code === '22023') return fail('Datum oder lokale Startzeit ungültig.')
       if (error) throw error
-      refresh(deleting ? 'Training gelöscht.' : 'Training aktualisiert.')
+      refresh(deleting ? 'Training gelöscht.' : 'Training aktualisiert.', true)
     } catch {
       fail('Änderung nicht bestätigt. Verbindung und aktuellen Trainingsstand prüfen.')
     } finally {
@@ -152,7 +152,7 @@ export function CompletedEditor({
           </div>
           <button
             type="button"
-            className="min-h-11 text-left text-red-700 dark:text-red-400"
+            className="min-h-11 text-left text-[var(--error)]"
             onClick={() => void submit(true)}
           >
             Training löschen

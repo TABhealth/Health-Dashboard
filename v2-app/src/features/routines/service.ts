@@ -1,3 +1,4 @@
+import { categoryAt, type Change } from './category.ts'
 import {
   latest as latestPrograms,
   mobilityPlan,
@@ -114,6 +115,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     ])
     if (error) throw error
     type Snapshot = {
+      categories?: Change[]
       definitions: Tables<'routine_definitions'>[]
       versions: Tables<'routine_versions'>[]
       instances: (Tables<'routine_instances'> & { effective_date: string })[]
@@ -127,6 +129,12 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       }[]
     }
     const snap = data as unknown as Snapshot
+    const categories = new Map<string, Change[]>()
+    for (const c of snap.categories ?? []) {
+      const group = categories.get(c.routine_id) ?? []
+      group.push(c)
+      categories.set(c.routine_id, group)
+    }
     const versions: RoutineVersion[] = snap.versions.map((v) => {
       let recurrence: Recurrence
       switch (v.recurrence_kind) {
@@ -286,6 +294,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
     for (const a of all)
       if (a.versionId) {
         const v = paths.get(a.versionId)
+        if (v) a.category = categoryAt(v, a.date, categories.get(v.routine_id))
         a.modulePath = v?.module_path
         if (v && v.daily_target > 1) a.dailyTarget = v.daily_target
       }
@@ -318,6 +327,15 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const weeklyTargets = plan.weeklyTargets.map((target) => ({
       ...target,
+      category: categoryAt(
+        paths.get(target.versionId)!,
+        [
+          end,
+          today < target.weekStart ? target.weekStart : today,
+          Temporal.PlainDate.from(target.weekStart).add({ days: 6 }).toString(),
+        ].sort()[0],
+        categories.get(target.routineId),
+      ),
       title: versions.find((v) => v.id === target.versionId)?.title,
       modulePath: paths.get(target.versionId)?.module_path,
       entries: all.filter(
@@ -400,7 +418,7 @@ export function createRoutineService(client: SupabaseClient<Database>) {
       run(async (uid) => {
         const { data, error, count } = await client
           .from('routine_definitions')
-          .select('*,routine_versions(*)', { count: 'exact' })
+          .select('*,routine_versions(*),routine_category_changes(*)', { count: 'exact' })
           .eq('user_id', uid)
           .order('created_at')
           .limit(1000)
@@ -512,6 +530,28 @@ export function createRoutineService(client: SupabaseClient<Database>) {
           .single()
         if (error) throw error
         return data
+      }),
+    manageRoutine: (
+      routine: Tables<'routine_definitions'> & {
+        routine_versions: Tables<'routine_versions'>[]
+        routine_category_changes: Change[]
+      },
+      command: { action: 'delete' } | { action: 'category'; category: string },
+    ) =>
+      run(async (uid) => {
+        if (uid !== routine.user_id) throw { code: 'AUTH_REQUIRED' }
+        const latest = [...routine.routine_versions].sort((a, b) =>
+          b.effective_from.localeCompare(a.effective_from),
+        )[0]
+        const { error } = await client.rpc('manage_routine', {
+          p_id: routine.id,
+          p_updated: routine.updated_at,
+          p_latest: latest.id,
+          p_revision: Math.max(0, ...routine.routine_category_changes.map((c) => c.revision)),
+          p_action: command.action,
+          p_category: command.action === 'category' ? command.category : undefined,
+        })
+        if (error) throw error
       }),
     archiveRoutine: (id: string) =>
       run(async (uid) => {

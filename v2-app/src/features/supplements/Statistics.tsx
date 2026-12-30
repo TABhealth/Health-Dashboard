@@ -2,6 +2,15 @@ import { useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { Card, Select, Input, ProgressBar } from '../../components/ui'
 import { indexPlan, daysBetween, summary, stamp, fmt, type Snapshot, type Entry } from './model'
+const symbols: Record<string, string> = {
+  Vollständig: '✓',
+  Teilweise: '◐',
+  Ausgelassen: '×',
+  'Ohne Eintrag': '?',
+  'Nicht vorgesehen': '–',
+  'Offen und ausgelassen': '×?',
+}
+const states = ['Vollständig', 'Teilweise', 'Ausgelassen', 'Ohne Eintrag', 'Nicht vorgesehen']
 export function Statistics({
   data,
   today,
@@ -60,12 +69,11 @@ export function Statistics({
   const [month, selectMonth] = useState('')
   const visible = months.has(month) ? month : dates.at(-1)?.slice(0, 7)
   return (
-    <div className="space-y-4">
+    <div className="practice-grid">
       <Card className="space-y-4">
         <div className="flex flex-wrap justify-between gap-3">
           <h2 className="text-xl font-semibold">Einnahmequote</h2>
           <label>
-            Zeitraum
             <Select
               aria-label="Zeitraum"
               value={period}
@@ -113,7 +121,7 @@ export function Statistics({
           <p role="alert">Zeitraum bis einschließlich heute wählen.</p>
         ) : (
           <>
-            <p className="text-3xl font-semibold tabular-nums">{total.rate}</p>
+            <p className="text-3xl dose-total font-semibold tabular-nums">{total.rate}</p>
             <p>
               {total.taken} von {all.length} · {total.skipped} ausgelassen · {total.open} ohne
               Eintrag
@@ -160,7 +168,7 @@ export function Statistics({
               ))}
             </Select>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-sm">
+          <div className="dose-map">
             {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -175,72 +183,62 @@ export function Statistics({
                       ? { gridColumnStart: Temporal.PlainDate.from(date).dayOfWeek }
                       : undefined
                   }
-                  className={
-                    'min-h-12 rounded-lg ' +
-                    (s.state === 'Vollständig'
-                      ? 'bg-primary text-on-primary'
-                      : s.taken
-                        ? 'bg-primary/20'
-                        : s.skipped
-                          ? 'bg-orange-500/20'
-                          : 'bg-current/5')
-                  }
+                  data-state={s.state}
+                  title={stamp(date) + ' · ' + s.state + ' · ' + s.taken + ' von ' + entries.length}
                   aria-label={
                     stamp(date) + ' · ' + s.state + ' · ' + s.taken + ' von ' + entries.length
                   }
                   onClick={() => open(date)}
                 >
                   {Number(date.slice(-2))}
-                  <span className="block text-xs">
-                    {!entries.length
-                      ? '–'
-                      : s.taken
-                        ? s.taken + '/' + entries.length
-                        : s.skipped
-                          ? s.open
-                            ? '×?'
-                            : '×'
-                          : '?'}
-                  </span>
+                  <span aria-hidden>{symbols[s.state]}</span>
                 </button>
               )
             })}
           </div>
-          <p className="text-sm text-muted">
-            Genommen / geplant · × ausgelassen · ? ohne Eintrag · – nicht vorgesehen
-          </p>
+          <div className="dose-legend">
+            {states.map((state) => (
+              <span key={state}>
+                <i aria-hidden data-state={state}>
+                  {symbols[state]}
+                </i>
+                {state}
+              </span>
+            ))}
+            {months
+              .get(visible)!
+              .some((d) => summary(byDay.get(d)!).state === 'Offen und ausgelassen') && (
+              <span>
+                <i aria-hidden data-state="Offen und ausgelassen">
+                  ×?
+                </i>
+                Offen und ausgelassen
+              </span>
+            )}
+          </div>
         </Card>
       )}
-      <Card className="min-w-0 space-y-3">
+      <Card className="col-span-full min-w-0 space-y-3">
         <h2 className="text-xl font-semibold">Geplante Wirkstoffdosis pro Tag</h2>
         {!series.size && <p>Keine Dosierungen im Zeitraum.</p>}
-        {[...series].map(([key, { name, unit, points }]) => {
-          const max = Math.max(...points.map((p) => p.value))
-          return (
-            <div key={key} className="space-y-2 border-t border-line pt-3">
-              <h3 className="font-semibold">
-                {name} · {unit}
-              </h3>
-              {points.map(({ first, last, value }, i) => (
-                <div key={i}>
-                  <div className="flex flex-wrap justify-between">
-                    <span>
-                      {stamp(first)}
-                      {first !== last && ' – ' + stamp(last)}
-                    </span>
-                    <strong>
-                      {fmt(value)} {unit}
-                    </strong>
-                  </div>
-                  <div
-                    className="h-2 rounded-full bg-primary"
-                    style={{ width: (100 * value) / max + '%' }}
-                  />
+        {[...series].map(([key, { name, unit, points }]) => (
+          <div className="dose-history" key={key}>
+            <h3>{name}</h3>
+            <div>
+              {points.map(({ first, last, value }) => (
+                <div key={first}>
+                  <small>
+                    {stamp(first)}
+                    {first !== last && ' – ' + stamp(last)}
+                  </small>
+                  <strong>
+                    {fmt(value)} {unit}
+                  </strong>
                 </div>
               ))}
             </div>
-          )
-        })}
+          </div>
+        ))}
       </Card>
     </div>
   )

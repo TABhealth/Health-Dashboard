@@ -1,0 +1,237 @@
+.management-head,
+.management-row,
+.management-auto h2,
+.management-auto a,
+.management-pauses > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.management-head,
+.management-auto a {
+  justify-content: space-between;
+}
+.management-head {
+  flex-wrap: wrap;
+}
+.management-stats,
+.management-layout,
+.management-other,
+.management-filters {
+  display: grid;
+  gap: var(--dash-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.management-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.management-filters {
+  grid-template-columns: minmax(0, 10rem) minmax(0, 18rem);
+  gap: 0.75rem;
+}
+.management-filters label,
+.routine-editor label:not(:has(input[type='checkbox'])),
+.management-pauses form > label,
+.management-pauses legend {
+  font-size: var(--dash-small);
+  color: var(--muted);
+  min-width: 0;
+  display: block;
+}
+.management-filters select,
+.routine-editor :is(input:not([type='checkbox']), select),
+.management-pauses :is(input:not([type='checkbox']), select) {
+  padding: 0.55rem 0.75rem;
+  min-width: 0;
+}
+.module-page .management-list .routine-group h2 {
+  color: var(--primary);
+  font-size: var(--dash-copy);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.5rem;
+}
+.routine-group + .routine-group {
+  margin-top: 1.25rem;
+}
+.management-entry {
+  position: relative;
+  border-top: 1px solid var(--dash-rule);
+  overflow-wrap: anywhere;
+}
+.management-row {
+  padding: 0.625rem 44px 0.625rem 0;
+  min-height: 4rem;
+}
+.module-page .management-entry h3 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  text-wrap: wrap;
+}
+.management-row p {
+  font-size: var(--dash-small);
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+.management-row .routine-state {
+  color: var(--ink);
+  font-weight: 500;
+}
+.management-actions summary,
+.management-pauses > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.management-actions summary::-webkit-details-marker,
+.management-pauses > summary::-webkit-details-marker {
+  display: none;
+}
+.management-actions summary {
+  position: absolute;
+  top: 0.625rem;
+  right: 0;
+  color: var(--muted);
+}
+.management-actions[open] summary {
+  color: var(--primary);
+  background: var(--dash-soft);
+}
+.management-actions[open] {
+  padding-bottom: 0.875rem;
+}
+.management-actions > p {
+  margin-bottom: 0.75rem;
+}
+.management-actions > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.module-page .management-actions [data-action] {
+  padding-inline: 0.5rem;
+}
+.management-auto h2 {
+  margin-bottom: 0.75rem;
+}
+.management-auto svg,
+.management-pauses > summary svg:first-child {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.management-auto a {
+  border-top: 1px solid var(--dash-rule);
+  color: var(--ink);
+  min-height: 48px;
+  font-weight: 400;
+}
+.management-pauses {
+  border-radius: var(--dash-radius);
+  background: var(--card);
+  border: 1px solid var(--dash-rule);
+  padding: 0 var(--dash-pad);
+}
+.management-pauses > summary {
+  font-size: var(--dash-copy);
+  min-height: 3.75rem;
+}
+.management-pauses > summary svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.management-pauses[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.module-page .management-pauses > [data-panel] {
+  padding: 1rem 0;
+  border: none;
+  border-top: 1px solid var(--dash-rule);
+  border-radius: 0;
+}
+.management-pauses p {
+  font-size: var(--dash-small);
+  color: var(--muted);
+  margin: 0.45rem 0;
+}
+.management-pauses form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+.management-pauses form > :is(fieldset, p, button:only-of-type, label:has(select)) {
+  grid-column: 1/-1;
+}
+.management-pauses fieldset {
+  min-width: 0;
+  max-height: 17rem;
+  overflow: auto;
+  padding: 0.25rem;
+}
+.management-pauses fieldset label {
+  border-bottom: 1px solid var(--dash-rule);
+  overflow-wrap: anywhere;
+}
+.management-pauses input[type='checkbox'],
+.routine-editor input[type='checkbox']:not(.sr-only) {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--primary);
+  flex: none;
+}
+.management-pauses fieldset button {
+  margin-block: 0.375rem;
+}
+.module-page dialog.routine-editor {
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.routine-editor > h2 {
+  border-bottom: 1px solid var(--dash-rule);
+  padding-bottom: 1rem;
+}
+.routine-editor fieldset {
+  min-width: 0;
+  align-items: end;
+}
+.routine-editor .rule-preview {
+  background: var(--dash-soft);
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+  color: var(--primary);
+  font-size: var(--dash-copy);
+}
+.routine-editor summary {
+  cursor: pointer;
+  line-height: 2.75rem;
+}
+.routine-editor details label + label {
+  margin-top: 0.75rem;
+}
+.routine-editor .editor-actions {
+  border-top: 1px solid var(--dash-rule);
+  padding-top: 1rem;
+  justify-content: flex-end;
+}
+@container module (min-width:56rem) {
+  .management-layout:has(> .management-list) {
+    grid-template-columns: minmax(0, 1.8fr) minmax(20rem, 1fr);
+  }
+}
+@container module (max-width:35rem) {
+  .management-stats {
+    gap: 0.5rem;
+  }
+  .module-page .management-stats [data-panel] {
+    padding: 0.75rem 0.5rem;
+  }
+  .management-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0.5rem;
+  }
+  .management-filters select {
+    padding-inline: 0.45rem;
+  }
+  .routine-editor .editor-actions button {
+    flex: auto;
+  }
+}

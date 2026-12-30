@@ -1,5 +1,11 @@
 # Routine Engine – Zwischenstand Teil 2
 
+## Routinenverwaltung ab Migration 74 · lokal
+
+Bisher lief jede Bearbeitung über eine neue Regelversion mit zukünftigem Start und gegebenenfalls Wochenbegrenzung. Eine reine Kategorieänderung gilt nun ab dem heutigen Profiltag einschließlich bereits geplanter Versionen. Frühere Tage behalten ihre Kategorie. Zusammen mit einer Regeländerung gilt die Kategorie ab dem gewählten zulässigen Start. Zähler und automatische Zuordnungen bleiben an der Routine und ihren Instanzen.
+
+Archivieren erhält die Historie. Endgültiges Löschen nach Rückfrage entfernt auch die Vergangenheit dieser Routine und ändert damit rückwirkend Planstatistiken. Fachdatensätze bleiben bestehen. Die Verwaltung lädt nach dem Vorgang neu, Tagesplan, Woche und Dashboard lesen beim Aufruf den aktuellen Stand. Andere offene Fenster aktualisieren sich bei erneutem Fokus oder Neuladen. Automatische Modulübersichten ohne eigene Routinedefinition bleiben in ihrem Ursprungsmodul.
+
 ## Aktueller Stand · 15.12.2026
 
 Mobilität & Haltung verwendet die Wochentage im Programm als Plan. Ohne Auswahl ist ein Programm frei startbar. Die zuletzt ab dem jeweiligen lokalen Tag gültige Programmfassung legt die Termine fest. Die Zuordnung läuft über Programm-ID und Datum, unabhängig vom Namen. Pro geplantem Tag und Programm gibt es genau eine automatische Aktivität. Mindestens eine gespeicherte Einheit erfüllt sie, auch wenn einzelne Übungen übersprungen wurden. Ohne vollständig durchlaufene Übung gibt es keinen geführten Abschluss. Jede weitere Einheit zählt zur Dauer und Häufigkeit, die Erfüllungsquote steigt dadurch nicht erneut.

@@ -1,3 +1,4 @@
+import { ModuleTabs } from '../components/ui'
 import { Button, Card, Input, PageHeader, Select } from '../components/ui'
 import { APPROVED_CLOUD_PROJECT_REF } from '../lib/environment'
 import { HealthExportSettings } from '../features/health-export/HealthExportSettings'
@@ -139,18 +140,18 @@ export function SettingsPage() {
         </label>
       </div>
       {enabled && (
-        <nav aria-label="Einstellungen" className="flex flex-wrap gap-x-4 border-b border-line">
+        <ModuleTabs label="Einstellungen">
           {['Allgemein', 'Health Auto Export'].map((title, i) => (
             <button
               key={title}
               aria-current={imports === Boolean(i) ? 'page' : undefined}
-              className="min-h-11 border-b-2 border-transparent aria-[current=page]:border-primary aria-[current=page]:font-semibold"
+
               onClick={() => setImports(Boolean(i))}
             >
               {title}
             </button>
           ))}
-        </nav>
+        </ModuleTabs>
       )}
       {imports && enabled ? (
         <HealthExportSettings key={userId + '-hae'} zone={savedZone} />

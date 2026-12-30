@@ -1,6 +1,5 @@
-import { duration } from '../../lib/duration'
 import { Link } from 'react-router-dom'
-import { dailyRows, nights, num } from '../apple-health/model'
+import { dailyRows, num } from '../apple-health/model'
 import { ringRows } from '../apple-health/ringRows'
 import type { useAppleReport } from '../apple-health/useAppleReport'
 import { addDays } from '../body/analytics/prepare'
@@ -10,7 +9,6 @@ export function ActivityPanel({ apple, today }: Props) {
   const report = apple?.report
   const rows = report ? ringRows(report, today, apple?.goals) : []
   const steps = report ? dailyRows(report, 'step_count') : []
-  const sleep = report ? nights(report).filter((n) => n.minutes != null) : []
   return (
     <Panel title="Aktivität" to="/aktivitaet">
       {!report ? (
@@ -65,20 +63,6 @@ export function ActivityPanel({ apple, today }: Props) {
             goal={apple.goals?.daily_steps}
             unit=""
           />
-          <details>
-            <summary>Letzte 7 Tage</summary>
-            <p>
-              {steps.length ? num(steps.reduce((v, r) => v + r.total, 0)) : '—'} Schritte ·{' '}
-              {steps.length}/7 Tage
-            </p>
-            <Link to="/schlaf">
-              Ø Schlaf{' '}
-              {sleep.length
-                ? duration(sleep.reduce((v, r) => v + r.minutes!, 0) / sleep.length)
-                : '—'}{' '}
-              · {sleep.length}/7 Nächte
-            </Link>
-          </details>
         </>
       )}
     </Panel>

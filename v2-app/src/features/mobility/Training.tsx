@@ -93,7 +93,7 @@ export function Training({
     })
   }
   return (
-    <Card className="space-y-5">
+    <Card className="motion-session">
       <h2 className="text-xl font-semibold">{p.name}</h2>
       <ProgressBar label="Programmfortschritt" value={timer.index} max={p.steps.length} />
       {step && exercise ? (
@@ -103,12 +103,12 @@ export function Training({
               Übung {timer.index + 1} von {p.steps.length} · {step.reps} ×
             </p>
             <h3 className="text-2xl font-semibold">{exercise.name}</h3>
-            <p className="mt-2 max-w-prose">{exercise.instruction}</p>
+            <p className="mt-2 max-w-prose mx-auto">{exercise.instruction}</p>
           </div>
-          <p role="timer" className="text-5xl font-semibold tabular-nums text-primary">
+          <p role="timer" className="motion-clock">
             {clock(Math.ceil(remaining / 1000) || step.seconds)}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="motion-controls">
             <Button onClick={timer.until === null ? start : pause}>
               {timer.until !== null
                 ? 'Pausieren'

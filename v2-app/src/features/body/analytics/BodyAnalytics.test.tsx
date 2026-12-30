@@ -33,7 +33,10 @@ it('zeigt Methoden erst auf Abruf, erhält Werte und erklärt fehlende Daten am 
       now="2026-04-30T12:00:00Z"
     />,
   )
-  expect(screen.getByText('0/7 Messtage · mindestens 4 erforderlich')).toBeVisible()
+  expect(view.container.querySelectorAll('.body-strip > div > p:nth-child(2)')).toHaveLength(3)
+  for (const value of view.container.querySelectorAll('.body-strip > div > p:nth-child(2)'))
+    expect(value).toHaveTextContent('–')
+  expect(screen.queryByText('Datenqualität und Messwertverfügbarkeit')).not.toBeInTheDocument()
 })
 it('validiert eigene Zeiträume und Messfenster ohne fehlerhafte Diagramme', () => {
   render(<BodyAnalytics snapshot={syntheticHistory()} timezone="UTC" now="2026-04-30T12:00:00Z" />)
@@ -55,13 +58,13 @@ it('zeigt keine erfundenen Trends oder Prognosen bei fehlenden Daten', () => {
   )
   expect(screen.getByText(/Noch keine gültigen Messwerte/)).toBeInTheDocument()
   expect(screen.getByTestId('forecast')).toHaveTextContent('Bitte zuerst')
-  expect(screen.getByText(/30-Tage-Trend nicht ausreichend/)).toBeInTheDocument()
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })
 it('trennt eine neue leere Kontohistorie von vorherigen Analysedaten', () => {
   const view = render(
     <BodyAnalytics snapshot={syntheticHistory()} timezone="UTC" now="2026-04-30T12:00:00Z" />,
   )
-  fireEvent.click(screen.getByText('Statistik und Monatsvergleich', { exact: true }))
+  expect(screen.getByRole('heading', { name: 'Monatsvergleich' })).toBeVisible()
   expect(screen.getByRole('img')).toBeInTheDocument()
   view.rerender(
     <BodyAnalytics
@@ -85,4 +88,31 @@ it('zeigt einen gültigen Lookback-Trend auch ohne Einzelmessung im sichtbaren E
   fireEvent.change(screen.getByLabelText('Zeitraum'), { target: { value: 'custom' } })
   expect(screen.getByRole('img')).toBeInTheDocument()
   expect(screen.queryByText(/Noch keine gültigen Messwerte/)).not.toBeInTheDocument()
+})
+
+it('skaliert nur nach sichtbaren Reihen und lässt beide Ziellinien getrennt einschalten', () => {
+  const data = syntheticHistory()
+  data.settings[0].target_weight_kg = 115
+  const view = render(<BodyAnalytics snapshot={data} timezone="UTC" now="2026-04-30T12:00:00Z" />)
+  fireEvent.click(screen.getByText('Diagrammeinstellungen'))
+  const scale = () => view.container.querySelector('svg[role=img] g line + text')?.textContent
+  const initial = scale()
+  for (const name of ['Zielgewicht', 'Zielpfad']) {
+    const toggle = screen.getByRole('checkbox', { name })
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(toggle).toBeChecked()
+    expect(scale()).not.toBe(initial)
+    fireEvent.click(toggle)
+    expect(scale()).toBe(initial)
+  }
+})
+it('zeigt keine langfristige Rate als fehlenden 7-Tage-Trend', () => {
+  const { container } = render(
+    <BodyAnalytics snapshot={syntheticHistory()} timezone="UTC" now="2026-05-09T12:00:00Z" />,
+  )
+  expect(
+    container.querySelector('.body-strip > div:nth-child(2) > p:only-of-type'),
+  ).toHaveTextContent(/^–$/)
+  expect(screen.getByText('Pro Woche')).toBeVisible()
 })

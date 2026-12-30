@@ -3,20 +3,12 @@ import { Link } from 'react-router-dom'
 import { Card, Button, EmptyState, ErrorState, LoadingState } from '../../components/ui'
 import { BodyChart } from './analytics/BodyChart'
 import { useBodyDashboard } from './bodyDashboardState'
-import { BodyInfo } from './BodyInfo'
 export function BodyDashboardChart() {
-  const { analysis, status, refresh } = useBodyDashboard()
-  const series = analysis?.series.filter((s) => s.id === 'daily' || s.id === 'seven') ?? []
+  const { period, measurements, status, refresh } = useBodyDashboard()
   return (
     <Card className="dash-panel dash-weight" aria-label="Gewichtsentwicklung im Hauptdashboard">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <BodyInfo heading label="Gewichtsentwicklung">
-            Letzte 30 Kalendertage. Tageswerte als Punkte, 7-Tage-Trend als kräftige Linie.
-            Standard-Messfenster 04–10 Uhr in der gespeicherten Nutzerzeitzone; mindestens vier
-            Messtage pro Trendfenster. Keine Ergänzung fehlender Messungen.
-          </BodyInfo>
-        </div>
+        <h2>Gewichtsentwicklung</h2>
 
         <Link
           to="/koerper"
@@ -36,15 +28,24 @@ export function BodyDashboardChart() {
             Erneut laden
           </Button>
         </>
-      ) : analysis ? (
+      ) : period ? (
         <BodyChart
           compact
-          compactCaption="30 Tage · Messungen und 7-Tage-Trend"
-          series={series}
-          period={{ start: analysis.seven[0].day, end: analysis.endSeven.day }}
+          floatingTooltip
+          compactCaption={null}
+          series={[
+            {
+              id: 'raw',
+              label: 'Gewicht',
+              color: 'var(--primary)',
+              points: measurements,
+              connectPoints: 'consecutive',
+            },
+          ]}
+          period={period}
           unit="kg"
           title="Gewichtsentwicklung"
-          hasMeasurements={series.some((s) => s.points.length > 0)}
+          hasMeasurements={measurements.length > 0}
         />
       ) : (
         <EmptyState>Noch kein Körpergewicht erfasst.</EmptyState>

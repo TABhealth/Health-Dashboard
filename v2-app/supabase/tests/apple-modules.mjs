@@ -142,6 +142,39 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
           await expect(
             page.getByRole('navigation', { name: 'Apple Health', exact: true }),
           ).toHaveCount(0)
+          await expect(
+            page.getByText(/Importwerte korrigieren|Quellen und Synchronisation/),
+          ).toHaveCount(0)
+          if (path !== 'aktivitaet') {
+            const tiles = page.locator('.health-tiles')
+            await expect(tiles.locator('article')).toHaveCount(path === 'schlaf' ? 6 : 5)
+            if (width === 390 || path === 'schlaf' || width === 1440)
+              assert.equal(
+                await tiles.evaluate(
+                  (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+                ),
+                width === 390 ? 2 : width === 768 ? 3 : path === 'schlaf' ? 6 : 5,
+              )
+            if (filled) {
+              const plot = page.locator('.end-plot svg')
+              await expect(plot).toBeVisible()
+              await plot.focus()
+              await page.keyboard.press('End')
+              await expect(page.getByRole('tooltip')).toContainText(
+                path === 'schlaf' ? '6 h 0 min' : 'Schläge/min',
+              )
+              await page.keyboard.press('ArrowLeft')
+              await expect(page.getByRole('tooltip')).toContainText('—')
+              await page.keyboard.press('Escape')
+              if (path === 'vitalwerte') await expect(plot.locator('[data-band]')).toBeAttached()
+              else await expect(page.locator('.end-time-axis')).toBeVisible()
+            } else {
+              await expect(tiles.locator('.dash-spark')).toHaveCount(0)
+              await expect(tiles.locator('.health-number').filter({ hasText: '—' })).toHaveCount(
+                path === 'schlaf' ? 6 : 5,
+              )
+            }
+          }
           if (path === 'vitalwerte') {
             await expect(page.getByText('SpO₂', { exact: true }).first()).toBeVisible()
             if (filled)
@@ -172,13 +205,51 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
             await expect(
               page.getByRole('heading', { name: 'Trainingshistorie', exact: true }),
             ).toBeVisible()
-            if (filled) await expect(page.getByText('250 kcal', { exact: true })).toBeVisible()
-            else await expect(page.getByText('Keine Einheiten in diesem Zeitraum.')).toBeVisible()
+            await expect(page.locator('.end-metrics article')).toHaveCount(3)
+            await expect(page.locator('.end-grid article')).toHaveCount(4)
+            const columns = await page
+              .locator('.end-grid')
+              .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+            assert.equal(columns, width < 768 ? 1 : 2)
+            if (filled) {
+              await expect(page.getByText('250 kcal', { exact: true })).toBeVisible()
+              const chart = page.locator('.end-plot svg').last()
+              await expect(chart).toBeVisible()
+              await expect(page.locator('.end-metrics')).toContainText('44,0 ml/kg/min')
+              await chart.scrollIntoViewIfNeeded()
+              const height = await chart.evaluate((el) => el.closest('article').offsetHeight)
+              await chart.locator('circle').last().tap()
+              await expect(page.getByRole('tooltip')).toContainText('44,0 ml/kg/min')
+              await page.keyboard.press('Escape')
+              await chart.focus()
+              await page.keyboard.press('End')
+              await expect(page.getByRole('tooltip')).toContainText('44,0 ml/kg/min')
+              await page.keyboard.press('ArrowLeft')
+              await expect(page.getByRole('tooltip')).toContainText('—')
+              await page.keyboard.press('Escape')
+              await expect(page.getByRole('tooltip')).toHaveCount(0)
+              assert.equal(await chart.evaluate((el) => el.closest('article').offsetHeight), height)
+              assert.ok(
+                await chart.evaluate(
+                  (el) =>
+                    el.querySelector('path').getAttribute('d').split('M').length === 3 &&
+                    [...el.querySelectorAll('text')].every(
+                      (t) =>
+                        t.getBBox().x >= -1 &&
+                        t.getBBox().x + t.getBBox().width <= el.viewBox.baseVal.width + 1,
+                    ),
+                ),
+              )
+              await page.getByRole('button', { name: 'Vorheriger Tag' }).click()
+              await expect(page.getByLabel('Datum der Aktivitätsringe')).toHaveValue(yesterday)
+              await page.getByRole('button', { name: 'Nächster Tag' }).click()
+            } else await expect(page.getByText('Keine Einheiten in diesem Zeitraum.')).toBeVisible()
           }
           assert.ok(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             'layout overflow',
           )
+          await page.locator('.end-page button:enabled, .end-page select').first().focus()
           await page.keyboard.press('Tab')
           assert.ok(
             await page.evaluate(() => document.activeElement !== document.body),
@@ -192,7 +263,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await page.goto('http://127.0.0.1:5173/vitalwerte')
   const overview = page.getByLabel('Vitalwerte im Überblick')
   await expect(overview.locator('article')).toHaveCount(5)
-  await expect(overview.locator('circle')).toHaveCount(30)
+  await expect(overview.locator('.dash-spark circle')).toHaveCount(30)
   const initial = await overview.innerHTML()
   await page.getByLabel('Messwert', { exact: true }).selectOption('heart_rate_variability')
   await page.getByLabel('Zeitraum', { exact: true }).selectOption('90')
@@ -200,11 +271,7 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await expect(page.getByLabel('Zeitraum', { exact: true })).toHaveValue('90')
   assert.equal(await overview.innerHTML(), initial)
   await expect(
-    page
-      .locator('article')
-      .filter({ hasText: 'Vitalwerte im Verlauf' })
-      .locator('svg circle')
-      .first(),
+    page.locator('article').filter({ hasText: 'HRV im Verlauf' }).locator('svg circle').first(),
   ).toBeAttached()
   await page.goto('http://127.0.0.1:5173/aktivitaet')
   await page.getByRole('button', { name: 'Ziele bearbeiten', exact: true }).click()
@@ -236,12 +303,13 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   )
   await expect(page.getByText('250 / 500 kcal · 50 %')).toBeVisible()
   await expect(page.getByText('42 / 35 min · 120 %')).toBeVisible()
-  await expect(page.getByText('Noch keine Daten', { exact: true })).toBeVisible()
+  await expect(page.locator('.end-rings dd').filter({ hasText: /^—$/ })).toBeVisible()
   assert.equal(
     (await a.client.from('apple_health_goals').select('stand_hours').single()).data.stand_hours,
     12,
   )
   await expect(page.locator('circle[pathLength]')).toHaveCount(2)
+  await expect(page.getByText('Ziele gespeichert.')).toHaveCount(0, { timeout: 6000 })
   const argsRing = {
     p_revision: 1,
     p_move: 510,
@@ -275,23 +343,42 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await page.getByLabel('Zeitraum Aktivität', { exact: true }).selectOption('90')
   await expect(page.getByLabel('Messwert', { exact: true })).toHaveValue('active_energy')
   await page.getByLabel('Zeitraum VO₂max', { exact: true }).selectOption('30')
-  const expand = page.getByText('Importwerte korrigieren', { exact: true })
-  await expand.click()
-  const field = page.getByLabel(/^Korrektur \(/)
-  await field.fill('17')
-  await page.getByRole('button', { name: 'Korrektur speichern' }).click()
-  const undo = page.getByRole('button', { name: 'Original wiederherstellen' })
-  const edited = page.getByText('Importwerte korrigieren · bearbeitet', { exact: true })
-  await edited.click()
-  await expect(undo).toBeVisible()
-  await page.reload()
-  await edited.click()
-  await expect(field).toHaveValue('17')
-  await undo.click()
-  await expand.click()
-  await expect(undo).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Aktivitätsenergie im Verlauf' })).toBeVisible()
+  await expect(page.getByLabel('Zeitraum Aktivität', { exact: true })).toHaveValue('90')
+  await expect(page.getByText('Importwerte korrigieren')).toHaveCount(0)
+  await expect(page.getByText('Quellen und Synchronisation')).toHaveCount(0)
+  await page.goto('http://127.0.0.1:5173/vitalwerte')
+  const sample = own.data.daily.find((d) => d.metric === 'resting_heart_rate' && d.day === day)
+  const change = {
+    domain: 'apple',
+    local_date: day,
+    item: JSON.stringify([
+      sample.metric,
+      sample.kind,
+      sample.unit,
+      sample.source,
+      sample.at,
+      'latest',
+    ]),
+    original: String(sample.latest),
+  }
+  for (const [revision, replacement] of [
+    [1, '57'],
+    [2, null],
+  ]) {
+    assert.ok(
+      !(await a.client.from('measurement_adjustments').insert({ ...change, replacement, revision }))
+        .error,
+    )
+    await page.reload()
+    await expect(
+      overview.getByText((replacement ?? '58') + ' Schläge/min', { exact: true }),
+    ).toBeVisible()
+  }
   await page.goto('http://127.0.0.1:5173/schlaf')
-  await page.getByLabel('Nacht zum', { exact: true }).fill(yesterday)
+  await expect(page.locator('[data-target]')).toBeAttached()
+  await page.getByRole('button', { name: 'Vorheriger Tag' }).click()
+  await expect(page.getByLabel('Nacht zum', { exact: true })).toHaveValue(yesterday)
   await expect(
     page.getByText('Für diese Nacht liegen keine einzelnen Schlafintervalle vor.'),
   ).toBeVisible()
@@ -301,6 +388,15 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   await expect(page.locator('[name=sleepMinutes]')).toHaveValue('30')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  if (process.argv.includes('--activity')) {
+    await switchAccount()
+    await views(false)
+    assert.deepEqual(errors, [])
+    console.log(
+      'PASS Apple Health filled and empty screens, goals, history, charts, account isolation',
+    )
+    return
+  }
   await page.goto('http://127.0.0.1:5173/')
   await expect(page.getByText('6 h 0 min', { exact: true }).first()).toBeVisible()
   async function checkDashboard(filled) {
@@ -341,14 +437,16 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
             )
           const phone = innerWidth < 768
           const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length
-          const aligned = panels.every(
-            (p, i) => Math.abs(p.top - panels[i - (i % columns)].top) < 1,
-          )
+          // Dashboard panels stretch within their own row, independent of other rows.
+          const aligned = panels.every((p, i) => {
+            const first = panels[i - (i % columns)]
+            return Math.abs(first.top - p.top) < 1 && equal([first, p])
+          })
           return {
             uniform:
               equal(metrics) &&
               aligned &&
-              (phone ? new Set(panels.map((r) => r.height)).size > 1 : equal(panels)),
+              (!phone || new Set(panels.map((r) => r.height)).size > 1),
             minimal:
               !phone ||
               sizes('.dash-minimal .dash-spark,.dash-minimal .dash-detail').every((r) => !r.height),
@@ -447,13 +545,16 @@ export async function verifyAppleModules({ a, b, page, send, source }) {
   page.once('dialog', (d) => d.accept())
   await click('Löschen')
   await expect(tracker.getByText('Ersten Tracker erstellen')).toBeVisible()
-  await page.getByLabel('Benutzerkonto').click()
-  await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
-  await page.waitForURL('**/login')
-  await page.getByLabel('E-Mail').fill(b.email)
-  await page.getByLabel('Passwort', { exact: true }).fill(b.password)
-  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
-  await page.waitForURL('http://127.0.0.1:5173/')
+  async function switchAccount() {
+    await page.getByLabel('Benutzerkonto').click()
+    await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
+    await page.waitForURL('**/login')
+    await page.getByLabel('E-Mail').fill(b.email)
+    await page.getByLabel('Passwort', { exact: true }).fill(b.password)
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+    await page.waitForURL('http://127.0.0.1:5173/')
+  }
+  await switchAccount()
   await checkDashboard(false)
   await views(false)
   assert.deepEqual(errors, [])

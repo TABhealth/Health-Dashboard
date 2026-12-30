@@ -276,6 +276,7 @@ export function TapeSection({ owner, timezone }: { owner: string; timezone?: str
             </span>
           </p>
           <BodyChart
+            floatingTooltip
             key={point}
             title={`${label} im Zeitverlauf`}
             unit="cm"

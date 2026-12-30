@@ -1,5 +1,9 @@
 # Health OS 2027 – Roadmap
 
+## Abgenommene V2-Oberfläche · Migrationen 74 und 75
+
+Die 13 Seiten außerhalb des Dashboards nutzen die abgenommene Gestaltung als Referenz. Routinen können nach Bestätigung endgültig gelöscht werden. Reine Kategorieänderungen einschließlich Sonstiges greifen am selben lokalen Tag. Der Vorlageneditor speichert unabhängig von abgeschlossenen Trainings. Dashboard und Module sind manuell freigegeben. Lokal bestanden 267 Frontendtests, 566 Datenbanktests und die Dashboard-Prüfung ab 320 Pixeln. Die Bundle-Warnung bleibt bestehen. Veröffentlichungsstand über Git-Commit, Vercel-Deployment und Supabase-Migrationshistorie prüfen.
+
 ## Tageszähler und Schlafdarstellung · Migration 73
 
 Mehrfach- und Jahresansicht des Trackers, sechs zusätzliche Routinekategorien, Tageshäufigkeiten und einheitliche Schlafdauer umgesetzt. Manuell abgenommen und zur Veröffentlichung freigegeben. Migration 73 in V2 angewendet. 539 Datenbanktests und 242 Frontendtests lokal bestanden. RLS, MFA und Schreibrechte produktiv anhand der Systemkataloge überprüft.

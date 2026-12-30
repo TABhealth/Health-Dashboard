@@ -56,10 +56,23 @@ try {
   const label = (name) => page.getByLabel(name, { exact: true })
   const goto = (path) => page.goto(app + path)
   const check = async () => {
-    for (const width of [390, 768, 1440])
+    for (const width of ['/mobilitaet', '/supplements'].includes(new URL(page.url()).pathname)
+      ? [320, 390, 768, 1440]
+      : [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 844 })
         await label('Erscheinungsbild').first().selectOption(theme)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        const date = page.locator('.practice-date')
+        if (await date.count()) {
+          const gap = await date.evaluate((el) => {
+            const bounds = el.getBoundingClientRect(),
+              picker = el.querySelector('.end-date').getBoundingClientRect()
+            return [picker.left - bounds.left, bounds.right - picker.right]
+          })
+          if (width < 768) assert.ok(Math.abs(gap[0] - gap[1]) < 1)
+          if (width === 1440) assert.ok(Math.abs(gap[1]) < 1)
+        }
         await page.locator('main :is(button,input,select):visible').first().focus()
         await page.keyboard.press('Tab')
         assert.ok(
@@ -74,6 +87,8 @@ try {
   }
   await goto('/supplements')
   await expect(page.getByText('Keine Einnahme vorgesehen.')).toBeVisible()
+  await check()
+  await btn('Statistiken').click()
   await check()
   await btn('Verwaltung').click()
   for (const name of ['Alpha', 'Beta']) {
@@ -98,11 +113,19 @@ try {
   await label('Tagesdosis').first().fill('3')
   await btn('Speichern').click()
   await expect(page.getByText(/Probe 3 mg/)).toBeVisible()
+  await check()
   await btn('Übersicht').click()
-  await label('Einnahmedatum').fill(yesterday)
+  await expect(btn('Heute')).toHaveCount(0)
+  await btn('Vorheriger Tag').click()
+  await expect(label('Einnahmedatum')).toHaveValue(yesterday)
   await expect(page.getByText(/Probe 1,5 mg/)).toHaveCount(2)
-  await label('Alpha eingenommen').click()
+  await label('Alpha eingenommen').press('Space')
   await expect(label('Alpha eingenommen')).toBeChecked()
+  await expect(page.getByText('Alpha', { exact: true })).toHaveCSS(
+    'text-decoration-line',
+    'line-through',
+  )
+  await expect(label('Alpha eingenommen')).toHaveCSS('width', '20px')
   await btn('Auslassen').click()
   await expect(page.getByText('Ausgelassen', { exact: true })).toBeVisible()
   await btn('Heute').click()
@@ -140,6 +163,12 @@ try {
   await expect(page.getByText('50 %', { exact: true })).toBeVisible()
   await expect(page.getByText('2 von 4 · 1 ausgelassen · 1 ohne Eintrag')).toBeVisible()
   await check()
+  await expect(page.locator('.dose-map [data-state="Teilweise"]')).toHaveCount(
+    today.day === 1 ? 1 : 2,
+  )
+  await expect(
+    page.locator('.dose-history').filter({ hasText: 'Alpha · Probe' }).first(),
+  ).toContainText('1,5 mg')
   await label('Zeitraum').selectOption('custom')
   await expect(page.getByText('1 von 2 · 0 ausgelassen · 1 ohne Eintrag')).toBeVisible()
   await btn('Verwaltung').click()

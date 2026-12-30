@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Button, ProgressBar } from '../../components/ui'
-import { fmt, summary, type Entry } from './model'
+import { fmt, doseLabel, summary, type Entry } from './model'
 export function Checklist({
   entries,
   date,
@@ -67,7 +67,7 @@ export function Checklist({
                   <>
                     <span className="block font-normal">{p.name}</span>
                     <span className="block text-muted dash-dose">
-                      {fmt(p.amount)} {p.form}
+                      {compact ? fmt(p.amount) + ' ' + p.form : doseLabel(p)}
                     </span>
                   </>
                 ) : (

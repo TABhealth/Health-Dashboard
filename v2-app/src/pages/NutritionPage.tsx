@@ -1,16 +1,22 @@
 import { AmountRow } from '../features/dashboard/Elements'
 import { GoalHistory } from '../features/goals/GoalHistory'
 import { goalsOn, useGoalHistory } from '../features/goals/history'
-import { PageHeader } from '../components/ui'
+import {
+  Button,
+  PageHeader,
+  Card,
+  ModuleTabs,
+  ErrorState,
+  EmptyState,
+  LoadingState,
+} from '../components/ui'
 import { itemsOf, valuesOf, type Item } from '../features/nutrition/snapshot'
-import { useContext } from 'react'
-import { AuthContext } from '../features/auth/AuthContext'
+import { AuthContext, useAuth } from '../features/auth/AuthContext'
 import { createBodyService } from '../features/body/service'
 import { representativeMeasurements } from '../features/body/analytics/prepare'
-import { useEffect, useState, type FormEvent } from 'react'
-import { useAuth } from '../features/auth/AuthContext'
+import { useContext, useEffect, useState, useRef } from 'react'
 import { useProfileTimezone } from '../features/auth/useProfileTimezone'
-import { dayInZone, displayDay } from '../features/body/analytics/prepare'
+import { dayInZone } from '../features/body/analytics/prepare'
 import {
   amounts,
   nutrientKeys,
@@ -18,57 +24,19 @@ import {
   summarize,
   type Amounts,
 } from '../features/nutrition/model'
-import type { Database } from '../lib/database.types'
-import { Button } from '../components/ui'
 
-type Row = Database['public']['Tables']['nutrition_records']['Row']
-const categories = {
-  breakfast: 'Frühstück',
-  lunch: 'Mittagessen',
-  dinner: 'Abendessen',
-  snack: 'Snacks',
-  drink: 'Getränke',
-}
-const kinds = {
-  meal: 'Mahlzeit',
-  estimate: 'Geschätzte Mahlzeit',
-  food: 'Lebensmittel',
-  recipe: 'Rezept',
-  template: 'Gespeicherte Mahlzeit',
-}
-const format = (n: number | null) =>
-  n === null ? '–' : n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
-const field = 'rounded border px-2 py-2 min-w-0 w-full'
-type Goals = Database['public']['Tables']['nutrition_goals']['Row']
-function Totals({ items, goals }: { items: Item[]; goals?: Goals | null }) {
-  const values = items.map(valuesOf)
-  return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {nutrientKeys.map((key) => {
-        const total = summarize(values, key)
-        return (
-          <div key={key}>
-            <dt>{nutrients[key]}</dt>
-            <dd>
-              {format(total.value)} {key === 'kcal' ? 'kcal' : 'g'}
-              {goals?.[key] ? ' / ' + format(goals[key]) + (key === 'kcal' ? ' kcal' : ' g') : ''}
-              {total.value !== null && !total.complete ? ' · unvollständig' : ''}
-            </dd>
-          </div>
-        )
-      })}
-      <div>
-        <dt>Flüssigkeit</dt>
-        <dd>
-          {items.length
-            ? format(items.reduce((sum, i) => sum + (i.unit === 'ml' ? i.quantity : 0), 0))
-            : '–'}{' '}
-          ml {goals?.ml ? ' / ' + format(goals.ml) + ' ml' : ''}
-        </dd>
-      </div>
-    </dl>
-  )
-}
+import '../features/nutrition/nutrition.css'
+import { Star, Plus } from 'lucide-react'
+import {
+  categories,
+  goalType,
+  unit,
+  type Row,
+  type Goals,
+} from '../features/nutrition/presentation'
+import { Analysis } from '../features/nutrition/Analysis'
+import { Editor, type Draft } from '../features/nutrition/Editor'
+import { DateBar, Library, Dialog, DayCards, RecordDetails } from '../features/nutrition/Views'
 export function NutritionSummary({ zone }: { zone?: string }) {
   const auth = useContext(AuthContext)
   return auth?.session && zone ? (
@@ -158,19 +126,12 @@ export function NutritionPage() {
 }
 function Diary({ owner, zone }: { owner: string; zone: string }) {
   const { client } = useAuth()
+  const [tab, setTab] = useState('Tagebuch')
   const [date, setDate] = useState(() => dayInZone(new Date().toISOString(), zone))
   const [rows, setRows] = useState<Row[]>()
   const [refresh, reload] = useState(0),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  const [kind, setKind] = useState('meal'),
-    [category, setCategory] = useState('breakfast'),
-    [title, setTitle] = useState('')
-  const [items, setItems] = useState<Item[]>([]),
-    [editing, setEditing] = useState<Row>(),
-    [search, setSearch] = useState('')
-  const [water, setWater] = useState('250'),
-    [span, setSpan] = useState('day')
   useEffect(() => {
     let active = true
     async function load() {
@@ -195,8 +156,10 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
       active = false
     }
   }, [client, owner, refresh])
+  const saving = useRef(false)
   async function write(fn: (token: string) => Promise<void>) {
-    if (busy) return
+    if (busy || saving.current) return
+    saving.current = true
     setBusy(true)
     setError('')
     try {
@@ -206,14 +169,13 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
     } catch {
       setError('Änderung fehlgeschlagen. Bitte aktuellen Stand prüfen.')
     } finally {
+      saving.current = false
       setBusy(false)
       setRows(undefined)
       reload((v) => v + 1)
     }
   }
-  const [goals, setGoals] = useState<
-    Database['public']['Tables']['nutrition_goals']['Row'] | null
-  >()
+  const [goals, setGoals] = useState<Goals | null>()
   const goalHistory = useGoalHistory('nutrition_goals', goals)
   const [weights, setWeights] = useState<Record<string, number>>({})
   useEffect(() => {
@@ -229,16 +191,29 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
           else setGoals(data)
         }
       })
+    return () => {
+      active = false
+    }
+  }, [client, owner, refresh])
+  useEffect(() => {
+    let active = true
+    if (tab !== 'Analyse') return
     void createBodyService(client, owner)
       .load()
       .then((snapshot) => {
         if (active)
           setWeights(
             Object.fromEntries(
-              representativeMeasurements(snapshot.versions, zone).map((m) => [
-                dayInZone(m.measured_at, zone),
-                m.body_measurement_values.find((v) => v.metric_code === 'weight')!.value,
-              ]),
+              representativeMeasurements(snapshot.versions, zone)
+                .filter((m) =>
+                  m.body_measurement_values.some(
+                    (v) => v.metric_code === 'weight' && v.value_kind === 'measured',
+                  ),
+                )
+                .map((m) => [
+                  dayInZone(m.measured_at, zone),
+                  m.body_measurement_values.find((v) => v.metric_code === 'weight')!.value,
+                ]),
             ),
           )
       })
@@ -248,54 +223,15 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
     return () => {
       active = false
     }
-  }, [client, owner, zone, refresh])
-  const [products, setProducts] = useState<
-    { code: string; product_name: string; nutriments: Record<string, number> }[]
-  >([])
-  const [productQuery, setProductQuery] = useState(''),
-    [nextSearch, setNextSearch] = useState(0)
-  async function searchProducts() {
-    if (Date.now() < nextSearch) {
-      setError('Bitte kurz bis zur nächsten Suche warten.')
-      return
-    }
-    setNextSearch(Date.now() + 6100)
-    setProducts([])
-    setError('')
-    try {
-      const params = new URLSearchParams({
-        search_terms: productQuery,
-        search_simple: '1',
-        action: 'process',
-        json: '1',
-        page_size: '12',
-        fields: 'code,product_name,nutriments',
-      })
-      const res = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, {
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(10000),
-      })
-      if (!res.ok) throw Error()
-      const list = (await res.json()).products.filter(
-        (p: { code?: string; product_name?: string; nutriments?: object }) =>
-          /^[0-9]{4,24}$/.test(p.code ?? '') && typeof p.product_name === 'string' && p.nutriments,
-      )
-      setProducts(list)
-      if (!list.length) setError('Keine Produkte gefunden.')
-    } catch {
-      setError('Produktsuche nicht verfügbar. Manuelle Eingabe möglich.')
-    }
-  }
-  function clear() {
-    setEditing(undefined)
-    setTitle('')
-    setItems([])
-    setKind('meal')
-  }
+  }, [client, owner, zone, tab])
   function save(list: Item[], name: string, type: string, cat: string, row?: Row) {
     return write(async (token) => {
-      const fields = { title: name.trim(), items: list, category: cat, local_date: date }
+      const fields = {
+        title: name.trim(),
+        items: list,
+        category: cat,
+        local_date: draft?.library && row ? row.local_date : draft ? entryDate : date,
+      }
       const q = row
         ? client
             .from('nutrition_records')
@@ -307,23 +243,14 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
             .insert({ ...fields, id: crypto.randomUUID(), kind: type, timezone: zone })
       const result = await q.setHeader('Authorization', token).select('id').single()
       if (result.error) throw result.error
-      clear()
+      if (draft) {
+        setDraft(undefined)
+        if (!draft.library) {
+          setDate(entryDate)
+          setTab('Tagebuch')
+        }
+      }
     })
-  }
-  function addItem(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    const estimate = kind === 'estimate'
-    const item: Item = {
-      ...amounts((k) => (f.get(k) === '' ? null : Number(f.get(k)))),
-      name: String(f.get('name')).trim(),
-      unit: estimate ? 'portion' : (f.get('unit') as Item['unit']),
-      quantity: estimate ? 1 : Number(f.get('quantity')),
-      preparation: String(f.get('preparation') ?? 'unspecified'),
-    }
-    setItems((old) => (estimate ? [item] : [...old, item]))
-    if (!title) setTitle(item.name)
-    e.currentTarget.reset()
   }
   function drink(ml: number) {
     if (ml > 0 && ml <= 100000)
@@ -345,420 +272,214 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
   const daily = (rows ?? []).filter((r) => ['meal', 'estimate'].includes(r.kind))
   const today = daily.filter((r) => r.local_date === date)
   const library = (rows ?? []).filter((r) => !['meal', 'estimate'].includes(r.kind))
-  const start = new Date(date + 'T12:00:00Z')
-  if (span === 'week') start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
-  if (span === 'month') start.setUTCDate(1)
-  const days: string[] = []
-  for (
-    let d = new Date(start);
-    d.toISOString().slice(0, 10) <= date;
-    d.setUTCDate(d.getUTCDate() + 1)
-  )
-    days.push(d.toISOString().slice(0, 10))
-  return (
-    <div className="nutrition min-w-0 space-y-5">
-      <PageHeader title="Ernährung" />
-      <label>
-        Datum{' '}
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => {
-            if (e.target.value) setDate(e.target.value)
-          }}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      {!rows ? (
-        <p role="status">Tagebuch wird geladen …</p>
-      ) : (
-        <Totals
-          items={today.flatMap(itemsOf)}
-          goals={
-            goalHistory && !goalHistory.failed ? goalsOn(goals, goalHistory.rows, date, zone) : null
-          }
-        />
-      )}
-      <section>
-        <h2>Wasser</h2>
-        <div className="flex flex-wrap gap-2">
-          {[200, 250, 500].map((n) => (
-            <Button key={n} disabled={busy} onClick={() => drink(n)}>
-              {n} ml
-            </Button>
-          ))}
-          <input
-            aria-label="Wassermenge in ml"
-            type="number"
-            className="w-24"
-            value={water}
-            onChange={(e) => setWater(e.target.value)}
-          />
-          <Button
-            disabled={busy || !(Number(water) > 0 && Number(water) <= 100000)}
-            onClick={() => drink(Number(water))}
-          >
-            Eintragen
-          </Button>
-        </div>
-      </section>
-      <section>
-        <h2>Tagebuch</h2>
-        {rows && !today.length && <p>Noch keine Mahlzeiten.</p>}
-        {today.map((r) => (
-          <details key={r.id}>
-            <summary className="py-2">
-              {categories[r.category as keyof typeof categories]} · {r.title}
-              {r.kind === 'estimate' ? ' · Geschätzt' : ''}
-            </summary>
-            <Totals items={itemsOf(r)} />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => {
-                  setEditing(r)
-                  setItems(itemsOf(r))
-                  setKind(r.kind)
-                  setTitle(r.title)
-                  setCategory(r.category)
-                }}
-              >
-                Bearbeiten
-              </Button>
-              <Button
-                onClick={() => {
-                  setEditing(undefined)
-                  setItems(itemsOf(r))
-                  setKind(r.kind)
-                  setTitle(r.title)
-                  setCategory(r.category)
-                }}
-              >
-                Kopieren
-              </Button>
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  if (confirm('Eintrag löschen?'))
-                    void write(async (token) => {
-                      const q = await client
-                        .from('nutrition_records')
-                        .delete()
-                        .eq('id', r.id)
-                        .eq('revision', r.revision)
-                        .setHeader('Authorization', token)
-                        .select('id')
-                        .single()
-                      if (q.error) throw q.error
-                    })
-                }}
-              >
-                Löschen
-              </Button>
-            </div>
-          </details>
-        ))}
-      </section>
-      <section className="space-y-3">
-        <h2>{editing ? 'Eintrag bearbeiten' : 'Erfassen'}</h2>
-        <select
-          aria-label="Eintragsart"
-          value={kind}
-          disabled={!!editing}
-          onChange={(e) => {
-            setKind(e.target.value)
-            setItems([])
-          }}
-        >
-          {Object.entries(kinds).map(([v, n]) => (
-            <option key={v} value={v}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <form onSubmit={addItem} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <label>
-            Bezeichnung
-            <input name="name" required maxLength={120} className={field} />
-          </label>
-          {kind !== 'estimate' && (
-            <>
-              <label>
-                Menge
-                <input
-                  className={field}
-                  name="quantity"
-                  type="number"
-                  required
-                  min=".01"
-                  max="100000"
-                  step=".01"
-                  defaultValue="100"
-                />
-              </label>
-              <label>
-                Einheit
-                <select className={field} name="unit">
-                  <option>g</option>
-                  <option>ml</option>
-                </select>
-              </label>
-              <label>
-                Zustand
-                <select name="preparation" className={field}>
-                  <option value="unspecified">Ohne Angabe</option>
-                  <option value="raw">Roh</option>
-                  <option value="cooked">Gekocht</option>
-                </select>
-              </label>
-            </>
-          )}
-          <p className="col-span-full">
-            {kind === 'estimate' ? 'Geschätzte Gesamtwerte' : 'Werte je 100 g / ml'}
-          </p>
-          {nutrientKeys.map((k) => (
-            <label key={k}>
-              {nutrients[k]} ({k === 'kcal' ? 'kcal' : 'g'})
-              <input
-                name={k}
-                className={field}
-                type="number"
-                min="0"
-                max="100000"
-                step="any"
-                required={kind === 'estimate'}
-              />
-            </label>
-          ))}
-          <Button>In Vorschau übernehmen</Button>
-        </form>
-        {kind === 'estimate' && (
-          <details>
-            <summary>KI-Text einfügen</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const lines = String(new FormData(e.currentTarget).get('estimate'))
-                  .trim()
-                  .split(/\r?\n/)
-                const name = lines.shift()?.trim()
-                const parsed = new Map(
-                  lines.map((line) => line.split(':').map((v) => v.trim())) as [string, string][],
-                )
-                const values = amounts((k) => {
-                  const v = parsed.get(nutrients[k])
-                  return v && /^\d+(?:[.,]\d+)?$/.test(v) ? Number(v.replace(',', '.')) : null
-                })
-                if (
-                  !name ||
-                  name.length > 120 ||
-                  lines.length !== 6 ||
-                  Object.values(values).some((v) => v === null || v > 100000)
-                ) {
-                  setError('Bezeichnung und sechs Zahlen wie im Beispiel einfügen.')
-                  return
-                }
-                setItems([
-                  { ...values, name, quantity: 1, unit: 'portion', preparation: 'unspecified' },
-                ])
-                setTitle(name)
-                setError('')
-              }}
-            >
-              <textarea
-                className={field}
-                name="estimate"
-                aria-label="KI-Text"
-                placeholder={
-                  'Bezeichnung\nKalorien: 520\nProtein: 24\nKohlenhydrate: 64\nFett: 18\nZucker: 6\nBallaststoffe: 7'
-                }
-              />
-              <Button>Werte prüfen</Button>
-            </form>
-          </details>
-        )}
-        {items.length > 0 && (
-          <>
-            <h3>Vorschau</h3>
-            {items.map((i, n) => (
-              <div key={n}>
-                {i.name} ·{' '}
-                <input
-                  aria-label={`Menge für ${i.name}`}
-                  className="w-24"
-                  type="number"
-                  min=".01"
-                  max="100000"
-                  step=".01"
-                  disabled={i.unit === 'portion'}
-                  value={i.quantity}
-                  onChange={(e) => {
-                    const quantity = Number(e.target.value)
-                    if (quantity > 0 && quantity <= 100000)
-                      setItems((old) =>
-                        old.map((v, index) => (index === n ? { ...v, quantity } : v)),
-                      )
-                  }}
-                />{' '}
-                {i.unit === 'portion' ? (
-                  'Portion'
-                ) : (
-                  <select
-                    aria-label={`Bezugsgröße für ${i.name}`}
-                    value={i.unit}
-                    onChange={(e) =>
-                      setItems((old) =>
-                        old.map((v, index) =>
-                          index === n ? { ...v, unit: e.target.value as 'g' | 'ml' } : v,
-                        ),
-                      )
-                    }
-                  >
-                    <option>g</option>
-                    <option>ml</option>
-                  </select>
-                )}{' '}
-                {i.externalCode && (
-                  <a
-                    href={`https://world.openfoodfacts.org/product/${i.externalCode}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open Food Facts
-                  </a>
-                )}
-                <button onClick={() => setItems(items.filter((_, index) => index !== n))}>
-                  Entfernen
-                </button>
-              </div>
-            ))}
-            <Totals items={items} />
-            <label>
-              Titel
-              <input
-                className={field}
-                maxLength={120}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
-            <select
-              aria-label="Mahlzeit"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {Object.entries(categories).map(([v, n]) => (
-                <option key={v} value={v}>
-                  {n}
-                </option>
-              ))}
-            </select>
-            <Button
-              disabled={busy || !title.trim()}
-              onClick={() => void save(items, title, kind, category, editing)}
-            >
-              Bestätigen und speichern
-            </Button>
-            <Button onClick={clear}>Verwerfen</Button>
-          </>
-        )}
-      </section>
-      <section>
-        <h2>Produktsuche</h2>
-        <label>
-          Produktname
-          <input
-            className={field}
-            value={productQuery}
-            onChange={(e) => setProductQuery(e.target.value)}
-          />
-        </label>
+  const goalFor = (day: string) =>
+    goalHistory && !goalHistory.failed ? goalsOn(goals, goalHistory.rows, day, zone) : null
+  const [draft, setDraft] = useState<Draft>()
+  const [goalDialog, setGoalDialog] = useState(false)
+  const [entryDate, setEntryDate] = useState(date)
+  const nextSearchRef = useRef(0)
+  function open(value: Draft) {
+    setError('')
+    setEntryDate(date)
+    setDraft(value)
+  }
+  function actions(r: Row, isLibrary: boolean) {
+    return (
+      <>
         <Button
-          disabled={productQuery.trim().length < 2 || kind === 'estimate'}
-          onClick={() => void searchProducts()}
+          variant="secondary"
+          disabled={busy}
+          onClick={() => open({ row: r, library: isLibrary })}
         >
-          Bei Open Food Facts suchen
+          Bearbeiten
         </Button>
-        <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noreferrer">
-          Open Food Facts · ODbL
-        </a>
-        {products.map((p) => (
-          <button
-            key={p.code}
+        {!isLibrary && (
+          <Button variant="secondary" disabled={busy} onClick={() => open({ copy: r })}>
+            Kopieren
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            if (confirm('„' + r.title + '“ löschen?'))
+              void write(async (token) => {
+                const q = await client
+                  .from('nutrition_records')
+                  .delete()
+                  .eq('id', r.id)
+                  .eq('revision', r.revision)
+                  .setHeader('Authorization', token)
+                  .select('id')
+                  .single()
+                if (q.error) throw q.error
+              })
+          }}
+        >
+          Löschen
+        </Button>
+      </>
+    )
+  }
+  function toggleFavorite(r: Row) {
+    void write(async (token) => {
+      const q = await client
+        .from('nutrition_records')
+        .update({ favorite: !r.favorite, revision: crypto.randomUUID() })
+        .eq('id', r.id)
+        .eq('revision', r.revision)
+        .setHeader('Authorization', token)
+        .select('id')
+        .single()
+      if (q.error) throw q.error
+    })
+  }
+  const dateBar = (
+    <DateBar date={date} setDate={setDate} today={dayInZone(new Date().toISOString(), zone)} />
+  )
+  const notice = error && <ErrorState>{error}</ErrorState>
+  return (
+    <div className="food-page">
+      <div className="food-heading">
+        <PageHeader title="Ernährung" />
+        <div className="food-actions">
+          <Button
+            variant="secondary"
+            disabled={busy || goals === undefined}
             onClick={() => {
-              const mapping = {
-                kcal: 'energy-kcal',
-                protein: 'proteins',
-                carbs: 'carbohydrates',
-                fat: 'fat',
-                sugar: 'sugars',
-                fibre: 'fiber',
-              }
-              const item: Item = {
-                ...amounts((k) => {
-                  const n = p.nutriments[mapping[k] + '_100g']
-                  return Number.isFinite(n) && n >= 0 ? n : null
-                }),
-                externalCode: p.code,
-                importedAt: new Date().toISOString(),
-                name: p.product_name.slice(0, 120),
-                quantity: 100,
-                unit: 'g',
-                preparation: 'unspecified',
-              }
-              setItems((old) => [...old, item])
-              if (!title) setTitle(item.name)
-              setProducts([])
+              setError('')
+              setGoalDialog(true)
             }}
           >
-            {p.product_name}
+            Tagesziele
+          </Button>
+          <Button disabled={busy || !rows} onClick={() => open({})}>
+            <Plus size={18} aria-hidden />
+            Eintrag erfassen
+          </Button>
+        </div>
+      </div>
+      <ModuleTabs label="Ernährung">
+        {['Tagebuch', 'Bibliothek', 'Analyse'].map((t) => (
+          <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+            {t}
           </button>
         ))}
-        <h2>Meine Bibliothek</h2>
-        <input
-          placeholder="Suchen"
-          aria-label="Bibliothek durchsuchen"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {library
-          .filter((r) => r.title.toLowerCase().includes(search.toLowerCase()))
-          .sort((a, b) => Number(b.favorite) - Number(a.favorite))
-          .map((r) => (
-            <div key={r.id}>
-              <button
-                onClick={() => {
-                  if (kind === 'estimate') return
-                  setItems((old) => [...old, ...itemsOf(r)])
-                  if (!title) setTitle(r.title)
-                }}
-              >
-                {r.title} hinzufügen
-              </button>{' '}
-              <button
-                aria-pressed={r.favorite}
-                disabled={busy}
-                onClick={() =>
-                  void write(async (token) => {
-                    const q = await client
-                      .from('nutrition_records')
-                      .update({ favorite: !r.favorite, revision: crypto.randomUUID() })
-                      .eq('id', r.id)
-                      .eq('revision', r.revision)
-                      .setHeader('Authorization', token)
-                      .select('id')
-                      .single()
-                    if (q.error) throw q.error
-                  })
-                }
-              >
-                Favorit
-              </button>
-            </div>
-          ))}
-      </section>
-      <section>
-        <details>
-          <summary>Tagesziele</summary>
+      </ModuleTabs>
+      {!draft && !goalDialog && notice}
+      {!rows ? (
+        error ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setError('')
+              reload((v) => v + 1)
+            }}
+          >
+            Erneut laden
+          </Button>
+        ) : (
+          <LoadingState />
+        )
+      ) : tab === 'Tagebuch' ? (
+        <>
+          {dateBar}
+          <DayCards
+            items={today.flatMap(itemsOf)}
+            goals={goalFor(date)}
+            busy={busy}
+            drink={drink}
+          />
+          <Card>
+            <h2>Mahlzeiten</h2>
+            {!today.length && <EmptyState>Noch keine Mahlzeiten.</EmptyState>}
+            {Object.keys(categories).flatMap((cat) =>
+              today
+                .filter((r) => r.category === cat)
+                .map((r) => (
+                  <RecordDetails key={r.id} row={r}>
+                    {actions(r, false)}
+                  </RecordDetails>
+                )),
+            )}
+          </Card>
+        </>
+      ) : tab === 'Bibliothek' ? (
+        <Card>
+          <div className="food-heading">
+            <h2>Meine Bibliothek</h2>
+            <Button variant="secondary" onClick={() => open({ library: true })}>
+              <Plus size={16} />
+              Neu
+            </Button>
+          </div>
+          <Library rows={library}>
+            {(r) => (
+              <>
+                <RecordDetails row={r} library>
+                  {actions(r, true)}
+                </RecordDetails>
+                <button
+                  className="food-icon"
+                  disabled={busy}
+                  aria-label={'Favorit ' + r.title}
+                  aria-pressed={r.favorite}
+                  onClick={() => toggleFavorite(r)}
+                >
+                  <Star size={18} fill={r.favorite ? 'currentColor' : 'none'} />
+                </button>
+                <button
+                  className="food-icon"
+                  disabled={busy}
+                  aria-label={r.title + ' ins Tagebuch übernehmen'}
+                  title="Ins Tagebuch übernehmen"
+                  onClick={() => open({ copy: r })}
+                >
+                  <Plus size={20} />
+                </button>
+              </>
+            )}
+          </Library>
+        </Card>
+      ) : (
+        <>
+          <Analysis
+            today={dayInZone(new Date().toISOString(), zone)}
+            setDate={setDate}
+            date={date}
+            rows={daily}
+            weights={weights}
+            goalFor={goalFor}
+          />
+        </>
+      )}
+      {draft && (
+        <Dialog
+          title={
+            draft.row
+              ? 'Eintrag bearbeiten'
+              : draft.library
+                ? 'Bibliothekseintrag'
+                : 'Eintrag erfassen'
+          }
+          busy={busy}
+          close={() => setDraft(undefined)}
+        >
+          {notice}
+          <Editor
+            draft={draft}
+            library={library}
+            date={entryDate}
+            setDate={setEntryDate}
+            busy={busy}
+            nextSearchRef={nextSearchRef}
+            save={save}
+          />
+        </Dialog>
+      )}
+      {goalDialog && (
+        <Dialog title="Tagesziele" busy={busy} close={() => setGoalDialog(false)}>
+          {notice}
           {goals !== undefined && (
             <form
               key={refresh}
@@ -783,19 +504,22 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
                   } else q = client.from('nutrition_goals').insert(fields)
                   const r = await q.setHeader('Authorization', token).select('user_id').single()
                   if (r.error) throw r.error
+                  setGoalDialog(false)
+                  setGoals(undefined)
                 })
               }}
               className="grid grid-cols-2 gap-2"
             >
               {([...nutrientKeys, 'ml'] as const).map((k) => (
                 <label key={k}>
-                  {k === 'ml' ? 'Flüssigkeit (ml)' : nutrients[k]}
+                  {k === 'ml' ? 'Flüssigkeit (ml)' : nutrients[k] + ' (' + unit(k) + ')'}
+                  {goalType(k) !== 'Ziel' && <small> · {goalType(k)}</small>}
                   <input
                     name={k}
                     type="number"
                     step="any"
                     min=".01"
-                    className={field}
+                    max={k === 'kcal' || k === 'ml' ? 100000 : 10000}
                     defaultValue={goals?.[k] ?? ''}
                   />
                 </label>
@@ -803,23 +527,10 @@ function Diary({ owner, zone }: { owner: string; zone: string }) {
               <Button disabled={busy}>Ziele speichern</Button>
             </form>
           )}
-        </details>
-        <GoalHistory result={goalHistory} />
-        <h2>Verlauf</h2>
-        <select aria-label="Zeitraum" value={span} onChange={(e) => setSpan(e.target.value)}>
-          <option value="day">Tag</option>
-          <option value="week">Woche</option>
-          <option value="month">Monat</option>
-        </select>
-        {days.map((d) => (
-          <div key={d}>
-            <h3>
-              {displayDay(d)} · Gewicht {format(weights[d] ?? null)} kg
-            </h3>
-            <Totals items={daily.filter((r) => r.local_date === d).flatMap(itemsOf)} />
-          </div>
-        ))}
-      </section>
+
+          <GoalHistory result={goalHistory} />
+        </Dialog>
+      )}
     </div>
   )
 }

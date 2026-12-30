@@ -119,6 +119,7 @@ export function analyzeBody(
       },
       {
         id: 'path',
+        initiallyVisible: false,
         label: 'Zielpfad',
         color: 'var(--muted)',
         dash: '2 4',
@@ -130,6 +131,7 @@ export function analyzeBody(
       },
       {
         id: 'target',
+        initiallyVisible: false,
         label: 'Zielgewicht',
         color: 'var(--primary)',
         points: targets,

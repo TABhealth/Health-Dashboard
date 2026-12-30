@@ -14,11 +14,10 @@ export function SetLine({
   timed: boolean
   commit: (patch: TablesUpdate<'strength_sets'>) => Promise<void>
 }) {
-  const [kg, weight] = useState(row.kg?.toString() ?? '')
-  const [reps, count] = useState(row.reps?.toString() ?? '')
-  const [seconds, duration] = useState(row.seconds?.toString() ?? '')
+  const [draft, setDraft] = useState<Partial<Record<'kg' | 'reps' | 'seconds', string>>>({})
   const [error, fail] = useState('')
-  function field(value: string, set: (v: string) => void, key: 'kg' | 'reps' | 'seconds') {
+  function field(key: 'kg' | 'reps' | 'seconds') {
+    const value = draft[key] ?? row[key]?.toString() ?? ''
     return (
       <input
         aria-label={
@@ -31,7 +30,7 @@ export function SetLine({
         inputMode={key === 'kg' ? 'decimal' : 'numeric'}
         value={value}
         className="w-full min-w-0 rounded-lg border border-current/20 bg-transparent px-2 py-3 text-center tabular-nums"
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
         onBlur={async () => {
           const normalized = value.trim().replace(',', '.')
           const number = normalized === '' ? null : Number(normalized)
@@ -42,6 +41,7 @@ export function SetLine({
             fail('Bitte eine gültige positive Zahl eingeben.')
             return
           }
+          setDraft({ ...draft, [key]: undefined })
           if (number === row[key]) return
           fail('')
           await commit({ [key]: number })
@@ -50,8 +50,8 @@ export function SetLine({
     )
   }
   return (
-    <div className={'rounded-xl p-2 ' + (row.done ? 'bg-emerald-500/15' : 'bg-current/5')}>
-      <div className="grid grid-cols-[2rem_1fr_1fr_1fr_2.75rem] items-center gap-2">
+    <div className="lift-fields" data-done={row.done}>
+      <div className="lift-columns">
         <span className="text-center text-sm">{index + 1}</span>
         <button
           type="button"
@@ -60,9 +60,7 @@ export function SetLine({
           disabled={!previous}
           onClick={() => {
             if (previous) {
-              weight(previous.kg?.toString() ?? '')
-              count(previous.reps?.toString() ?? '')
-              duration(previous.seconds?.toString() ?? '')
+              setDraft({})
               void commit({ kg: previous.kg, reps: previous.reps, seconds: previous.seconds })
             }
           }}
@@ -76,21 +74,22 @@ export function SetLine({
         {timed ? (
           <>
             <span className="text-center text-sm">Zeit</span>
-            {field(seconds, duration, 'seconds')}
+            {field('seconds')}
           </>
         ) : (
           <>
-            {field(kg, weight, 'kg')}
-            {field(reps, count, 'reps')}
+            {field('kg')}
+            {field('reps')}
           </>
         )}
-        <input
-          type="checkbox"
-          aria-label="Satz abgeschlossen"
-          checked={row.done}
-          className="h-7 w-7 accent-emerald-600"
-          onChange={() => void commit({ done: !row.done })}
-        />
+        <label className="lift-check">
+          <input
+            type="checkbox"
+            aria-label="Satz abgeschlossen"
+            checked={row.done}
+            onChange={() => void commit({ done: !row.done })}
+          />
+        </label>
       </div>
       {error && <p role="alert">{error}</p>}
     </div>

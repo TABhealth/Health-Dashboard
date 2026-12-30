@@ -1,3 +1,13 @@
+## Migration 75 · Krafttrainingsvorlagen
+
+[20261225000001_strength_plan_editor.sql](v2-app/supabase/migrations/20261225000001_strength_plan_editor.sql) ergänzt strength_save_plan. Der authentifizierte Aufruf speichert die Vorlage und ihre Sätze transaktional. Die bisherige Vorlagen-ID schützt vor veralteten Änderungen. Bestehende Trainings und Vorlagen werden bei der Migration nicht geändert.
+
+## Migration 74 · Routinenverwaltung
+
+[20261224000001_routine_management.sql](v2-app/supabase/migrations/20261224000001_routine_management.sql) ergänzt routine_category_changes. Schlüssel aus Konto, Routine und Revision. effective_day bezeichnet den lokalen Geltungsbeginn gemäß Profil, through_version die letzte zum Änderungszeitpunkt bekannte Regelfassung. Ohne Änderung gilt die bisherige Kategorie. Kein Umschreiben vorhandener Zeilen. Der Plansnapshot liest die Kategoriehistorie mit.
+
+manage_routine sperrt die eigene Definition und vergleicht Änderungszeit, letzte Fassung und Kategorierevision. Nur authentifizierter Aufruf über die bestehende Identitäts- und MFA-Prüfung. Dedizierte Rolle ohne Login oder RLS-Umgehung, keine direkten Schreibrechte für Clients auf der neuen Tabelle. Endgültiges Löschen entfernt in einer Transaktion Verknüpfungen zu Krafteinheiten, instanzbezogene Statusereignisse, Instanzen und die Definition mit abhängigen Fassungen, Pausen, Kategorien und Messroutinenzuordnung. Eigenständige Aufgaben, Messungen und Trainings bleiben erhalten.
+
 ## Migration 73 · Tageszähler (V2-Produktion)
 
 20261223000001_daily_counts.sql ergänzt activity_trackers.multiple (Standard aus) und activity_marks.executions (positiv, bisherige Markierungen jeweils 1). Der Schlüssel aus Konto, Tracker und lokalem Tag bleibt bestehen. edit_tracker prüft Revision und Profilzeitzone. Ein Wechsel zu Einzelerfassung bewahrt höhere historische Zahlen. Änderungen an solchen Tagen reduzieren den Wert schrittweise. Die Jahresansicht liest die vorhandenen Tageszeilen.
@@ -364,3 +374,7 @@ Die lokale Migration 20261210000007 erweitert apple_health_report um die externe
 ### Persönliche Aktivitätsringe
 
 Migration 20261211000001 ergänzt drei optionale Tagesziele in `apple_health_goals`. Die authentifizierte Funktion `save_apple_targets` prüft die bestehende Revision über `save_apple_goals` und schreibt geänderte Ringziele einschließlich Löschungen atomar in `apple_ring_history`. Der Schlüssel besteht aus Konto und Revision, der Zeitstempel gibt den Änderungszeitpunkt an. Alte Aufrufe lassen die Ringziele unverändert. Kein Backfill. Nur eigene Historie ist über RLS lesbar, direkte API-Schreibrechte fehlen. Kontolöschung entfernt die abhängige Historie.
+
+## Krafttraining · lokaler Vorlageneditor
+
+[Migration 75](v2-app/supabase/migrations/20261225000001_strength_plan_editor.sql) ergänzt nur die Funktion `strength_save_plan`. Bestehende Tabellen, Trainings und Vorlagen bleiben bei der Migration unverändert. Neue Vorlagen erhalten eine unabhängige Quell-ID. Änderungen ersetzen den Satzbestand atomar unter derselben Quell-ID mit neuer Vorlagen-ID als Versionsprüfung. Veraltete oder fremde IDs liefern 40001. Die Funktion nutzt die vorhandene Rolle health_os_strength_edit und die MFA-gesicherte Nutzerprüfung. Keine direkten Tabellenrechte für das Frontend. Bei ungültigen Satzwerten bleibt der alte Stand erhalten. Keine Veröffentlichung erfolgt.

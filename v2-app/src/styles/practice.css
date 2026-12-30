@@ -1,0 +1,462 @@
+.practice {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.practice :is(header, .practice-row, .practice-date, .end-date, .practice-summary, [data-action]) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.practice header,
+.practice-row,
+.practice-date {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.practice header [data-action] {
+  margin-left: auto;
+}
+.practice .module-tabs [aria-current='page'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.practice .module-tabs :focus-visible {
+  outline: 2px solid currentColor;
+}
+.practice :is([data-panel], details, fieldset, label, input, select, form, .end-date) {
+  min-width: 0;
+  max-width: 100%;
+}
+.practice dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+.practice :is(label, legend, small) {
+  color: var(--muted);
+}
+.practice dialog :is(input, textarea, select) {
+  margin-top: 0.25rem;
+  color: var(--ink);
+}
+.practice dialog [data-action] {
+  justify-content: center;
+}
+.practice dialog [data-action='primary'] {
+  margin-inline-start: auto;
+}
+.practice dialog label:has(input[type='checkbox']:checked) {
+  color: var(--on-primary);
+}
+.practice-row {
+  padding-block: 0.65rem;
+}
+.practice-row + .practice-row {
+  border-top: 1px solid var(--dash-rule);
+}
+.practice-row :is(summary, button:not([data-action])),
+.practice .end-date button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.practice :is(.practice-row button:not([data-action]), .end-date button) {
+  min-width: 40px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+  border-radius: 0.65rem;
+}
+.practice .end-date button:disabled {
+  opacity: 0.42;
+}
+.practice button:not([data-action], [aria-current], [data-state]):enabled:hover {
+  background-color: var(--dash-soft);
+}
+.practice .end-date {
+  gap: 0.15rem;
+}
+.practice .end-date input {
+  width: auto;
+  padding: 0.45rem;
+}
+.practice-date {
+  justify-content: center;
+}
+.practice-grid,
+.motion-tiles,
+.motion-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dash-gap);
+}
+.practice-list > :not(.practice-row) {
+  margin-bottom: 0.55rem;
+}
+.practice-summary {
+  list-style: none;
+  padding: 0.2rem 0;
+}
+.practice-summary::-webkit-details-marker {
+  display: none;
+}
+.practice-summary svg,
+.motion-tiles svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+details:not([open]) > .practice-summary svg {
+  transform: rotate(-90deg);
+}
+.practice-row details :is(ol, p) {
+  margin: 0.5rem 0 0.25rem 1.65rem;
+  max-width: 56ch;
+}
+.practice-row [data-action] {
+  padding-inline: 0.75rem;
+}
+.practice .practice-notice {
+  position: fixed;
+  z-index: 60;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  background: var(--card);
+  border: 1px solid var(--primary);
+  border-radius: 1rem;
+  padding: 0.65rem 1rem;
+  pointer-events: none;
+}
+.supplements-page .practice-row p {
+  font-size: 0.875rem;
+}
+.supplements-page .practice-row > div:last-child:not(:only-child) {
+  gap: 0;
+}
+.supplements-page article:has(.practice-date) label:has(progress) span,
+.dose-total {
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--primary);
+}
+.supplements-page .dose-total {
+  font-size: 2rem;
+}
+.supplements-page label:has(input[type='checkbox']) {
+  color: var(--ink);
+}
+.supplements-page input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  align-self: center;
+  accent-color: var(--primary);
+}
+.supplements-page label:has(input:checked) span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.supplements-page label:has(input:disabled) {
+  cursor: default;
+}
+.supplements-page .practice-date + div [data-action='secondary'] {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 0.35rem;
+}
+.supplements-page .practice-date + div [data-action='secondary']:hover {
+  color: var(--primary);
+}
+.supplements-page .practice-date + div > div {
+  padding-block: 0.7rem;
+  border-color: var(--dash-rule);
+}
+.dose-map {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--muted);
+}
+.supplements-page [data-state] {
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 0.55rem;
+}
+.supplements-page .dose-map button {
+  min-height: 38px;
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+.supplements-page [data-state='Vollständig'],
+.supplements-page .dose-map button[data-state='Vollständig'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.supplements-page [data-state='Teilweise'] {
+  background: color-mix(in srgb, var(--primary) 32%, var(--card));
+}
+.supplements-page [data-state='Ausgelassen'] {
+  background: color-mix(in srgb, var(--warning) 24%, var(--card));
+}
+.supplements-page [data-state='Ohne Eintrag'] {
+  border: 1px dashed var(--muted);
+  background: var(--card);
+}
+.supplements-page [data-state='Offen und ausgelassen'] {
+  border: 1px dashed var(--warning);
+  background: color-mix(in srgb, var(--warning) 15%, var(--card));
+}
+.supplements-page .dose-map button:hover {
+  outline: 2px solid var(--primary);
+}
+.dose-legend,
+.dose-legend span,
+.dose-history,
+.dose-history > div > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.dose-legend {
+  gap: 0.5rem 0.85rem;
+  font-size: var(--dash-small);
+  color: var(--muted);
+}
+.dose-legend i {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.dose-history,
+.dose-history > div > div {
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+.dose-history > div {
+  flex: 1 1 17rem;
+  max-width: 26rem;
+}
+.supplements-page .dose-history h3 {
+  font-size: var(--dash-copy);
+}
+
+.motion-search {
+  position: relative;
+}
+.motion-search svg {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.practice .motion-search input[type='search'] {
+  padding-inline-start: 2.45rem;
+}
+.motion-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+.motion-tiles article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.motion-tiles article:last-child {
+  grid-column: 1/-1;
+}
+.practice .motion-tiles h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.motion-tiles p {
+  margin-top: auto;
+  font-size: clamp(1.3rem, 2cqi, 1.7rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.module-page .motion-session {
+  display: grid;
+  gap: 1.35rem;
+  text-align: center;
+  max-width: 39rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3cqi, 2rem);
+  overflow-wrap: anywhere;
+}
+.motion-session h3 {
+  margin-top: 0.6rem;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+.motion-session .motion-clock {
+  font-size: clamp(3.2rem, 10cqi, 5rem);
+  color: var(--primary);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  padding-block: 0.3em;
+}
+.motion-session [data-action] {
+  min-height: 48px;
+}
+.motion-session > [data-action] {
+  justify-self: center;
+  background: none;
+  border: 0;
+  color: var(--muted);
+}
+.motion-controls {
+  display: grid;
+  gap: 0.55rem;
+}
+.motion-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+  height: 9rem;
+  margin: 2.5rem 0 2rem;
+  background: linear-gradient(to bottom, var(--dash-rule) 1px, transparent 1px) 0 0/100% 50%;
+  border-bottom: 1px solid var(--dash-rule);
+}
+.motion-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 0;
+  background: var(--card);
+  padding-right: 0.4rem;
+}
+.motion-unit {
+  position: absolute;
+  bottom: calc(100% + 1.25rem);
+  left: 0;
+  line-height: 1.2;
+}
+.practice .motion-plot button {
+  position: relative;
+  font-size: clamp(0.65rem, 2.95cqi, 0.78rem);
+  font-weight: 400;
+  min-width: 0;
+  padding: 0;
+  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.motion-plot button > span,
+.motion-plot time {
+  position: absolute;
+}
+.motion-plot button > span {
+  padding-bottom: 0.25rem;
+}
+.motion-plot time {
+  top: calc(100% + 0.35rem);
+  color: var(--muted);
+}
+.motion-plot i {
+  background: var(--primary);
+  width: 56%;
+  max-width: 2.5rem;
+  border-radius: 0.35rem 0.35rem 0 0;
+}
+.practice .motion-plot [role='tooltip'] {
+  position: absolute;
+  z-index: 1;
+  top: 22%;
+  display: grid;
+  gap: 0.25rem;
+  height: max-content;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.81rem;
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 0.7rem;
+  pointer-events: none;
+}
+.motion-plot button:nth-child(-n + 4) [role='tooltip'] {
+  left: 0;
+}
+.motion-plot button:nth-last-child(-n + 3) [role='tooltip'] {
+  right: 0;
+}
+@container module (min-width:32rem) {
+  .motion-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .motion-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .motion-tiles article:last-child {
+    grid-column: auto;
+  }
+}
+@container module (min-width:46rem) {
+  .supplements-page .practice-date {
+    justify-content: flex-end;
+  }
+  .practice-grid:has(> article:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container module (min-width:62rem) {
+  .motion-charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container module (max-width:26rem) {
+  .practice header [data-action] {
+    padding-inline: 0.7rem;
+  }
+  .practice .practice-row {
+    gap: 0.4rem;
+  }
+  .practice .motion-tiles article {
+    padding: 0.75rem;
+  }
+  .practice .motion-tiles h2 {
+    font-size: 0.81rem;
+    flex-wrap: wrap;
+  }
+  .practice .practice-row details {
+    flex-basis: 100%;
+  }
+  .practice .practice-row [data-action]:first-of-type {
+    margin-inline-start: auto;
+  }
+  .practice dialog {
+    padding: 0.85rem;
+  }
+  .practice .dose-map {
+    gap: 0.15rem;
+  }
+  .practice .dose-map button {
+    min-width: 0;
+    padding: 0;
+  }
+}
+
+.dose-map button span {
+  display: block;
+  font-size: 0.73rem;
+  line-height: 1;
+}
+.dose-legend i[data-state] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  font-style: normal;
+  font-size: 0.72rem;
+}

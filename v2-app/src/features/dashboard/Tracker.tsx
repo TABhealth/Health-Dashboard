@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Settings2, Plus } from 'lucide-react'
-import { Card, Button } from '../../components/ui'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Settings2, Plus, MoreHorizontal } from 'lucide-react'
+import './tracker-page.css'
+import { Card, Button, ModuleTabs, PageHeader, StatValue } from '../../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { dayInZone } from '../body/analytics/prepare'
 
+const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 type Row = {
   id: string
   name: string
@@ -26,7 +28,8 @@ export function Tracker({
   owner: string
   zone?: string
 }) {
-  const Title = standalone ? 'h1' : 'h2'
+  const Calendar = standalone ? 'div' : Fragment
+  const Container = standalone ? 'section' : Card
   const { client } = useAuth()
   const [annual, yearView] = useState(false),
     [selected, selectDay] = useState('')
@@ -182,16 +185,66 @@ export function Tracker({
     edit(mode)
     dialog.current?.showModal()
   }
+
+  const menu = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!standalone) return
+    function dismiss(event: PointerEvent) {
+      if (
+        menu.current?.open &&
+        event.target instanceof Node &&
+        !menu.current.contains(event.target)
+      )
+        menu.current.open = false
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [standalone])
+  const selectedMonth = first.toLocaleDateString('de-DE', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  const atCurrent = annual ? year === current.slice(0, 4) : month === current
+  const switchTracker = (value: string) => {
+    selectDay('')
+    pick(value)
+    if (menu.current) menu.current.open = false
+  }
+  const periodButtons = (
+    <div className={standalone ? 'track-period' : 'flex justify-center gap-4 text-sm'}>
+      {['Monat', 'Jahr'].map((label, i) => (
+        <button
+          key={label}
+          aria-pressed={annual === !!i}
+          className="px-3"
+          onClick={() => yearView(!!i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
   return (
-    <Card className="dash-panel tracker">
-      <Title className="dash-line mb-4">
-        Aktivitätstracker
-        {rows && (
-          <button disabled={busy} aria-label="Tracker erstellen" onClick={() => open('create')}>
-            <Plus size={20} />
-          </button>
-        )}
-      </Title>
+    <Container className={standalone ? 'tracker tracker-page module-page' : 'dash-panel tracker'}>
+      {standalone ? (
+        <div className="track-head">
+          <PageHeader title="Aktivitätstracker" />
+          <Button disabled={!rows || busy} onClick={() => open('create')}>
+            <Plus size={18} />
+            Neuer Tracker
+          </Button>
+        </div>
+      ) : (
+        <h2 className="dash-line mb-4">
+          Aktivitätstracker
+          {rows && (
+            <button disabled={busy} aria-label="Tracker erstellen" onClick={() => open('create')}>
+              <Plus size={20} />
+            </button>
+          )}
+        </h2>
+      )}
       {error && (
         <p role="alert">
           {error}{' '}
@@ -206,202 +259,339 @@ export function Tracker({
         </p>
       )}
       {!rows && !error && <p role="status">Wird geladen …</p>}
-      {rows && !row && (
+      {rows && !row && standalone && (
+        <Card>
+          <p className="text-muted">Noch keine Tracker</p>
+        </Card>
+      )}
+      {rows && !row && !standalone && (
         <Button variant="secondary" onClick={() => open('create')}>
           Ersten Tracker erstellen
         </Button>
       )}
       {row && (
         <fieldset disabled={busy} className="min-w-0">
-          <div className="dash-line">
-            <select
-              aria-label="Tracker"
-              className="min-w-0 flex-1 truncate"
-              value={row.id}
-              onChange={(e) => {
-                selectDay('')
-                pick(e.target.value)
-              }}
-            >
-              {rows?.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                  {r.archived ? ' (Archiv)' : ''}
-                </option>
-              ))}
-            </select>
-            <button aria-label="Tracker verwalten" onClick={() => open('rename')}>
-              <Settings2 size={18} />
-            </button>
-          </div>
-          <div className="flex justify-center gap-4 text-sm">
-            {['Monat', 'Jahr'].map((label, i) => (
-              <button
-                key={label}
-                aria-pressed={annual === !!i}
-                className="px-3"
-                onClick={() => yearView(!!i)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {annual ? (
+          {standalone ? (
             <>
-              <div className="dash-line">
-                <button
-                  aria-label="Vorheriges Jahr"
-                  disabled={year === '0001'}
-                  onClick={() => choose(shift(month, -12))}
-                >
-                  <ChevronLeft />
-                </button>
-                <button onClick={() => choose('')}>{year}</button>
-                <button
-                  disabled={year >= current.slice(0, 4)}
-                  aria-label="Nächstes Jahr"
-                  onClick={() => choose(shift(month, 12) > current ? '' : shift(month, 12))}
-                >
-                  <ChevronRight />
-                </button>
-              </div>
-              <div className="tracker-year">
-                {Array.from({ length: 12 }, (_, i) => {
-                  const key = shift(year + '-01', i),
-                    start = new Date(key + '-01T12:00Z'),
-                    length = new Date(
-                      Date.parse(shift(key, 1) + '-01T12:00Z') - 86400000,
-                    ).getUTCDate()
-                  return (
+              <div className="track-switch">
+                <ModuleTabs label="Tracker auswählen">
+                  {rows?.map((r) => (
                     <button
-                      key={key}
-                      disabled={key > current}
-                      onClick={() => {
-                        choose(key)
-                        yearView(false)
-                      }}
+                      key={r.id}
+                      aria-current={row.id === r.id ? 'page' : undefined}
+                      onClick={() => switchTracker(r.id)}
                     >
-                      <span>
-                        {start.toLocaleDateString('de-DE', { month: 'short', timeZone: 'UTC' })} ·{' '}
-                        {[...marks].reduce((n, [date, q]) => (date.startsWith(key) ? n + q : n), 0)}
-                      </span>
-                      <span className="grid grid-cols-7 gap-[2px]">
-                        {Array.from({ length }, (_, d) => {
-                          const date = key + '-' + String(d + 1).padStart(2, '0'),
-                            amount = marks.get(date)
-                          return (
-                            <span
-                              key={date}
-                              style={
-                                d
-                                  ? undefined
-                                  : { gridColumnStart: ((start.getUTCDay() + 6) % 7) + 1 }
-                              }
-                              className={amount ? 'bg-primary' : 'bg-line'}
-                              title={String(d + 1) + (amount ? ' · ' + amount + '×' : '')}
-                            >
-                              {amount && (
-                                <span className="sr-only">
-                                  {d + 1}. Tag: {amount}×
-                                </span>
-                              )}
-                            </span>
-                          )
-                        })}
-                      </span>
+                      {r.name}
+                      {r.archived ? ' (Archiv)' : ''}
                     </button>
-                  )
-                })}
+                  ))}
+                </ModuleTabs>
+                <details
+                  ref={menu}
+                  className="track-menu"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.currentTarget.open = false
+                      e.currentTarget.querySelector('summary')?.focus()
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+                      e.currentTarget.open = false
+                  }}
+                >
+                  <summary aria-label="Tracker verwalten">
+                    <MoreHorizontal size={21} />
+                  </summary>
+                  <div
+                    onClick={() => {
+                      if (menu.current) menu.current.open = false
+                    }}
+                  >
+                    <button onClick={() => open('rename')}>Bearbeiten</button>
+                    <button onClick={() => void save(row.archived ? 'restore' : 'archive')}>
+                      {row.archived ? 'Reaktivieren' : 'Archivieren'}
+                    </button>
+                    <button className="track-delete" onClick={() => void save('delete')}>
+                      Löschen
+                    </button>
+                  </div>
+                </details>
+              </div>
+              <div className="track-stats" aria-live="polite">
+                <Card>
+                  <StatValue label="Aktive Tage" value={included.length} />
+                </Card>
+                <Card>
+                  <StatValue label="Durchführungen" value={total} />
+                </Card>
               </div>
             </>
           ) : (
-            <>
-              <div className="dash-line my-1">
-                <button
-                  disabled={month <= '0001-01'}
-                  aria-label="Vorheriger Monat"
-                  onClick={() => choose(shift(month, -1))}
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button aria-label="Zum aktuellen Monat" onClick={() => choose('')}>
-                  {first.toLocaleDateString('de-DE', {
-                    month: 'long',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  })}
-                </button>
-                <button
-                  aria-label="Nächster Monat"
-                  disabled={month >= current}
-                  onClick={() => choose(next === current ? '' : next)}
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </div>
-              <div className="grid grid-cols-7 text-center">
-                {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => (
-                  <span key={w} className="text-sm text-muted">
-                    {w}
-                  </span>
+            <div className="dash-line">
+              <select
+                aria-label="Tracker"
+                className="min-w-0 flex-1 truncate"
+                value={row.id}
+                onChange={(e) => {
+                  selectDay('')
+                  pick(e.target.value)
+                }}
+              >
+                {rows?.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                    {r.archived ? ' (Archiv)' : ''}
+                  </option>
                 ))}
-                {Array.from({ length: days }, (_, i) => {
-                  const date = month + '-' + String(i + 1).padStart(2, '0'),
-                    marked = marks.has(date)
-                  return (
-                    <button
-                      key={date}
-                      style={i ? undefined : { gridColumnStart: ((first.getUTCDay() + 6) % 7) + 1 }}
-                      aria-label={
-                        date.split('-').reverse().join('.') +
-                        (marked ? ' · ' + marks.get(date) + '×' : '')
-                      }
-                      aria-pressed={marked}
-                      aria-current={date === today ? 'date' : undefined}
-                      disabled={row.archived || date > today}
-                      onClick={() => {
-                        selectDay(date)
-                        void save(row.multiple ? 'increment' : marked ? 'decrement' : 'mark', date)
-                      }}
-                    >
-                      {i + 1}
-                      {marked && (row.multiple || marks.get(date)! > 1) && (
-                        <small className="block leading-none">{marks.get(date)}×</small>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-              {row.multiple && !row.archived && (
-                <div className="dash-line">
+              </select>
+              <button aria-label="Tracker verwalten" onClick={() => open('rename')}>
+                <Settings2 size={18} />
+              </button>
+            </div>
+          )}
+          <Calendar {...(standalone ? { className: 'track-calendar' } : {})}>
+            {standalone ? (
+              <div className="track-toolbar">
+                {periodButtons}
+                <div className="track-date">
                   <button
-                    aria-label="Durchführung entfernen"
-                    disabled={!count}
-                    onClick={() => void save('decrement', focusDay)}
+                    aria-label={annual ? 'Vorheriges Jahr' : 'Vorheriger Monat'}
+                    disabled={annual ? year === '0001' : month <= '0001-01'}
+                    onClick={() => choose(shift(month, annual ? -12 : -1))}
                   >
-                    −
+                    <ChevronLeft size={18} />
                   </button>
-                  <span>
-                    {focusDay.split('-').reverse().join('.')} · {count}×
-                  </span>
+                  <h2 aria-live="polite">{annual ? year : selectedMonth}</h2>
                   <button
-                    aria-label="Durchführung hinzufügen"
-                    disabled={focusDay > today}
-                    onClick={() => void save('increment', focusDay)}
+                    aria-label={annual ? 'Nächstes Jahr' : 'Nächster Monat'}
+                    disabled={annual ? year >= current.slice(0, 4) : month >= current}
+                    onClick={() => {
+                      const target = shift(month, annual ? 12 : 1)
+                      choose(target >= current ? '' : target)
+                    }}
                   >
-                    +
+                    <ChevronRight size={18} />
                   </button>
                 </div>
-              )}
-            </>
+                {!atCurrent && (
+                  <button className="track-reset" onClick={() => choose('')}>
+                    Heute
+                  </button>
+                )}
+              </div>
+            ) : (
+              periodButtons
+            )}
+            {annual ? (
+              <>
+                {!standalone && (
+                  <div className="dash-line">
+                    <button
+                      aria-label="Vorheriges Jahr"
+                      disabled={year === '0001'}
+                      onClick={() => choose(shift(month, -12))}
+                    >
+                      <ChevronLeft />
+                    </button>
+                    <button onClick={() => choose('')}>{year}</button>
+                    <button
+                      disabled={year >= current.slice(0, 4)}
+                      aria-label="Nächstes Jahr"
+                      onClick={() => choose(shift(month, 12) > current ? '' : shift(month, 12))}
+                    >
+                      <ChevronRight />
+                    </button>
+                  </div>
+                )}
+                {standalone && (
+                  <div className="heat-key" aria-label="Durchführungen pro Tag">
+                    Pro Tag
+                    {['0', '1', '2', '3', '4+'].map((label, i) => (
+                      <span key={label}>
+                        <i data-heat={i} />
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="tracker-year">
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const key = shift(year + '-01', i),
+                      start = new Date(key + '-01T12:00Z'),
+                      length = new Date(
+                        Date.parse(shift(key, 1) + '-01T12:00Z') - 86400000,
+                      ).getUTCDate()
+                    const monthLabel = start.toLocaleDateString('de-DE', {
+                      month: standalone ? 'long' : 'short',
+                      timeZone: 'UTC',
+                    })
+                    const executions = [...marks].reduce(
+                      (n, [date, q]) => (date.startsWith(key) ? n + q : n),
+                      0,
+                    )
+                    return (
+                      <button
+                        aria-label={
+                          standalone
+                            ? monthLabel +
+                              ' ' +
+                              year +
+                              ' · ' +
+                              executions +
+                              (executions === 1 ? ' Durchführung' : ' Durchführungen')
+                            : undefined
+                        }
+                        key={key}
+                        disabled={!standalone && key > current}
+                        onClick={() => {
+                          choose(key)
+                          yearView(false)
+                        }}
+                      >
+                        <span>
+                          {standalone ? (
+                            <>
+                              {monthLabel}
+                              <span className="month-count">{executions}</span>
+                            </>
+                          ) : (
+                            <>
+                              {monthLabel} · {executions}
+                            </>
+                          )}
+                        </span>
+                        <span className="grid grid-cols-7 gap-[2px]">
+                          {Array.from({ length }, (_, d) => {
+                            const date = key + '-' + String(d + 1).padStart(2, '0'),
+                              amount = marks.get(date)
+                            return (
+                              <span
+                                key={date}
+                                style={
+                                  d
+                                    ? undefined
+                                    : { gridColumnStart: ((start.getUTCDay() + 6) % 7) + 1 }
+                                }
+                                className={
+                                  standalone ? 'heat-cell' : amount ? 'bg-primary' : 'bg-line'
+                                }
+                                data-heat={standalone ? Math.min(4, amount ?? 0) : undefined}
+                                data-today={standalone && date === today ? true : undefined}
+                                title={String(d + 1) + (amount ? ' · ' + amount + '×' : '')}
+                              >
+                                {amount && (
+                                  <span className="sr-only">
+                                    {d + 1}. Tag: {amount}×
+                                  </span>
+                                )}
+                              </span>
+                            )
+                          })}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                {!standalone && (
+                  <div className="dash-line my-1">
+                    <button
+                      disabled={month <= '0001-01'}
+                      aria-label="Vorheriger Monat"
+                      onClick={() => choose(shift(month, -1))}
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button aria-label="Zum aktuellen Monat" onClick={() => choose('')}>
+                      {first.toLocaleDateString('de-DE', {
+                        month: 'long',
+                        year: 'numeric',
+                        timeZone: 'UTC',
+                      })}
+                    </button>
+                    <button
+                      aria-label="Nächster Monat"
+                      disabled={month >= current}
+                      onClick={() => choose(next === current ? '' : next)}
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+                <div className="grid grid-cols-7 text-center">
+                  {weekdays.map((w) => (
+                    <span key={w} className="text-sm text-muted">
+                      {w}
+                    </span>
+                  ))}
+                  {Array.from({ length: days }, (_, i) => {
+                    const date = month + '-' + String(i + 1).padStart(2, '0'),
+                      marked = marks.has(date)
+                    return (
+                      <button
+                        key={date}
+                        style={
+                          i ? undefined : { gridColumnStart: ((first.getUTCDay() + 6) % 7) + 1 }
+                        }
+                        aria-label={
+                          date.split('-').reverse().join('.') +
+                          (marked ? ' · ' + marks.get(date) + '×' : '')
+                        }
+                        aria-pressed={marked}
+                        aria-current={date === today ? 'date' : undefined}
+                        disabled={row.archived || date > today}
+                        onClick={() => {
+                          selectDay(date)
+                          void save(
+                            row.multiple ? 'increment' : marked ? 'decrement' : 'mark',
+                            date,
+                          )
+                        }}
+                      >
+                        {i + 1}
+                        {marked && (row.multiple || marks.get(date)! > 1) && (
+                          <small className="block leading-none">{marks.get(date)}×</small>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+                {row.multiple && !row.archived && (
+                  <div className="dash-line">
+                    <button
+                      aria-label="Durchführung entfernen"
+                      disabled={!count}
+                      onClick={() => void save('decrement', focusDay)}
+                    >
+                      −
+                    </button>
+                    <span>
+                      {focusDay.split('-').reverse().join('.')} · {count}×
+                    </span>
+                    <button
+                      aria-label="Durchführung hinzufügen"
+                      disabled={focusDay > today}
+                      onClick={() => void save('increment', focusDay)}
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </Calendar>
+          {!standalone && (
+            <div className="dash-line text-sm text-muted mt-2">
+              <span aria-live="polite">
+                {included.length} {included.length === 1 ? 'Tag' : 'Tage'} · {total}{' '}
+                {total === 1 ? 'Durchführung' : 'Durchführungen'}
+              </span>
+              {chosen && <button onClick={() => choose('')}>Heute</button>}
+            </div>
           )}
-          <div className="dash-line text-sm text-muted mt-2">
-            <span aria-live="polite">
-              {included.length} {included.length === 1 ? 'Tag' : 'Tage'} · {total}{' '}
-              {total === 1 ? 'Durchführung' : 'Durchführungen'}
-            </span>
-            {chosen && <button onClick={() => choose('')}>Heute</button>}
-          </div>
         </fieldset>
       )}
       <dialog
@@ -450,7 +640,7 @@ export function Tracker({
                   Abbrechen
                 </Button>
               </div>
-              {action === 'rename' && (
+              {!standalone && action === 'rename' && (
                 <div className="dash-line border-t border-line">
                   <button
                     type="button"
@@ -467,6 +657,6 @@ export function Tracker({
           </form>
         )}
       </dialog>
-    </Card>
+    </Container>
   )
 }

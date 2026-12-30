@@ -49,15 +49,15 @@ it('zeigt Laden und anschließend eine echte leere Historie', async () => {
   render(tree())
   expect(screen.getByText('Körperdaten werden geladen …')).toBeInTheDocument()
   await act(async () => resolve(empty))
-  expect(await screen.findByText(/Noch keine Messungen vorhanden/)).toBeInTheDocument()
-  expect(screen.getAllByText('Nicht verfügbar').length).toBeGreaterThan(0)
+  expect(await screen.findByText(/Noch keine gültigen Messwerte/)).toBeInTheDocument()
+  expect(screen.getAllByText('–').length).toBeGreaterThan(0)
 })
 it('zeigt Ladefehler und ermöglicht erneutes Laden', async () => {
   mock.load.mockRejectedValueOnce(Error('network'))
   render(tree())
   expect(await screen.findByRole('alert')).toHaveTextContent('konnten nicht geladen')
   fireEvent.click(screen.getByRole('button', { name: 'Erneut laden' }))
-  expect(await screen.findByText(/Noch keine Messungen vorhanden/)).toBeInTheDocument()
+  expect(await screen.findByText(/Noch keine gültigen Messwerte/)).toBeInTheDocument()
 })
 async function openForm() {
   await waitFor(() =>
@@ -109,6 +109,7 @@ it('behält bei Speicherfehler den Entwurf und dieselbe Anfrage-ID für einen un
 it('lädt aktuelle Messwerte, korrigiert mit Revision und bestätigt Löschungen', async () => {
   mock.load.mockResolvedValue(filled)
   render(tree())
+  fireEvent.click(await screen.findByText('Weitere Messwerte'))
   await screen.findByText('Synthetische Messung A')
   expect(screen.getByText('Körpergewicht: 81 kg · Gemessen')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Korrigieren' }))
@@ -151,11 +152,12 @@ it('lädt bei einem Revisionskonflikt den aktuellen Stand und zeigt keinen falsc
   mock.load.mockResolvedValueOnce(filled).mockResolvedValue(empty)
   mock.saveMeasurement.mockRejectedValue(new BodyError('40001'))
   render(tree())
+  fireEvent.click(await screen.findByText('Weitere Messwerte'))
   await screen.findByText('Synthetische Messung A')
   fireEvent.click(screen.getByRole('button', { name: 'Korrigieren' }))
   fireEvent.click(screen.getByRole('button', { name: 'Messung speichern' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('anderen Gerät')
-  expect(await screen.findByText(/Noch keine Messungen vorhanden/)).toBeInTheDocument()
+  expect(await screen.findByText(/Noch keine gültigen Messwerte/)).toBeInTheDocument()
   expect(screen.queryByText('Gespeichert.')).not.toBeInTheDocument()
 })
 it('verwirft fremde Entwürfe und verspätete Antworten beim Nutzerwechsel', async () => {
@@ -164,12 +166,38 @@ it('verwirft fremde Entwürfe und verspätete Antworten beim Nutzerwechsel', asy
   const view = render(tree())
   await waitFor(() => expect(mock.load).toHaveBeenCalledTimes(1))
   view.rerender(tree('B'))
-  await screen.findByText(/Noch keine Messungen vorhanden/)
+  await screen.findByText(/Noch keine gültigen Messwerte/)
   await act(async () => resolve(filled))
   expect(screen.queryByText('Synthetische Messung A')).not.toBeInTheDocument()
   await openForm()
   fireEvent.change(screen.getByLabelText('Körpergewicht (kg)'), { target: { value: '81' } })
   view.rerender(tree('C'))
-  await screen.findByText(/Noch keine Messungen vorhanden/)
+  await screen.findByText(/Noch keine gültigen Messwerte/)
   expect(screen.queryByLabelText('Körpergewicht (kg)')).not.toBeInTheDocument()
+})
+
+it('korrigiert ausschließlich die ausgewählte ältere Messung', async () => {
+  const newer = {
+    ...record,
+    id: 'version-2',
+    measurement_id: 'synthetic-2',
+    measured_at: '2026-01-02T10:00:00Z',
+    notes: 'Synthetische Messung B',
+  }
+  mock.load.mockResolvedValue({ ...filled, current: [newer, record], versions: [newer, record] })
+  render(tree())
+  fireEvent.click(await screen.findByText('Weitere Messwerte'))
+  expect(screen.getByText(newer.notes)).toBeVisible()
+  fireEvent.change(screen.getByRole('combobox', { name: 'Messung bearbeiten' }), {
+    target: { value: record.measurement_id },
+  })
+  expect(screen.getByText(record.notes)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Korrigieren' }))
+  fireEvent.change(screen.getByLabelText('Körpergewicht (kg)'), { target: { value: '82' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Messung speichern' }))
+  await screen.findByText('Gespeichert.')
+  expect(mock.saveMeasurement.mock.calls[0][0]).toMatchObject({
+    p_measurement_id: record.measurement_id,
+    p_expected_revision: record.revision,
+  })
 })

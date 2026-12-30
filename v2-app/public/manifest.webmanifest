@@ -1,0 +1,10 @@
+{
+  "id": "/",
+  "name": "Health OS 2027",
+  "short_name": "Health OS",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/health-os.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

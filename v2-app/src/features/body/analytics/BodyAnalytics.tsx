@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Card, ErrorState, Input, ProgressBar, Select } from '../../../components/ui'
+import { Card, Input, ProgressBar, Select } from '../../../components/ui'
 import { formatNumber, metrics, type BodySnapshot } from '../model'
 import { BodyChart } from './BodyChart'
 import { analyzeBody } from './analyze'
@@ -76,7 +76,7 @@ export function BodyAnalytics({
   const unit = metric === 'bmi' ? 'kg/m²' : metrics.find((m) => m.code === metric)!.unit
   const label = metric === 'bmi' ? 'BMI (berechnet)' : metrics.find((m) => m.code === metric)!.label
   const number = (value: number | null | undefined, suffix = unit) =>
-    value === null || value === undefined ? 'Nicht verfügbar' : `${formatNumber(value)} ${suffix}`
+    value === null || value === undefined ? '–' : `${formatNumber(value)} ${suffix}`
   const latest = weightResult.latest
   const rawInRange = result.all.filter((p) => p.day >= period.start && p.day <= period.end)
   const hasAvailableData =
@@ -84,19 +84,14 @@ export function BodyAnalytics({
     (metric === 'weight' && [...result.seven, ...result.thirty].some((p) => p.value !== null))
   return (
     <section aria-label="Körperanalysen" className="space-y-4">
-      <div
-        hidden={Boolean(periodError || windowError)}
-        className="grid gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3"
-      >
+      <div hidden={Boolean(periodError || windowError)} className="body-strip">
         <div>
           <p className="flex min-h-11 items-center text-sm text-muted">
             {period.end === today ? 'Aktuelles Gewicht' : 'Gewicht am Zeitraumende'}
           </p>
           <p className="mt-1 text-3xl font-semibold">{number(latest?.value, 'kg')}</p>
           <p className="mt-1 text-xs text-muted">
-            {latest
-              ? `${displayDay(latest.day)} · ${sourceLabel(latest.source)}`
-              : 'Noch keine Gewichtsmessung.'}
+            {latest ? `${displayDay(latest.day)} · ${sourceLabel(latest.source)}` : null}
           </p>
         </div>
         <div>
@@ -104,20 +99,12 @@ export function BodyAnalytics({
             Mittel der repräsentativen Tagesgewichte in den letzten sieben Kalendertagen bis zum
             Zeitraumende. Mindestens vier Messtage; fehlende Tage werden nicht ergänzt. Messfenster{' '}
             {window.start}–{window.end} Uhr in {timezone}.
-            <p>
-              Veränderungsrate: lineare Regression über höchstens 90 Kalendertage, keine Prognose.
-            </p>
           </BodyInfo>
           <p className="mt-1 text-2xl font-semibold">
             {number(weightResult.endSeven?.value, 'kg')}
           </p>
-          <p className="mt-1 text-xs text-muted">
-            {weightResult.rate
-              ? number(weightResult.rate.weekly, 'kg/Woche')
-              : `${weightResult.endSeven?.count ?? 0}/7 Messtage · mindestens 4 erforderlich`}
-          </p>
         </div>
-        <div className="min-[360px]:col-span-2 lg:col-span-1">
+        <div className="min-w-0">
           <BodyInfo label="Zielfortschritt">
             Rechnerischer Fortschritt zwischen Ausgangs- und Zielgewicht, keine medizinische
             Bewertung. Grundlage:{' '}
@@ -126,13 +113,13 @@ export function BodyAnalytics({
           </BodyInfo>
           <p className="mt-2 text-xl font-semibold">
             {!progress
-              ? 'Kein Ziel eingerichtet'
+              ? '–'
               : progress.maintenance
                 ? 'Gewichtserhaltung'
                 : !progress.started
                   ? 'Ziel noch nicht gestartet'
                   : progress.percent === null
-                    ? 'Keine Daten'
+                    ? '–'
                     : `${formatNumber(progress.percent)} %`}
           </p>
           {progress && (
@@ -151,11 +138,23 @@ export function BodyAnalytics({
           )}
         </div>
       </div>
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-xl font-semibold">Körperverlauf</h2>
+      <Card className="body-chart-panel">
+        <div className="body-controls">
+          <h2 className="sr-only">Körperverlauf</h2>
           <label className="text-sm">
-            Zeitraum
+            <span className="sr-only">Messwert im Diagramm</span>
+            <Select value={metric} onChange={(e) => setMetric(e.target.value as AnalysisMetric)}>
+              {metrics.map((m) => (
+                <option value={m.code} key={m.code}>
+                  {m.label} ({m.unit})
+                </option>
+              ))}
+              <option value="bmi">BMI (kg/m², berechnet)</option>
+            </Select>
+          </label>
+
+          <label className="text-sm">
+            <span className="sr-only">Zeitraum</span>
             <Select value={choice} onChange={(e) => setChoice(e.target.value as PeriodChoice)}>
               {[
                 ['7', '7 Tage'],
@@ -195,58 +194,47 @@ export function BodyAnalytics({
             </label>
           </div>
         )}
-        <label className="block max-w-lg text-sm">
-          Messwert im Diagramm
-          <Select value={metric} onChange={(e) => setMetric(e.target.value as AnalysisMetric)}>
-            {metrics.map((m) => (
-              <option value={m.code} key={m.code}>
-                {m.label} ({m.unit})
-              </option>
-            ))}
-            <option value="bmi">BMI (kg/m², berechnet)</option>
-          </Select>
-        </label>
-        <details className="text-sm">
-          <summary className="min-h-11 cursor-pointer py-3">Tagesauswahl und Messfenster</summary>
-          <p className="max-w-prose text-muted">
-            Je Tag in {timezone}: erste gültige Gewichtsmessung im Fenster (Start einschließlich,
-            Ende ausschließlich), sonst früheste Messung. Bei gleicher Uhrzeit entscheidet die
-            stabile Messungs-ID. Andere Messwerte stammen ausschließlich aus derselben Tagesmessung;
-            fehlende Werte bleiben Lücken. Einzelmessungen bleiben vollständig in der Historie.
-            Änderungen des Fensters gelten nur für diese Ansicht und werden nicht gespeichert.
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label>
-              Messfenster von
-              <Input
-                type="time"
-                value={window.start}
-                onChange={(e) => setWindow({ ...window, start: e.target.value })}
-              />
-            </label>
-            <label>
-              Messfenster bis
-              <Input
-                type="time"
-                value={window.end}
-                onChange={(e) => setWindow({ ...window, end: e.target.value })}
-              />
-            </label>
-          </div>
-        </details>
-        {periodError || windowError ? (
-          <ErrorState>{periodError || 'Bitte eine Startzeit vor der Endzeit wählen.'}</ErrorState>
-        ) : (
-          <BodyChart
-            key={`${metric}-${choice}-${period.start}-${period.end}`}
-            series={result.series}
-            period={period}
-            title={`${label} im Zeitverlauf`}
-            unit={unit}
-            hasMeasurements={hasAvailableData}
-            collapseControls
-          />
-        )}
+        <BodyChart
+          key={`${metric}-${choice}-${period.start}-${period.end}`}
+          series={result.series}
+          period={period}
+          title={`${label} im Zeitverlauf`}
+          unit={unit}
+          hasMeasurements={hasAvailableData}
+          settings={
+            <div className="window-options">
+              <p className="max-w-prose text-muted">
+                Je Tag in {timezone}: erste gültige Gewichtsmessung im Fenster (Start
+                einschließlich, Ende ausschließlich), sonst früheste Messung. Bei gleicher Uhrzeit
+                entscheidet die stabile Messungs-ID. Andere Messwerte stammen ausschließlich aus
+                derselben Tagesmessung; fehlende Werte bleiben Lücken. Einzelmessungen bleiben
+                vollständig in der Historie. Änderungen des Fensters gelten nur für diese Ansicht
+                und werden nicht gespeichert.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label>
+                  Messfenster von
+                  <Input
+                    type="time"
+                    value={window.start}
+                    onChange={(e) => setWindow({ ...window, start: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Messfenster bis
+                  <Input
+                    type="time"
+                    value={window.end}
+                    onChange={(e) => setWindow({ ...window, end: e.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          }
+          validation={
+            periodError || (windowError ? 'Bitte eine Startzeit vor der Endzeit wählen.' : '')
+          }
+        />
         {metric === 'weight' &&
           result.series.find((s) => s.id === 'target')?.points.length === 1 && (
             <BodyInfo
@@ -258,62 +246,111 @@ export function BodyAnalytics({
               Zielpfad.
             </BodyInfo>
           )}
-        <details className="text-xs text-muted">
-          <summary className="min-h-11 cursor-pointer py-3">Berechnungsregeln</summary>
-          <p className="max-w-prose">
-            7-Tage-Mittel ab 4 Messtagen, 30-Tage-Mittel ab 15 Messtagen; technische Produktregeln,
-            keine medizinischen Grenzwerte. Statistiken gewichten jeden repräsentativen Tag gleich.
-            Geschätzte Waagenwerte bleiben Schätzungen. Der Zielpfad ist nur eine rechnerische
-            Orientierung.
-          </p>
-        </details>
       </Card>
-      <details hidden={Boolean(periodError || windowError)} className="border-t border-line py-2">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-          Ziel, Veränderungsraten und Prognose
-        </summary>
-        <p className="my-2 text-sm text-muted">
-          Stand {displayDay(period.end)}. Historische Ziele werden anhand des damals gespeicherten
-          Konfigurationsstands gewählt. Ohne 7-Tage-Trend wird die letzte Einzelmessung ausdrücklich
-          verwendet; sie kann älter sein.
-        </p>
-        {progress ? (
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <div className="body-analysis-grid" hidden={Boolean(periodError || windowError)}>
+        <Card>
+          <h2>Zielentwicklung</h2>
+          {progress ? (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {[
+                ['Ausgangsgewicht', number(progress.goal.baseline_weight_kg, 'kg')],
+                [
+                  'Startdatum',
+                  progress.goal.start_date ? displayDay(progress.goal.start_date) : 'Nicht gesetzt',
+                ],
+                ['Aktueller Bezugswert', number(progress.current, 'kg')],
+                ['Gewichtsveränderung', number(progress.changed, 'kg')],
+                ['Verbleibende Veränderung', number(progress.remainingWeight, 'kg')],
+                [
+                  'Zieltermin',
+                  progress.goal.target_date
+                    ? displayDay(progress.goal.target_date)
+                    : 'Kein Zieltermin',
+                ],
+                [
+                  'Verbleibende Zeit',
+                  progress.remaining === null
+                    ? 'Kein Zieltermin'
+                    : progress.remaining < 0
+                      ? `Zieltermin seit ${-progress.remaining} Tagen überschritten`
+                      : `${progress.remaining} Tage`,
+                ],
+                ['Rechnerisch noch erforderlich', number(progress.requiredWeekly, 'kg/Woche')],
+                ['Abweichung vom linearen Zielpfad', number(progress.deviation, 'kg')],
+                [
+                  'Zielstatus',
+                  !progress.started
+                    ? 'Noch nicht gestartet'
+                    : progress.maintenance
+                      ? 'Erhaltung: Abstand zum Ziel statt Prozentwert'
+                      : progress.reached
+                        ? 'Rechnerisch erreicht'
+                        : 'Noch nicht erreicht',
+                ],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-sm text-muted">Kein Ziel eingerichtet</p>
+          )}
+        </Card>
+        <div className="body-rates">
+          <Card>
+            <h2>Veränderungsraten</h2>
+            <h3>Langfristig · bis zu 90 Tage</h3>
+            {weightResult.rate ? (
+              <dl className="grid gap-3 grid-cols-2">
+                <div>
+                  <dt>Pro Woche</dt>
+                  <dd>{number(weightResult.rate.weekly, 'kg')}</dd>
+                </div>
+                <div>
+                  <dt>Pro Monat</dt>
+                  <dd>{number(weightResult.rate.monthly, 'kg')}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-sm text-muted">
+                Mindestens vier Messtage über sieben Kalendertage erforderlich.
+              </p>
+            )}
+          </Card>
+          <Card>
+            <h2>Prognose</h2>
+            <p className="mt-3 text-sm" data-testid="forecast">
+              {weightResult.forecast.date
+                ? `Bedingte Zielschätzung: ungefähr ${displayDay(weightResult.forecast.date)}. `
+                : 'Keine Zielprognose: '}
+              {weightResult.forecast.reason}
+            </p>
+            {weightResult.forecast.fit && (
+              <p className="mt-2 text-sm text-muted">
+                Prognosebasis: {weightResult.forecast.fit.count} repräsentative Messtage über{' '}
+                {weightResult.forecast.fit.span} Kalendertage, innerhalb der letzten höchstens 90
+                Tage und ab Zielstart.
+              </p>
+            )}
+          </Card>
+        </div>
+        <Card>
+          <h2>Statistik</h2>
+          <h3 className="my-3 font-semibold">
+            {label} · {displayDay(period.start)} bis {displayDay(period.end)}
+          </h3>
+          <dl className="grid gap-3 text-sm sm:grid-cols-3">
             {[
-              ['Ausgangsgewicht', number(progress.goal.baseline_weight_kg, 'kg')],
-              [
-                'Startdatum',
-                progress.goal.start_date ? displayDay(progress.goal.start_date) : 'Nicht gesetzt',
-              ],
-              ['Aktueller Bezugswert', number(progress.current, 'kg')],
-              ['Gewichtsveränderung', number(progress.changed, 'kg')],
-              ['Verbleibende Veränderung', number(progress.remainingWeight, 'kg')],
-              [
-                'Zieltermin',
-                progress.goal.target_date
-                  ? displayDay(progress.goal.target_date)
-                  : 'Kein Zieltermin',
-              ],
-              [
-                'Verbleibende Zeit',
-                progress.remaining === null
-                  ? 'Kein Zieltermin'
-                  : progress.remaining < 0
-                    ? `Zieltermin seit ${-progress.remaining} Tagen überschritten`
-                    : `${progress.remaining} Tage`,
-              ],
-              ['Rechnerisch noch erforderlich', number(progress.requiredWeekly, 'kg/Woche')],
-              ['Abweichung vom linearen Zielpfad', number(progress.deviation, 'kg')],
-              [
-                'Zielstatus',
-                !progress.started
-                  ? 'Noch nicht gestartet'
-                  : progress.maintenance
-                    ? 'Erhaltung: Abstand zum Ziel statt Prozentwert'
-                    : progress.reached
-                      ? 'Rechnerisch erreicht'
-                      : 'Noch nicht erreicht',
-              ],
+              ['Gültige Einzelmessungen', String(result.stats.measurements)],
+              ['Repräsentative Messtage', String(result.stats.days)],
+              ['Durchschnitt', number(result.stats.mean)],
+              ['Median', number(result.stats.median)],
+              ['Minimum', number(result.stats.min)],
+              ['Maximum', number(result.stats.max)],
+              ['Veränderung erster → letzter Tag', number(result.stats.change)],
+              ['Datenvollständigkeit', `${formatNumber(result.stats.coverage * 100)} %`],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-muted">{label}</dt>
@@ -321,121 +358,35 @@ export function BodyAnalytics({
               </div>
             ))}
           </dl>
-        ) : (
-          <p className="text-sm text-muted">Noch kein Gewichtsziel eingerichtet.</p>
-        )}
-        <p className="mt-4 text-sm">
-          Beobachtete Rate (letzte höchstens 90 Kalendertage):{' '}
-          {weightResult.rate
-            ? `${number(weightResult.rate.weekly, 'kg/Woche')} · ${number(weightResult.rate.monthly, 'kg/Monat')}`
-            : 'Mindestens vier Messtage über sieben Kalendertage erforderlich.'}
-        </p>
-        <p className="mt-3 text-sm" data-testid="forecast">
-          {weightResult.forecast.date
-            ? `Bedingte Zielschätzung: ungefähr ${displayDay(weightResult.forecast.date)}. `
-            : 'Keine Zielprognose: '}
-          {weightResult.forecast.reason}
-        </p>
-        {weightResult.forecast.fit && (
-          <p className="mt-2 text-sm text-muted">
-            Prognosebasis: {weightResult.forecast.fit.count} repräsentative Messtage über{' '}
-            {weightResult.forecast.fit.span} Kalendertage, innerhalb der letzten höchstens 90 Tage
-            und ab Zielstart.
-          </p>
-        )}
-        <p className="mt-2 max-w-prose text-xs text-muted">
-          Lineare Regression auf tatsächlichen Tagesabständen; Monat = 30,4375 Tage. Prognose ab 14
-          Messtagen über 28 Kalendertage, letzter Messung höchstens 7 Tage alt und hinreichend
-          stabiler Richtung. Keine Aussage über tatsächlich aufgebaute Muskel- oder Fettmasse.
-        </p>
-      </details>
-      <details hidden={Boolean(periodError || windowError)} className="border-t border-line py-2">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-          Statistik und Monatsvergleich
-        </summary>
-        <h3 className="my-3 font-semibold">
-          {label} · {displayDay(period.start)} bis {displayDay(period.end)}
-        </h3>
-        <dl className="grid gap-3 text-sm sm:grid-cols-3">
-          {[
-            ['Gültige Einzelmessungen', String(result.stats.measurements)],
-            ['Repräsentative Messtage', String(result.stats.days)],
-            ['Durchschnitt', number(result.stats.mean)],
-            ['Median', number(result.stats.median)],
-            ['Minimum', number(result.stats.min)],
-            ['Maximum', number(result.stats.max)],
-            ['Veränderung erster → letzter Tag', number(result.stats.change)],
-            ['Datenvollständigkeit', `${formatNumber(result.stats.coverage * 100)} %`],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-muted">{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="my-3 max-w-prose text-xs text-muted">
-          Monatsmittel aus repräsentativen Tageswerten. Vergleich zum direkt vorherigen Monat nur
-          bei zwei vollständigen Monaten mit jeweils mindestens vier Messtagen und 50 % Abdeckung.
-          Laufende oder angeschnittene Monate werden nicht wie vollständige Monate verglichen.
-        </p>
-        <ul className="space-y-3 text-sm">
-          {result.months.map((month) => (
-            <li key={month.month} className="border-t border-line pt-3">
-              <strong>{month.month}</strong> ·{' '}
-              {month.isFull
-                ? 'Vollständiger Kalenderzeitraum'
-                : 'Unvollständiger / angeschnittener Monat'}
-              <p>
-                {month.measurements} Einzelmessungen · {month.days}/{month.calendarDays} Tage ·
-                Mittel {number(month.mean)} · Veränderung zum Vormonat {number(month.delta)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <details hidden={Boolean(periodError || windowError)} className="border-t border-line py-2">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-          Datenqualität und Messwertverfügbarkeit
-        </summary>
-        <p className="my-3 text-sm">
-          {label}: {result.stats.days} Messtage von {result.stats.calendarDays} ·{' '}
-          {result.stats.missingDays} fehlende Tage ·{' '}
-          {formatNumber(result.stats.measurements / result.stats.calendarDays)} Messungen pro
-          Kalendertag.
-        </p>
-        <p className="text-sm">
-          Letzte Gewichtsmessung:{' '}
-          {latest ? `${displayDay(latest.day)} · ${sourceLabel(latest.source)}` : 'Nicht vorhanden'}
-          . 7-Tage-Basis: {weightResult.endSeven?.count ?? 0}/7 Tage; 30-Tage-Basis:{' '}
-          {weightResult.endThirty?.count ?? 0}/30 Tage.{' '}
-          {weightResult.endThirty?.value === null
-            ? '30-Tage-Trend nicht ausreichend belegt.'
-            : '30-Tage-Trend verfügbar.'}
-        </p>
-        <ul className="my-3 grid gap-2 text-sm sm:grid-cols-2">
-          {[
-            ...metrics.map((m) => ({ code: m.code, label: m.label })),
-            { code: 'bmi' as const, label: 'BMI (berechnet)' },
-          ].map((m) => {
-            const available = observations(
-              snapshot.current,
-              m.code,
-              snapshot.settings,
-              timezone,
-            ).filter((p) => p.day >= period.start && p.day <= period.end)
-            return (
-              <li key={m.code}>
-                {m.label}: {available.length} gültige Einzelwerte
-                {available.some((p) => p.kind === 'estimated') ? ' · enthält Schätzwerte' : ''}
+        </Card>
+        <Card>
+          <h2>Monatsvergleich</h2>
+          <h3>Monatsmittel und Differenz zum Vormonat</h3>
+          <ul className="body-months">
+            {result.months.map((month) => (
+              <li key={month.month} className="border-t border-line pt-3">
+                <div>
+                  <strong>
+                    {new Date(month.month + '-01T12:00Z').toLocaleDateString('de-DE', {
+                      month: 'long',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    })}
+                  </strong>
+                  <small className="block text-muted">
+                    {month.days}/{month.calendarDays} Tage · {month.measurements} Messungen
+                    {!month.isFull && ' · Teilmonat'}
+                  </small>
+                </div>
+                <div className="text-right">
+                  {number(month.mean)}
+                  <small className="block text-muted">Δ {number(month.delta)}</small>
+                </div>
               </li>
-            )
-          })}
-        </ul>
-        <p className="text-xs text-muted">
-          Datenqualität beschreibt die Erfassung, keinen Gesundheitsscore. Keine Ergänzung fehlender
-          Werte aus anderen Messungen; keine künstlichen Nullwerte.
-        </p>
-      </details>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </section>
   )
 }

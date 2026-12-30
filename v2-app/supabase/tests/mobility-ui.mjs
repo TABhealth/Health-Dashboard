@@ -56,10 +56,29 @@ try {
   const label = (name) => page.getByLabel(name, { exact: true })
   const goto = (path) => page.goto(app + path)
   const check = async () => {
-    for (const width of [390, 768, 1440])
+    for (const width of ['/mobilitaet', '/supplements'].includes(new URL(page.url()).pathname)
+      ? [320, 390, 768, 1440]
+      : [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 844 })
         await label('Erscheinungsbild').first().selectOption(theme)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        if (await page.locator('.motion-tiles').count()) {
+          await expect(page.getByText('Wocheneinheiten', { exact: true })).toBeVisible()
+          const top = await page
+            .locator('.motion-tiles p')
+            .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top))
+          assert.equal(top[0], top[1])
+          if (width >= 768) assert.equal(top[1], top[2])
+        }
+        if (await page.locator('.motion-plot').count()) {
+          assert.deepEqual(await page.locator('.motion-axis .motion-unit').allTextContents(), [
+            'min',
+            'Einheiten',
+            '%',
+          ])
+          await expect(page.getByText(/Wochenbeginn ·/)).toHaveCount(0)
+        }
         await page.locator('main :is(button,input,select):visible').first().focus()
         await page.keyboard.press('Tab')
         assert.ok(
@@ -72,6 +91,26 @@ try {
         )
       }
   }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await goto('/mein-tag')
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Mobile Navigation' })
+      .getByRole('link', { name: 'Heute' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await page.reload()
+  await expect(page.locator('.module-page h1')).toHaveText('Mein Tag')
+  const browserSession = await page.context().newCDPSession(page)
+  const manifest = await browserSession.send('Page.getAppManifest')
+  assert.ok(!manifest.errors.some((error) => error.critical))
+  const startUrl = new URL(JSON.parse(manifest.data).start_url, manifest.url).href
+  assert.equal(startUrl, app + '/')
+  await browserSession.detach()
+  await page.goto(startUrl)
+  await expect(page.locator('.dashboard h1')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.dashboard h1')).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 844 })
   await goto('/')
   const dialog = page.getByRole('dialog', { name: 'Dashboard anpassen' })
   await btn('Anpassen').click()
@@ -118,6 +157,8 @@ try {
   await expect(page.getByText('Heute kein Programm geplant.')).toBeVisible()
   await check()
   await page.setViewportSize({ width: 390, height: 844 })
+  await btn('Statistiken').tap()
+  await check()
   await btn('Übungen').tap()
   await btn('Eigene Übung').click()
   await label('Name').fill('Testkreis')
@@ -142,6 +183,7 @@ try {
   await label('Wiederholungen').first().fill('3')
   await btn('Programm speichern').click()
   await btn('Starten').waitFor()
+  await expect(page.locator('summary').filter({ hasText: 'Testfolge' })).toContainText('32 Sek.')
   await goto('/')
   const task = page.getByRole('checkbox', { name: /Testfolge/ })
   await expect(task).toBeDisabled()
@@ -150,6 +192,7 @@ try {
   await page.locator('main a[href="/mobilitaet"]').filter({ hasText: 'Öffnen' }).click()
   await expect(btn('Starten')).toBeVisible()
   await check()
+  await expect(page.getByText('0 von 1', { exact: true })).toBeVisible()
   await btn('Starten').tap()
   await btn('Pausieren').tap()
   await page.reload()
@@ -163,6 +206,7 @@ try {
   await page.reload()
   await btn('Training speichern').click()
   await btn('Erneut starten').waitFor()
+  await expect(page.getByText('1 von 1', { exact: true })).toBeVisible()
   await goto('/')
   await expect(task).toBeChecked()
   await expect(task).toBeDisabled()
@@ -179,10 +223,15 @@ try {
   }
   await goto('/mobilitaet')
   await btn('Statistiken').click()
-  await page.getByText('1/1 · 100 %').waitFor()
+  const rates = page.getByRole('group', { name: 'Routinen erfüllt' })
+  await expect(rates.locator('button').last()).toHaveAccessibleName(/1\/1 · 100 %/)
+  await rates.locator('button').last().tap()
+  await expect(page.getByRole('tooltip')).toContainText('1/1 · 100 %')
+  await expect(rates.getByRole('button', { name: /Kein Plan/ })).toHaveCount(5)
+  await page.keyboard.press('Escape')
   const bars = await page
-    .locator('main article div[style*="width"]')
-    .evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().width > 0).length)
+    .locator('.motion-plot i')
+    .evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length)
   assert.equal(bars, 3)
   await check()
   await btn('Programme').click()
@@ -198,7 +247,7 @@ try {
   await btn('Einheit speichern').click()
   await page.getByText('Gespeichert.').waitFor()
   await btn('Statistiken').click()
-  await page.getByText('0/1 · 0 %').waitFor()
+  await expect(rates.locator('button').last()).toHaveAccessibleName(/0\/1 · 0 %/)
   await btn('Historie').click()
   await btn('Einheit nachtragen').click()
   await label('Minuten').fill('8')

@@ -2,7 +2,6 @@ import './browser-policy.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { syntheticHistory } from '../../src/features/body/analytics/synthetic.ts'
@@ -88,8 +87,7 @@ try {
   await expect(
     page.getByText('Noch keine gültigen Messwerte in diesem Zeitraum vorhanden.', { exact: true }),
   ).toBeVisible()
-  await mkdir('qa-screenshots/body-analytics', { recursive: true })
-  async function shots(state) {
+  async function checkLayouts(interact = false) {
     for (const width of [390, 768, 1440])
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 960 })
@@ -100,13 +98,62 @@ try {
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           'horizontal overflow',
         )
-        await page.screenshot({
-          path: `qa-screenshots/body-analytics/${state}-${width}-${theme}.png`,
-          fullPage: true,
-        })
+
+        if (interact) {
+          const plot = page.locator('.body-plot svg')
+          await plot.scrollIntoViewIfNeeded()
+          const geometry = () =>
+            page.evaluate(() =>
+              ['.body-plot svg', '.body-chart-panel', '.body-analysis-grid'].map((selector) => {
+                const rect = document.querySelector(selector).getBoundingClientRect()
+                return [rect.top + scrollY, rect.height, rect.width]
+              }),
+            )
+          const baseline = await geometry()
+          const tooltip = page.getByRole('tooltip')
+          for (const action of [
+            () => plot.hover(),
+            () => plot.tap(),
+            async () => {
+              await plot.focus()
+              await page.keyboard.press('End')
+            },
+          ]) {
+            await action()
+            await expect(tooltip).toBeVisible()
+            await expect(tooltip).toContainText('kg')
+            assert.deepEqual(await geometry(), baseline)
+            assert.ok(
+              await tooltip.evaluate((el) => {
+                const r = el.getBoundingClientRect()
+                return (
+                  r.left >= 0 &&
+                  r.right <= innerWidth &&
+                  getComputedStyle(el).position === 'absolute'
+                )
+              }),
+            )
+            await page.keyboard.press('Escape')
+            await expect(tooltip).toHaveCount(0)
+            assert.deepEqual(await geometry(), baseline)
+          }
+        }
+        assert.ok(
+          await page.locator('.body-chart-panel svg[role=img]').evaluateAll((svgs) =>
+            svgs.every((svg) => {
+              const boxes = [...svg.querySelectorAll('text[paint-order]')]
+                .map((t) => t.getBoundingClientRect())
+                .sort((a, b) => a.left - b.left)
+              return (
+                getComputedStyle(svg).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+                boxes.every((r, i) => !i || r.left >= boxes[i - 1].right)
+              )
+            }),
+          ),
+        )
       }
   }
-  await shots('empty')
+  await checkLayouts()
   const fixture = syntheticHistory(start, 120)
   for (let i = 0; i < fixture.current.length; i += 10)
     await Promise.all(
@@ -146,16 +193,16 @@ try {
   )
   await page.reload()
   await expect(page.getByRole('img', { name: /Körpergewicht im Zeitverlauf/ })).toBeVisible()
-  await shots('overview')
-  await page.getByText('Datenreihen & Erläuterungen', { exact: true }).click()
+  await checkLayouts(true)
+  await page.locator('.body-options > summary').click()
   const chart = page.getByRole('img', { name: /Körpergewicht im Zeitverlauf/ })
   await chart.focus()
   await page.keyboard.press('Home')
-  await expect(page.locator('figcaption')).toContainText('kg')
+  await expect(page.locator('.body-plot [aria-live]')).toContainText('kg')
   await page.getByRole('checkbox', { name: 'Einzelmessungen', exact: true }).check()
-  await expect(page.locator('figcaption')).toContainText('Messpunkt mit Maus')
+  await expect(page.locator('.body-plot [aria-live]')).toContainText('Messpunkt mit Maus')
   await chart.tap()
-  await expect(page.locator('figcaption')).not.toContainText('Messpunkt mit Maus')
+  await expect(page.locator('.body-plot [aria-live]')).not.toContainText('Messpunkt mit Maus')
   for (const name of ['Einzelmessungen', '30-Tage-Trend']) {
     await page.getByRole('checkbox', { name, exact: true }).check()
     await expect(page.getByRole('checkbox', { name, exact: true })).toBeChecked()
@@ -176,12 +223,12 @@ try {
   await expect(page.getByRole('img', { name: /Körpergewicht im Zeitverlauf/ })).toBeVisible()
   await page.getByLabel('Von', { exact: true }).fill(addDays(today, -29))
   await page.getByLabel('Bis', { exact: true }).fill(today)
-  await page.getByText('Tagesauswahl und Messfenster', { exact: true }).click()
+  await page.locator('.body-options > summary').click()
   await page.getByLabel('Messfenster von', { exact: true }).fill('11:00')
   await expect(page.getByRole('alert')).toContainText('Startzeit')
   await page.getByLabel('Messfenster von', { exact: true }).fill('04:00')
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByText('Tagesauswahl und Messfenster', { exact: true }).click()
+  await page.locator('.body-options > summary').click()
   for (const metric of [
     'body_fat_percent',
     'fat_mass',
@@ -206,19 +253,84 @@ try {
       ).toBeVisible()
   }
   await page.getByLabel(/^Messwert im Diagramm/).selectOption('body_fat_percent')
-  await shots('composition')
+  await checkLayouts()
   await page.getByLabel(/^Messwert im Diagramm/).selectOption('weight')
   await page.getByLabel(/^Zeitraum/).selectOption('90')
   for (const title of [
-    'Ziel, Veränderungsraten und Prognose',
-    'Statistik und Monatsvergleich',
-    'Datenqualität und Messwertverfügbarkeit',
+    'Zielentwicklung',
+    'Veränderungsraten',
+    'Prognose',
+    'Statistik',
+    'Monatsvergleich',
   ])
-    await page.getByText(title, { exact: true }).click()
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+  for (const removed of [
+    'Berechnungsregeln',
+    'Datenqualität und Messwertverfügbarkeit',
+    'Messwerthistorie',
+    'Änderungshistorie und Körperkonfiguration',
+    'Zur Einordnung',
+    'Diagrammdaten als Text',
+  ])
+    await expect(page.getByText(removed, { exact: true })).toHaveCount(0)
   await expect(page.getByTestId('forecast')).toContainText('Bedingte Zielschätzung')
-  await shots('details')
+  await checkLayouts()
   await page.goto('http://127.0.0.1:5173/')
-  await expect(page.getByText(/^7-Tage-Trend:/)).toBeVisible()
+  const dashboardChart = page.locator('.dash-weight svg[role=img]')
+  await expect(dashboardChart).toBeVisible()
+  const dashboardWeight = page.getByRole('article', { name: 'Gewicht im Hauptdashboard' })
+  const measured = fixture.current
+    .find((m) => m.local_date === today)
+    .body_measurement_values.find((v) => v.metric_code === 'weight')
+  await expect(dashboardWeight.locator('.dash-number')).toHaveText(
+    new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(measured.value) + ' kg',
+  )
+  await expect(dashboardWeight.locator('.dash-detail,.dash-spark')).toHaveCount(0)
+  await expect(page.locator('.dash-weight details,.dash-weight .body-legend')).toHaveCount(0)
+  await expect(page.getByText('Letzte 7 Tage', { exact: true })).toHaveCount(0)
+  for (const width of [390, 768, 1440])
+    for (const theme of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: 960 })
+      await page.getByLabel('Erscheinungsbild', { exact: true }).selectOption(theme)
+      await page.waitForLoadState('networkidle')
+      await dashboardChart.scrollIntoViewIfNeeded()
+      const geometry = () =>
+        page.evaluate(() =>
+          Array.from(
+            document.querySelectorAll(
+              '.dash-slot:not(.full) > :first-child,.dash-weight svg[role=img]',
+            ),
+            (el) => [
+              el.getBoundingClientRect().top + scrollY,
+              el.offsetHeight ?? el.getBoundingClientRect().height,
+            ],
+          ),
+        )
+      const before = await geometry()
+      const rows = new Map()
+      for (const [y, h] of before.slice(0, -1)) {
+        if (rows.has(y)) assert.equal(rows.get(y), h, 'unequal panel height')
+        rows.set(y, h)
+      }
+      assert.ok(new Set(rows.values()).size > 1, 'rows should fit their own contents')
+      if (width === 390) assert.equal(rows.size, before.length - 1)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      for (const interact of [
+        () => dashboardChart.hover(),
+        () => dashboardChart.tap(),
+        async () => {
+          await dashboardChart.focus()
+          await page.keyboard.press('End')
+        },
+      ]) {
+        await interact()
+        await expect(page.getByRole('tooltip')).toContainText('kg')
+        assert.deepEqual(await geometry(), before)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
+        assert.deepEqual(await geometry(), before)
+      }
+    }
   await page.getByLabel('Benutzerkonto').click()
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
   await page.waitForURL('**/login')
@@ -234,7 +346,7 @@ try {
   )
   assert.deepEqual(errors, [])
   console.log(
-    'Body analytics browser: real local history, all filters/metrics, missing data, series toggles, keyboard/touch tooltips, goals/statistics/quality, dashboard trend and account isolation passed. 24 screenshots at 390/768/1440 light/dark; no browser errors or cloud requests.',
+    'Body analytics browser: real local history, all filters/metrics, missing data, series toggles, keyboard/touch tooltips, goals/statistics/tooltip layout, dashboard weight and responsive rows and account isolation passed. no browser errors or cloud requests.',
   )
 } finally {
   await browser?.close()

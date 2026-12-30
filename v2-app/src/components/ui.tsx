@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useLayoutEffect, useRef, useId } from 'react'
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -6,6 +6,22 @@ import type {
   SelectHTMLAttributes,
   ReactNode,
 } from 'react'
+export function ModuleTabs({ label, children }: { label: string; children: ReactNode }) {
+  const strip = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const nav = strip.current,
+      active = nav?.querySelector<HTMLElement>('[aria-current=page]')
+    if (!nav || !active) return
+    const x = active.getBoundingClientRect().left - nav.getBoundingClientRect().left
+    if (x < 0 || x + active.offsetWidth > nav.clientWidth)
+      nav.scrollLeft += x - (nav.clientWidth - active.offsetWidth) / 2
+  }, [children])
+  return (
+    <nav ref={strip} aria-label={label} className="module-tabs">
+      {children}
+    </nav>
+  )
+}
 export function Button({
   className = '',
   variant = 'primary',
@@ -13,13 +29,20 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' }) {
   return (
     <button
+      data-action={variant}
       className={`min-h-11 rounded-lg px-4 py-2.5 font-semibold disabled:opacity-50 ${variant === 'primary' ? 'bg-primary text-on-primary' : 'border border-line bg-surface text-ink'} ${className}`}
       {...props}
     />
   )
 }
 export function Card({ className = '', ...props }: HTMLAttributes<HTMLElement>) {
-  return <article className={`rounded-xl border border-line bg-card p-5 ${className}`} {...props} />
+  return (
+    <article
+      data-panel=""
+      className={`rounded-xl border border-line bg-card p-5 ${className}`}
+      {...props}
+    />
+  )
 }
 export function Badge({ children }: { children: ReactNode }) {
   return (
@@ -37,7 +60,11 @@ export function PageHeader({ title, description }: { title: string; description?
   )
 }
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="text-sm leading-6 text-muted">{children}</p>
+  return (
+    <p data-empty="" className="text-sm leading-6 text-muted">
+      {children}
+    </p>
+  )
 }
 
 export function IconButton({
@@ -52,6 +79,23 @@ export function IconButton({
       className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line ${className}`}
       {...props}
     />
+  )
+}
+export function StatValue({
+  label,
+  value,
+  detail,
+}: {
+  label: ReactNode
+  value: ReactNode
+  detail?: ReactNode
+}) {
+  return (
+    <div className="stat-value">
+      <p>{label}</p>
+      <p>{value}</p>
+      {detail && <small>{detail}</small>}
+    </div>
   )
 }
 export function MetricCard({
